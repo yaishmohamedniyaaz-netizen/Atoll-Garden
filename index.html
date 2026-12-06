@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Protect a home garden inspired by Feydhoo in the Maldives in this five-wave strategy game.">
+  <title>Atoll Garden</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header" aria-label="Game status and controls">
+      <div class="brand-block">
+        <h1 class="game-title">Atoll Garden</h1>
+        <p class="place-subtitle">Feydhoo-inspired · Addu Atoll, Maldives</p>
+      </div>
+
+      <div class="hud-cluster" aria-label="Resources and progress">
+        <div class="hud-pill hud-seeds" title="Seeds available for planting and building">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3c4.2 3.2 6.5 7.4 6 11.8-.4 3.4-2.8 5.7-6 6.2-3.2-.5-5.6-2.8-6-6.2-.5-4.4 1.8-8.6 6-11.8z" fill="#d9a441" stroke="#263a33" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M12 6.2c-.2 4.6-.2 9.4 0 13.3m0-9c1.8-1 3-2.2 3.6-3.4m-3.6 7.4c-1.8-1-3-2.2-3.6-3.4" fill="none" stroke="#7d561c" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          <div class="hud-meta">
+            <span class="hud-label">Seeds</span>
+            <strong id="hud-seeds" class="hud-value">145</strong>
+          </div>
+        </div>
+
+        <div class="hud-pill hud-wave" title="Current wave and its progress">
+          <div class="hud-meta hud-wave-meta">
+            <div class="hud-wave-top">
+              <span class="hud-label">Wave <strong id="hud-wave-num">1 / 5</strong></span>
+              <span id="hud-wave-stage" class="hud-stage-name">First squall</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="hud-wave-bar" class="progress-fill wave-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-pill hud-gate" title="Gate health">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20V7m16 13V7M7 19V8h10v11z" fill="#d2aa78" stroke="#453b2b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M7 11h10m-10 6 10-6m-7-3v11m4-11v11" fill="none" stroke="#806145" stroke-width="1.2"/>
+            <path d="M2.5 8.5h3m13 0h3" stroke="#eadbc1" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <div class="hud-meta hud-gate-meta">
+            <div class="hud-wave-top">
+              <span class="hud-label">Gate</span>
+              <strong id="hud-gate-text" class="hud-value-sm">120 / 120</strong>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="hud-gate-bar" class="progress-fill gate-fill" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions" role="toolbar" aria-label="Game controls and information">
+        <button id="btn-pause" type="button" class="tool-btn" aria-pressed="false" title="Pause or resume (Space)">
+          <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="4.5" y="3.5" width="3.8" height="13" rx="1" fill="currentColor"/>
+            <rect x="11.7" y="3.5" width="3.8" height="13" rx="1" fill="currentColor"/>
+          </svg>
+          <span id="btn-pause-label">Pause</span>
+        </button>
+
+        <button id="btn-mute" type="button" class="tool-btn" aria-pressed="false" title="Toggle sound (M)">
+          <svg id="icon-sound-off" class="btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3.5 7.5h3.2L11 4v12l-4.3-3.5H3.5z" fill="currentColor"/>
+            <path d="M13.8 7.5l3.7 5m0-5-3.7 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg id="icon-sound-on" class="btn-icon" viewBox="0 0 20 20" aria-hidden="true" hidden>
+            <path d="M3.5 7.5h3.2L11 4v12l-4.3-3.5H3.5z" fill="currentColor"/>
+            <path d="M13.8 7.3a3.8 3.8 0 0 1 0 5.4M15.8 5.2a6.7 6.7 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span id="btn-mute-label">Sound</span>
+        </button>
+
+        <button id="btn-restart" type="button" class="tool-btn" title="Restart the game">
+          <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9L16 8.2m0-4.2v4.3h-4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Restart</span>
+        </button>
+
+        <span class="header-divider" aria-hidden="true"></span>
+        <button id="btn-help" type="button" class="link-btn" aria-haspopup="dialog" aria-controls="modal-help">Help</button>
+        <button id="btn-culture" type="button" class="link-btn" aria-haspopup="dialog" aria-controls="modal-culture">Island notebook</button>
+      </div>
+    </header>
+
+    <div class="scoarta-border weave-border" role="presentation" aria-hidden="true"></div>
+
+    <main class="main-stage">
+      <section class="field-frame" aria-label="Garden board with five lanes and seven plots in each lane">
+        <div id="board-scroll" class="board-scroll">
+          <div class="canvas-wrap">
+            <canvas
+              id="game-canvas"
+              width="1120"
+              height="580"
+              tabindex="0"
+              role="application"
+              aria-label="Atoll Garden. Press 1 to 5 to select a plant or tank, Q for the Palm Fan, arrow keys to move between plots, and Enter to use the selected tool."
+            ></canvas>
+          </div>
+        </div>
+
+        <p class="mobile-scroll-hint" aria-hidden="true">Swipe the garden sideways to see all seven plots.</p>
+
+        <div id="stage-overlay" class="stage-overlay" role="region" aria-live="polite">
+          <div id="overlay-title" class="overlay-card overlay-title">
+            <h2 class="overlay-heading">Defend the island harvest</h2>
+            <p class="overlay-copy">Plant the marked lanes and collect rainwater. Keep the garden gate standing through five waves of salt sprites.</p>
+            <div class="overlay-actions">
+              <button id="btn-start-game" type="button" class="primary-btn">Protect the garden</button>
+              <button id="btn-title-help" type="button" class="secondary-btn">How to play</button>
+            </div>
+          </div>
+
+          <div id="overlay-pause" class="overlay-card" hidden>
+            <h2 class="overlay-heading">Paused</h2>
+            <p id="pause-summary" class="overlay-copy"></p>
+            <div class="overlay-actions">
+              <button id="btn-resume-game" type="button" class="primary-btn">Resume</button>
+              <button id="btn-pause-restart" type="button" class="secondary-btn">Restart</button>
+            </div>
+          </div>
+
+          <div id="overlay-win" class="overlay-card overlay-win" hidden>
+            <p class="overlay-kicker">All five waves cleared</p>
+            <h2 class="overlay-heading">Garden saved</h2>
+            <p class="overlay-copy">The salt sprites dissolve into foam. The gate held, and there’s breadfruit to bring in before dark.</p>
+            <dl id="win-stats" class="result-stats"></dl>
+            <div class="overlay-actions">
+              <button id="btn-win-restart" type="button" class="primary-btn">Play again</button>
+              <button id="btn-win-culture" type="button" class="secondary-btn">Island notebook</button>
+            </div>
+          </div>
+
+          <div id="overlay-lose" class="overlay-card overlay-lose" hidden>
+            <p id="lose-kicker" class="overlay-kicker">The sprites reached the garden</p>
+            <h2 class="overlay-heading">The gate gave way</h2>
+            <p id="lose-copy" class="overlay-copy">Try putting a Rain Tank at the back of a quiet lane and a Coconut Husk in the busiest one.</p>
+            <dl id="lose-stats" class="result-stats"></dl>
+            <div class="overlay-actions">
+              <button id="btn-lose-restart" type="button" class="primary-btn">Try again</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="status-strip" aria-label="Wave preparation and updates">
+        <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite">
+          Choose a seed or tool and select a garden plot.
+        </div>
+        <div class="status-controls">
+          <button id="btn-collect-rain" type="button" class="chip-btn chip-blue" hidden title="Collect rain on the board (C)">
+            Collect rain <span id="rain-count-badge" class="chip-count">0</span>
+          </button>
+          <button id="btn-send-wave" type="button" class="chip-btn chip-green" hidden title="Start the wave now (G)">
+            Start wave (<span id="prep-timer">18s</span>)
+          </button>
+        </div>
+      </section>
+
+      <section class="seed-shelf" aria-label="Seeds and tools">
+        <div class="shelf-group shelf-plants" role="radiogroup" aria-label="Placeable plants and tank">
+          <button type="button" class="seed-card" data-tool="porumb" aria-checked="true" role="radio" title="Papaya (1). Fires a burst of seeds along its lane.">
+            <span class="hotkey-tag">1</span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <ellipse cx="25" cy="42" rx="11" ry="2.4" fill="#795e44" opacity=".25"/>
+              <path d="M23 42l1-29h3l1 29z" fill="#a67f52" stroke="#394333" stroke-width="1.4"/>
+              <path d="M25 14c-3-4-8-7-13-5l3 3-7 3 8 1-3 4 8-2 4-4c3 4 7 6 12 5l-4-4 7-2-7-2 3-4c-5 0-8 2-11 7z" fill="#50834c" stroke="#254a38" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M25 14l-1-7 3-4 3 5z" fill="#7c9e54" stroke="#254a38" stroke-width="1.3" stroke-linejoin="round"/>
+              <ellipse cx="21.3" cy="23.2" rx="3.5" ry="5.3" transform="rotate(13 21.3 23.2)" fill="#d9883d" stroke="#774b30" stroke-width="1.1"/>
+              <ellipse cx="29.8" cy="26" rx="3.8" ry="5.6" transform="rotate(-13 29.8 26)" fill="#e2a149" stroke="#774b30" stroke-width="1.1"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Papaya</span>
+              <span class="seed-meta-row">
+                <span class="seed-role">Seed burst</span>
+                <span class="seed-cost">50</span>
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="seed-card" data-tool="vie" aria-checked="false" role="radio" title="Taro (2). Slows sprites in its lane.">
+            <span class="hotkey-tag">2</span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <ellipse cx="24" cy="41" rx="14" ry="3" fill="#795e44" opacity=".25"/>
+              <path d="M23 41c0-11-1-20-5-25m6 25c1-10 3-17 9-24" fill="none" stroke="#41653d" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M18 14c3-8 11-8 11-1 0 6-6 13-11 17-3-5-12-11-12-17 0-6 7-6 12 1z" fill="#588f64" stroke="#254a38" stroke-width="1.5"/>
+              <path d="M33 17c1-6 7-8 10-4 2 5-2 10-9 17-6-5-9-9-8-12 1-4 5-4 7-1z" fill="#8aa86b" stroke="#254a38" stroke-width="1.4"/>
+              <path d="M18 15v11m-6-7 6 5 5-6m11 0v9m-3-6 3 4 4-5" fill="none" stroke="#c1cc8c" stroke-width="1.05" stroke-linecap="round"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Taro</span>
+              <span class="seed-meta-row">
+                <span class="seed-role">Slows sprites</span>
+                <span class="seed-cost">60</span>
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="seed-card" data-tool="dovleac" aria-checked="false" role="radio" title="Coconut Husk (3). Blocks and pushes approaching sprites.">
+            <span class="hotkey-tag">3</span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <ellipse cx="24" cy="41" rx="15" ry="3.4" fill="#795e44" opacity=".25"/>
+              <path d="M11 22c5-9 15-13 22-9 7 6 10 19 2 25-8 7-24 2-26-6-1-4 0-7 2-10z" fill="#a67548" stroke="#523d2e" stroke-width="1.7"/>
+              <path d="M15 34c-2-7 2-16 10-20m-5 24c-2-8 2-17 8-24m-3 25c1-9 3-15 7-22m-2 22c4-6 5-11 5-17" fill="none" stroke="#d2a772" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M11 29c2 4 6 8 11 9m10-25 2 4-4 4" fill="none" stroke="#795237" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Coconut Husk</span>
+              <span class="seed-meta-row">
+                <span class="seed-role">Blocks &amp; pushes</span>
+                <span class="seed-cost">55</span>
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="seed-card" data-tool="prun" aria-checked="false" role="radio" title="Breadfruit (4). Lobs fruit across its own lane and the lanes next to it.">
+            <span class="hotkey-tag">4</span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <ellipse cx="24" cy="42" rx="13" ry="2.8" fill="#795e44" opacity=".25"/>
+              <path d="M21 42l2-21 3-4 1 25z" fill="#966747" stroke="#513d2e" stroke-width="1.4"/>
+              <path d="M24 15c-2-6-6-10-8-8l1 5-6-3 1 5-6 1 5 4-4 3 7 2-2 4c6 0 10-4 12-10 3 5 8 8 13 8l-3-4h6l-3-4 5-3-6-2 1-5-6 4-1-5c-4 2-5 5-6 8z" fill="#588755" stroke="#254a38" stroke-width="1.45" stroke-linejoin="round"/>
+              <path d="M24 16l-10 5m10-5 11 4" stroke="#b1be77" stroke-width="1.2" stroke-linecap="round"/>
+              <ellipse cx="30.5" cy="27.5" rx="6.2" ry="7" fill="#aeb457" stroke="#475638" stroke-width="1.45"/>
+              <path d="M27.2 25h.1m3.8-.8h.1m2.4 3h.1m-4.6 1h.1m2 3h.1" stroke="#738742" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Breadfruit</span>
+              <span class="seed-meta-row">
+                <span class="seed-role">Lobs across 3 lanes</span>
+                <span class="seed-cost">80</span>
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="seed-card seed-economy" data-tool="butoi" aria-checked="false" role="radio" title="Rain Tank (5). Collects rainwater for extra seeds.">
+            <span class="hotkey-tag">5</span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <ellipse cx="24" cy="42" rx="14" ry="3" fill="#795e44" opacity=".25"/>
+              <path d="M27 17v-5l7-5h7v3h-6l-5 4v3" fill="#b7beb1" stroke="#344b43" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M12 23c0-6 5-9 12-9s12 3 12 9v13c0 3-5 5-12 5s-12-2-12-5z" fill="#709b95" stroke="#344b43" stroke-width="1.6"/>
+              <path d="M12 23c5 3 19 3 24 0m-24 6c5 3 19 3 24 0m-24 6c5 3 19 3 24 0" fill="none" stroke="#496e66" stroke-width="1.6"/>
+              <path d="M18 18c3-1 7-1 11-.2" fill="none" stroke="#b2c7b3" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M24 19c1.7 2.1 2.7 3.4 2.7 4.7a2.7 2.7 0 1 1-5.4 0c0-1.3 1-2.6 2.7-4.7z" fill="#d3e5cf" stroke="#456c60" stroke-width=".8"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Rain Tank</span>
+              <span class="seed-meta-row">
+                <span class="seed-role">Harvests rain</span>
+                <span class="seed-cost">45</span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <span class="shelf-divider" aria-hidden="true"></span>
+
+        <div class="shelf-group shelf-special" role="group" aria-label="Reusable tools">
+          <button id="btn-whistle" type="button" class="seed-card whistle-card" data-tool="suierac" aria-pressed="false" title="Palm Fan (Q). Pushes sprites back and stalls them in one lane.">
+            <span class="hotkey-tag hotkey-clay">Q</span>
+            <span id="whistle-fill" class="whistle-cooldown-fill" aria-hidden="true"></span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M14 42l11-17" stroke="#423d31" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M14 42l11-17" stroke="#9d6e4a" stroke-width="2.1" stroke-linecap="round"/>
+              <path d="M23 30C14 23 12 17 14 10c7-5 17-3 24 3 0 8-7 16-15 17z" fill="#9eab64" stroke="#385644" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M23 29l-6-17m7 16 1-19m0 19 7-16m-14 5 13 5" fill="none" stroke="#586e48" stroke-width="1.1" stroke-linecap="round"/>
+              <path d="M37 23c4 0 6-1 8-3m-11 8c4 .5 8 0 11-1" fill="none" stroke="#5e918e" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Palm Fan</span>
+              <span id="whistle-status" class="seed-role">Ready</span>
+            </span>
+          </button>
+
+          <button id="btn-uproot" type="button" class="seed-card uproot-card" data-tool="sapa" aria-pressed="false" title="Spade (X). Clears a plot and returns half the seed cost.">
+            <span class="hotkey-tag">X</span>
+            <svg class="seed-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M14 35l18-21m-5-3 9 7" fill="none" stroke="#453b32" stroke-width="4.3" stroke-linecap="round"/>
+              <path d="M14 35l18-21m-5-3 9 7" fill="none" stroke="#a67d50" stroke-width="2" stroke-linecap="round"/>
+              <path d="M11 30l9 7-4 5c-2 1-5 1-8-.4-1-2-2-5-1-7z" fill="#91a5a0" stroke="#394d49" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="m10 37 5-5" stroke="#d2d9c8" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            <span class="seed-info">
+              <span class="seed-name">Spade</span>
+              <span class="seed-role">Half refund</span>
+            </span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="help-title" class="modal-title">How to play</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-help" aria-label="Close help">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="help-grid">
+          <section class="info-card">
+            <h3>Before each wave</h3>
+            <ul>
+              <li>Watch the lane markers to see where the sprites will come in.</li>
+              <li>Choose a plant, then select an empty plot. Put a Rain Tank near the gate to keep it safe.</li>
+              <li>Tap rain drops or press <kbd>C</kbd> to collect them early. Uncollected drops come in automatically after a few seconds.</li>
+              <li>When a lane is crowded, aim the Palm Fan there to buy time.</li>
+            </ul>
+          </section>
+
+          <section class="info-card">
+            <h3>Know the sprites</h3>
+            <ul>
+              <li><strong>Saltling</strong> moves steadily toward the gate. A Papaya can keep it back.</li>
+              <li><strong>Skipper</strong> crosses quickly. Slow it with Taro.</li>
+              <li><strong>Saltback</strong> wears a thick salt crust. Hold it with a Coconut Husk while Breadfruit breaks the crust.</li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="info-card">
+          <h3>Keyboard controls</h3>
+          <div class="keys-list">
+            <span><kbd>1</kbd>–<kbd>5</kbd> Select plant or tank</span>
+            <span><kbd>Q</kbd> Select Palm Fan</span>
+            <span><kbd>X</kbd> Select Spade</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>WASD</kbd> Move between plots</span>
+            <span><kbd>Enter</kbd> Use selected tool</span>
+            <span><kbd>C</kbd> Collect rain</span>
+            <span><kbd>G</kbd> Start a wave early</span>
+            <span><kbd>Space</kbd> Pause or resume</span>
+            <span><kbd>M</kbd> Toggle sound</span>
+            <span><kbd>Esc</kbd> Cancel the tool or close a dialog</span>
+          </div>
+        </section>
+
+        <details class="en-help">
+          <summary>First-wave tip</summary>
+          <p>Start with one Rain Tank and one Papaya for each threatened lane. Check the markers again before the second wave.</p>
+        </details>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="primary-btn" data-close-modal="modal-help">Back to the garden</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-culture" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="culture-title" hidden>
+    <div class="modal-panel modal-panel-wide">
+      <div class="modal-header">
+        <div>
+          <p class="modal-kicker">Feydhoo · Addu Atoll, Maldives</p>
+          <h2 id="culture-title" class="modal-title">Island notebook</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-culture" aria-label="Close island notebook">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="culture-disclaimer">This is an imagined garden inspired by Feydhoo. The salt sprites and the powers of the plants and tools are fictional.</p>
+
+        <div class="culture-grid">
+          <article class="fact-card">
+            <h3>A Feydhoo home</h3>
+            <p>The restoration of a mid-20th-century <i>Bidheysi Ge</i> home records how its residents adapted the compound. Details include coral-rock boundary walls and a front yard covered in <i>kashiveli</i>, small pale pebbles.</p>
+            <div class="fact-links">
+              <a href="https://maldivesheritage.org/heritage-work/restoration-of-bidheysi-ge-feydhoo-island-addu-city/" target="_blank" rel="noopener noreferrer">Maldives Heritage Association</a>
+            </div>
+          </article>
+
+          <article class="fact-card">
+            <h3>What grows in the yard</h3>
+            <p>Gardens in these Feydhoo compounds grew coconut palms (<bdi lang="dv" dir="rtl">ރުއް</bdi>), breadfruit trees (<bdi lang="dv" dir="rtl">ބަނބުކެޔޮ ގަސް</bdi>), banana and taro (<bdi lang="dv" dir="rtl">އޮޅުއަލަ</bdi>). Papaya also appears in the restoration’s planting list. The Dhivehi plant names are reproduced from that list.</p>
+            <div class="fact-links">
+              <a href="https://maldivesheritage.org/heritage-work/restoration-of-bidheysi-ge-feydhoo-island-addu-city/" target="_blank" rel="noopener noreferrer">Feydhoo house and garden</a>
+            </div>
+          </article>
+
+          <article class="fact-card">
+            <h3>Rainwater and coir</h3>
+            <p>Addu City’s water plan calls for household rainwater tanks. Coconut husk fibres are also twisted into coir rope, a Maldivian craft called <i>roanuveshun</i>.</p>
+            <div class="fact-links">
+              <a href="https://adducityplan.mv/en/goals/water-security" target="_blank" rel="noopener noreferrer">Addu City Council</a>
+              <a href="https://www.nhc.gov.mv/pdf/handicraft%20in%20maldives.pdf#page=10" target="_blank" rel="noopener noreferrer">National Centre for Cultural Heritage</a>
+            </div>
+          </article>
+
+          <article class="fact-card">
+            <h3>Life around the lagoon</h3>
+            <p>Addu’s low-lying islands curve around a semi-enclosed lagoon. The reefs shelter the islands from storms, and wetlands help absorb heavy monsoon rain. Addu Bas is the local dialect of Dhivehi.</p>
+            <div class="fact-links">
+              <a href="https://www.unesco.org/en/mab/addu-atoll" target="_blank" rel="noopener noreferrer">UNESCO · Addu Atoll Biosphere Reserve</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="primary-btn" data-close-modal="modal-culture">Back to the garden</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
