@@ -147,7 +147,7 @@
      scene's light so they stop carrying noon highlights into dusk and night. rgb + alpha are
      blended with source-atop so only the entity's own pixels change. rim = warm ember edge light. */
   const GRADES = {
-    hendhunu:   { r: 255, g: 150, b: 90,  a: 0.07, rim: 0 },
+    hendhunu:   { r: 255, g: 255, b: 255, a: 0,    rim: 0 },
     mendhuru:   { r: 255, g: 255, b: 255, a: 0,    rim: 0 },
     hulhangu:   { r: 58,  g: 78,  b: 98,  a: 0.15, rim: 0 },
     maghrib:    { r: 128, g: 42,  b: 70,  a: 0.19, rim: 0 },

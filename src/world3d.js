@@ -1524,8 +1524,9 @@
           const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
           const rig = AG.RIGS && AG.RIGS[pl.type];
           if (rig) {
-            drawGraded(ctx, p.x - 90 * sc, p.y - 170 * sc, 180 * sc, 200 * sc, function (c, dx, dy) {
-              rig.draw(c, p.x + dx, p.y + dy, sc * popScale, pl, t, quiet);
+            const rs = sc * popScale, rb = rig.box || { w: 90, h: 100, ax: 45, ay: 85 };
+            drawGraded(ctx, p.x - (rb.ax + 14) * rs, p.y - (rb.ay + 14) * rs, (rb.w + 28) * rs, (rb.h + 28) * rs, function (c, dx, dy) {
+              rig.draw(c, p.x + dx, p.y + dy, rs, pl, t, quiet);
             });
           } else {
             const frames = sprites.plants[pl.type];
@@ -1643,7 +1644,8 @@
 
           const wobbleY = e.stunTimer > 0 ? Math.sin(t * 28) * 1.2 : 0;
           const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
-          drawGraded(ctx, pBody.x - 120 * sc, pBody.y - 200 * sc, 240 * sc, 240 * sc, function (c, dx, dy) {
+          const sb = (spiritRig && spiritRig.box) || { w: 120, h: 140, ax: 60, ay: 120 };
+          drawGraded(ctx, pBody.x - (sb.ax + 16) * sc, pBody.y + wobbleY - (sb.ay + 16) * sc, (sb.w + 32) * sc, (sb.h + 32) * sc, function (c, dx, dy) {
             if (spiritRig) spiritRig.draw(c, pBody.x + dx, pBody.y + wobbleY + dy, sc, e, t, quiet);
             else blitSprite(c, img, sp.ax, sp.ay, pBody.x + dx, pBody.y + wobbleY + dy, sc, 1);
           });
@@ -1685,7 +1687,8 @@
           const def = AG.SPIRIT_DEFS[g.type];
           const p = project(g.wx, 0, g.wz);
           const gsc = (p.scale / CAM.refScale) * def.scale * 0.94;
-          drawGraded(ctx, p.x - 120 * gsc, p.y - 200 * gsc, 240 * gsc, 240 * gsc, function (c, dx, dy) {
+          const gb = rig.box || { w: 120, h: 140, ax: 60, ay: 120 };
+          drawGraded(ctx, p.x - (gb.ax + 16) * gsc, p.y - (gb.ay + 16) * gsc, (gb.w + 32) * gsc, (gb.h + 32) * gsc, function (c, dx, dy) {
             rig.draw(c, p.x + dx, p.y + dy, gsc, g, t, quiet);
           });
         }
