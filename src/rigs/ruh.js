@@ -1,13 +1,61 @@
-/* Dhivehi Ruh: coconut palm, "Coconut Striker". The head is a big green coconut;
-   it leans back (wind-up) and whips forward to throw. Reference rig for the roster. */
+/* Dhivehi Ruh leans back to pluck a coconut and whips its crown forward to lob it. */
 (function (global) {
   "use strict";
   const AG = global.AtollGarden;
   const { PAL, clamp01, easeOut, tint, cubic, cubicD, poly, prepareFrond, blade, ellipse, nutBall, blink } = AG.RigKit;
+  const def = AG.PLANT_DEFS.ruh;
+  const top = { x: 19.5, y: -2.0, size: 1.41, angle: 0.17 };
+  const stack = [
+    { x: 13.8, y: 30.8, size: 1.27, angle: -0.08 },
+    { x: 7.7, y: 18.7, size: 1.25, angle: -0.35 },
+    { x: 22.2, y: 20.4, size: 1.33, angle: 0.27 },
+    { x: 15.8, y: 10.2, size: 1.39, angle: -0.14 }
+  ];
+  const husk = new Path2D();
+  husk.moveTo(-4.2, -2.2);
+  husk.bezierCurveTo(-3.4, -4.2, -1.1, -4.5, -0.2, -5.6);
+  husk.bezierCurveTo(0.8, -4.5, 3.5, -4.1, 4.5, -2.0);
+  husk.bezierCurveTo(6.3, 1.6, 3.5, 5.1, 0.7, 5.4);
+  husk.bezierCurveTo(-2.5, 5.5, -6.0, 1.5, -4.2, -2.2);
+  husk.closePath();
 
-  /* ---------------- Dhivehi Ruh (coconut palm, "coconut striker") ---------------- */
+  function drawCoconut(ctx, x, y, scale, angle, heavy, k = 0) {
+    const [base, shade, light] = heavy ? ["#ad7046", "#77482d", "#d6a574"] : ["#80aa48", "#4a7933", "#bfd47e"];
+    const inkScale = Math.max(1, scale);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = tint(shade, k);
+    ctx.fill(husk);
+    ctx.save();
+    ctx.clip(husk);
+    ellipse(ctx, -1.0, -1.6, 4.9, 5.3, -0.3);
+    ctx.fillStyle = tint(base, k);
+    ctx.fill();
+    ellipse(ctx, -2.0, -2.0, 1.45, 2.5, 0.47);
+    ctx.fillStyle = tint(light, k);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = tint(PAL.line, k);
+    ctx.lineWidth = 1.2 / inkScale;
+    ctx.stroke(husk);
+    // The tan calyx marks the stem end and makes the spin visible.
+    ctx.beginPath();
+    ctx.moveTo(-2.65, -4.25);
+    ctx.quadraticCurveTo(-1.3, -5.05, -0.29, -5.77);
+    ctx.quadraticCurveTo(0.95, -5.27, 2.65, -4.33);
+    ctx.quadraticCurveTo(0.04, -3.35, -2.65, -4.25);
+    ctx.closePath();
+    ctx.fillStyle = tint(PAL.trunkLight, k);
+    ctx.fill();
+    ctx.lineWidth = 0.75 / inkScale;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   const RUH = {
-    trunk: { p0: { x: 0, y: 0 }, p1: { x: -4.5, y: -16 }, p2: { x: 8.5, y: -28 }, p3: { x: 4.5, y: -41 }, w0: 5.0, w1: 3.3 },
+    trunk: { p0: { x: 0, y: 0 }, p1: { x: -4.5, y: -18 }, p2: { x: 8.5, y: -32 }, p3: { x: 4.5, y: -45.4 }, w0: 5.0, w1: 3.3 },
     head: { x: 0.8, y: -8.4, rx: 9.6, ry: 8.8 },
     frondsBack: [
       { dir: 128, len: 23, droop: 8, width: 5.8, teeth: 5 },
@@ -60,27 +108,82 @@
   function ruhPose(pl, t, quiet) {
     const ph = t * 1.5 + (pl.bobPhase || 0) * 2.3;
     const idle = quiet ? 0 : 1;
-    const action = quiet ? 0.5 : 1;
     const pose = {
       a1: idle * 0.05 * Math.sin(ph),
       a2: idle * -0.042 * Math.sin(ph - 0.8),
       frond: i => idle * 0.085 * Math.sin(ph * 1.3 + i * 1.1),
       sweep: idle * -0.04 * Math.cos(ph - 0.5),
       sq: 1 + idle * 0.022 * Math.sin(ph * 2),
-      eye: 1, brow: 0
+      eye: 1, brow: 0, grab: 0, follow: 0
     };
+    const motion = quiet ? 0.65 : 1;
     if (pl.animState === "windup") {
-      const w = action * easeOut(1 - clamp01((pl.windupTimer || 0) / 0.18));
-      pose.a1 -= 0.16 * w; pose.a2 -= 0.13 * w; pose.sq -= 0.07 * w; pose.sweep += 0.2 * w; pose.brow = 1.0 * w;
+      const progress = 1 - clamp01((pl.windupTimer || 0) / def.windupTime);
+      pose.grab = easeOut(clamp01((progress - 0.12) / 0.88));
+      const w = easeOut(progress) * motion;
+      pose.a1 -= 0.29 * w; pose.a2 -= 0.17 * w; pose.sq -= 0.045 * w; pose.sweep += 0.28 * w; pose.brow = w;
     } else if (pl.animState === "throw") {
-      const u = 1 - clamp01((pl.animTimer || 0) / 0.24);
-      const swing = action * -Math.cos(Math.min(1, u * 1.15) * Math.PI * 1.55) * Math.exp(-1.25 * u);
+      const u = 1 - clamp01((pl.animTimer || 0) / def.throwTime);
+      const swing = Math.cos(u * Math.PI * 1.2) * (1 - u) ** 2 * motion;
+      pose.follow = (1 - u) ** 2;
       pose.a1 += 0.22 * swing; pose.a2 += 0.2 * swing;
       pose.sweep -= 0.5 * swing; pose.sq += 0.05 * Math.max(0, swing);
-      pose.eye = 1 - 0.5 * action; pose.brow = 0.8 * (1 - u) * action;
+      pose.eye = 0.65 + 0.35 * u; pose.brow = 0.8 * (1 - u);
     }
     pose.eye = Math.min(pose.eye, blink(t, pl, 3.9, quiet));
     return pose;
+  }
+
+  function drawKurumbaStack(ctx, H, P, pl, k) {
+    const count = pl.kurumbaCount ?? def.kurumbaCapacity;
+
+    ctx.beginPath();
+    ctx.moveTo(H.x + 6, H.y - 10);
+    ctx.bezierCurveTo(H.x + 18, H.y - 3, H.x + 21, H.y + 17, H.x + 13, H.y + 27);
+    ctx.strokeStyle = tint(PAL.trunkShade, k);
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    const growth = easeOut(clamp01((def.regrowStart - (pl.cooldown ?? def.cooldown)) / (def.regrowStart - def.regrowEnd)));
+    const heavy = pl.animState === "windup" && ((pl.shotCount || 0) + 1) % def.kaashiEvery === 0;
+    stack.forEach((fruit, i) => {
+      const fullness = i < count ? 1 : i === count ? growth : 0;
+      if (fullness > 0) {
+        drawCoconut(ctx, H.x + fruit.x, H.y + fruit.y - (1 - fullness) * 5,
+          fruit.size * fullness, fruit.angle, false, k);
+      }
+    });
+    const topFullness = count > stack.length ? 1 : count === stack.length ? growth : 0;
+    if (topFullness <= 0) return null;
+    return {
+      x: H.x + top.x + 7 * P.grab,
+      y: H.y + top.y - 9 * P.grab - (1 - topFullness) * 5,
+      size: top.size * topFullness,
+      angle: top.angle + 0.58 * P.grab,
+      heavy
+    };
+  }
+
+  function drawGrippingFrond(ctx, crown, x, y, reach, k) {
+    const rootX = crown.x + 7;
+    const rootY = crown.y - 1;
+    const upperY = y - 7 * reach;
+    const curlX = x + 11 * reach;
+    const tipX = x + 3 * reach;
+    const tipY = y + 7 * reach;
+    ctx.beginPath();
+    ctx.moveTo(rootX, rootY);
+    ctx.bezierCurveTo(x - 10, upperY - 7, curlX + 2, upperY - 3, curlX, y + 0.5);
+    ctx.quadraticCurveTo(curlX - 1, y + 8 * reach, tipX, tipY);
+    ctx.quadraticCurveTo(x + 9 * reach, y + 2, x + 5 * reach, upperY + 3);
+    ctx.quadraticCurveTo(x - 2, upperY - 1, rootX, rootY + 3 * reach);
+    ctx.closePath();
+    ctx.fillStyle = tint(PAL.leaf, k); ctx.fill();
+    ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(rootX + 2, rootY);
+    ctx.quadraticCurveTo(x + 6, upperY - 4, curlX - 1.5, y - 0.5);
+    ctx.strokeStyle = tint(PAL.leafLight, k); ctx.lineWidth = 0.8; ctx.stroke();
   }
 
   function drawRuh(ctx, x, y, scale, pl, t, quiet, k) {
@@ -122,9 +225,7 @@
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i) + P.sweep * 0.8);
       draw(ctx, k, true); ctx.restore();
     });
-    // coconut cluster under the crown (the ammo)
-    nutBall(ctx, H.x - 7.6, H.y + 4.6, 3.3, k, PAL.nutBack, PAL.nutShade, null);
-    nutBall(ctx, H.x - 4.6, H.y + 7.0, 3.1, k, PAL.nutBack, PAL.nutShade, null);
+    const topNut = drawKurumbaStack(ctx, H, P, pl, k);
     // the head: one big green coconut
     nutBall(ctx, H.x, H.y, H.rx, k, PAL.nut, PAL.nutShade, PAL.nutLight);
 
@@ -149,6 +250,12 @@
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i + 2) + P.sweep);
       draw(ctx, k, false); ctx.restore();
     });
+    if (topNut) drawCoconut(ctx, topNut.x, topNut.y, topNut.size, topNut.angle, topNut.heavy, k);
+    if (topNut && P.grab > 0) {
+      drawGrippingFrond(ctx, crown, topNut.x, topNut.y, P.grab, k);
+    } else if (P.follow > 0.14) {
+      drawGrippingFrond(ctx, crown, H.x + top.x + 5 * P.follow, H.y + top.y - 8 * P.follow, P.follow, k);
+    }
 
     ctx.restore(); // trunk frame
     ctx.restore();
@@ -159,16 +266,26 @@
     height: 75.6,
     box: { w: 72, h: 90, ax: 36, ay: 86 },
     draw: drawRuh,
+    drawCoconut,
     demo: [
       { label: "idle", pose: {}, t: 0.4 },
       { label: "wind-up", pose: { animState: "windup", windupTimer: 0 }, t: 0.4 },
-      { label: "throw", pose: { animState: "throw", animTimer: 0.15 }, t: 0.4 },
+      { label: "throw", pose: { animState: "throw", animTimer: def.throwTime, kurumbaCount: def.kurumbaCapacity - 1 }, t: 0.4 },
       { label: "hit", pose: { hitFlash: 0.1 }, t: 0.4 }
     ],
     // drive a looping demo action: returns pose fields for time L inside a 3.2 s loop
     loop: function (L) {
-      if (L >= 1.2 && L < 1.38) return { animState: "windup", windupTimer: 0.18 - (L - 1.2) };
-      if (L >= 1.38 && L < 1.62) return { animState: "throw", animTimer: 0.24 - (L - 1.38) };
+      const elapsed = L - 1.2;
+      if (elapsed >= 0 && elapsed < def.windupTime) return { animState: "windup", windupTimer: def.windupTime - elapsed };
+      const afterThrow = elapsed - def.windupTime;
+      if (afterThrow >= 0 && afterThrow < def.cooldown - def.regrowEnd) {
+        return {
+          animState: afterThrow < def.throwTime ? "throw" : "idle",
+          animTimer: Math.max(0, def.throwTime - afterThrow),
+          kurumbaCount: def.kurumbaCapacity - 1,
+          cooldown: def.cooldown - afterThrow
+        };
+      }
       return {};
     }
   });

@@ -1555,7 +1555,7 @@
         prio: 4,
         draw: function () {
           const def = AG.SPIRIT_DEFS[e.type];
-          const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / 0.52) * Math.PI) * 1.15 : 0;
+          const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
           const sc = (pGround.scale / CAM.refScale) * def.scale * 0.94;
@@ -1639,7 +1639,7 @@
       });
     }
 
-    /* 6E. True 3D Projectiles (untouched sprites) */
+    /* 6E. True 3D Projectiles */
     for (let i = 0; i < state.projectiles.length; i++) {
       const pr = state.projectiles[i];
       drawList.push({
@@ -1648,6 +1648,17 @@
         draw: function () {
           const pAir = project(pr.wx, pr.wy, pr.wz);
           const sc = (pAir.scale / CAM.refScale) * 0.95;
+          if (pr.kind === "kurumba" || pr.kind === "kaashi") {
+            const age = pr.rebound?.age || 0;
+            ctx.save();
+            if (pr.rebound) ctx.globalAlpha *= Math.min(1, (pr.rebound.duration - age) / 0.17);
+            drawGroundShadow(ctx, pr.wx, pr.wz, 0.12, 0.10);
+            const spin = quietPlants && quietPlants.matches ? 0 : pr.elapsed * 8 - age * 16;
+            const heavy = pr.kind === "kaashi";
+            AG.RIGS.ruh.drawCoconut(ctx, pAir.x, pAir.y, sc * (heavy ? 1.81 : 1.64), spin, heavy);
+            ctx.restore();
+            return;
+          }
           drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);
@@ -1740,7 +1751,16 @@
       const sz = Math.max(1.2, pt.size * (p.scale / CAM.refScale));
       ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
       ctx.fillStyle = pt.color;
-      ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+      if (pt.water) {
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, sz * 0.78, sz * 0.38, Math.atan2(-pt.vy, pt.vx), 0, Math.PI * 2);
+        ctx.strokeStyle = "#6f766c";
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+        ctx.fill();
+      } else {
+        ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+      }
     }
     ctx.globalAlpha = 1;
 

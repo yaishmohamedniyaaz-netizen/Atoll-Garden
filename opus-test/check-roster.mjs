@@ -2,12 +2,13 @@
 // Drives local Chrome headless over CDP: renders the real game, plants via real
 // pointer/touch input at projected cell centres, verifies hit targets for all
 // 40 cells, Iru debit, and pause/resume. Usage:
-//   node opus-test/check.mjs [outPrefix] [--shots-only]
+//   node opus-test/check-roster.mjs [--capture-kurumba] [--paint-baseline=<index.html>]
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { APPROVED_TAG, serveApprovedBoard } from "./approved-board.mjs";
+import { captureKurumba, verifyKurumba } from "./kurumba-scene.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -17,8 +18,9 @@ const CHROME = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 ];
-const PORT = 9371;
-const profile = join(here, ".roster-profile");
+const capturingKurumba = process.argv.includes("--capture-kurumba");
+const PORT = capturingKurumba ? 9372 : 9371;
+const profile = join(here, capturingKurumba ? ".kurumba-profile" : ".roster-profile");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const chrome = spawn(CHROME[0], [
@@ -158,7 +160,7 @@ async function runViewport(name, width, height, touch, shotsOnly) {
 }
 
 
-const roster=[["mirihi","Mirihi","SUN GATHERER"],["ruh","Dhivehi Ruh","COCONUT STRIKER"],["kashikeyo","Kashikeyo","SCREWPINE SHIELD"],["bilamagu","Bilamagu","SOUR SLOWER"],["mirus","Githeyo Mirus","TWIN EMBERS"],["banbukeyo","Banbukeyo","BREADFRUIT LOBBER"],["dhunburi","Dhunburi","EMBER WARD"]];
+const roster=[["mirihi","Mirihi","SUN GATHERER"],["ruh","Dhivehi Ruh","KURUMBA LOBBER"],["kashikeyo","Kashikeyo","SCREWPINE SHIELD"],["bilamagu","Bilamagu","SOUR SLOWER"],["mirus","Githeyo Mirus","TWIN EMBERS"],["banbukeyo","Banbukeyo","BREADFRUIT LOBBER"],["dhunburi","Dhunburi","EMBER WARD"]];
 const board=[[1,1],[2,3],[2,5],[4,4],[1,4],[3,1],[3,6]];
 async function nav(width,height,touch,url,boardPage=true){
   await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:touch,screenOrientation:{type:"landscapePrimary",angle:90}});
@@ -189,7 +191,7 @@ const atlasJS=`(() => {
   return {png:png(s),mask,opaque,tintPreservesSilhouette,clipped,edge,anchor:[s.ax,s.ay],size:[s.w,s.h]};
  })])),nonplants:[pack(a.spirits),pack(a.proj),pack(a.props),a.iru.map(png),a.gaadiyaa.map(png)]};
 })()`;
-async function play(width,height,touch,label){
+async function play(width,height,touch,label,saveStill){
  await nav(width,height,touch,pathToFileURL(join(root,"index.html")).href);
  await tapEl("#btn-start-game",touch);await sleep(2840);
  await evaluate(`(() => {
@@ -258,6 +260,12 @@ async function gallery(old,next) { const direction=process.argv.includes("--chec
   ws.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.id&&pending.has(m.id)){const b=pending.get(m.id);pending.delete(m.id);m.error?b.rej(Error(m.error.message)):b.res(m.result);}};
   await send("Page.enable");await send("Runtime.enable");
   await send("Page.addScriptToEvaluateOnNewDocument",{source:"window.__opusErrors=[];addEventListener('error',e=>window.__opusErrors.push(String(e.message)));"});
+  const url = pathToFileURL(join(root, "index.html")).href;
+  const cdp = { send, nav, evaluate, tap, tapEl };
+  if (capturingKurumba) {
+    await captureKurumba(cdp, url, root);
+    return;
+  }
   approved=await serveApprovedBoard(root);
   mkdirSync(join(root,output),{recursive:true});
   await nav(1280,720,false,approved.url);
@@ -287,6 +295,7 @@ async function gallery(old,next) { const direction=process.argv.includes("--chec
   const frameCount = Object.values(frames).reduce((count, entries) => count + entries.length, 0);
   console.log("Verified " + frameCount + " frame slots, unchanged non-plant images, and unchanged atlas plants vs " + APPROVED_TAG);
   const gameplay=checkpoint?[]:[await play(1280,720,false,"desktop"),await play(844,390,true,"phone")];
+  if(!checkpoint)await verifyKurumba(cdp, url);
   await gallery(old,next);
   writeFileSync(join(root,output,"roster-proof-report.json"),JSON.stringify({frames,gameplay,nonplantsMatch:true,checkpoint},null,2));
   console.log(JSON.stringify(gameplay));

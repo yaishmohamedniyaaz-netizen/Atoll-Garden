@@ -9,7 +9,7 @@ Defend a 3D-projected, HD pixel-art **Feydhoo coral-stone *goathi*** (inspired b
 | Key | Defender | Thaana | Role |
 | --- | --- | --- | --- |
 | `1` | **Mirihi** | `މިރިހި` | Coastal beach daisy that pops golden **Iru** (+25) sun orbs. |
-| `2` | **Dhivehi Ruh** | `ދިވެހި ރުއް` | Flagship living coconut palm! Slings green *kurumba* down its lane, hurls heavy russet *kaashi* every 4th shot, and stands tall to block leaping *Kashi-Handi*. |
+| `2` | **Dhivehi Ruh** | `ދިވެހި ރުއް` | Lobs green *kurumba* from a regrowing stack over your plants at the first spirit in its lane. Every fifth throw is a heavy *kaashi* that cracks armor. Can hit *Kashi-Handi* mid-vault and stands tall enough to stop her jumping over it. |
 | `3` | **Kashikeyo** | `ކަށިކެޔޮ` | Stilt-rooted screwpine wall that absorbs heavy hits, shoves spirits back with saw-toothed fronds, and stuns charging *Vigani*. |
 | `4` | **Bilamagu** | `ބިލަމަގު` | Cauliflorous sour bilimbi tree that splashes tart juice to halve spirit speed. |
 | `5` | **Githeyo Mirus** | `ގިތެޔޮ މިރުސް` | Fiery Maldivian Scotch bonnet chili firing twin burning bursts — deals bonus damage and sends *Foolhu Dhigu Handi* scrambling backward! |
