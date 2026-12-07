@@ -766,6 +766,7 @@
       burstTimer: 0,
       windupTimer: 0,
       shotCount: 0,
+      kurumbaCount: def.kurumbaCapacity,
       fuseTimer: def.fuseTime || 0,
       animState: "idle",
       animTimer: 0,
@@ -1045,6 +1046,83 @@
     return best;
   }
 
+  function spiritWalkSpeed(e, def) {
+    return (e.dashTimer > 0 ? def.dashSpeed : e.speed) * (e.slowTimer > 0 ? 0.5 : 1);
+  }
+
+  function ruhLandingPoint(e, t) {
+    const def = SPIRITS[e.type];
+    const speed = spiritWalkSpeed(e, def);
+    const activeTime = Math.max(0, t - Math.max(e.stunTimer, e.panicTimer, 0));
+    const blocker = findNearestPlantAhead(e.row, e.wx, 0.48 + activeTime * speed);
+    let vaultTime = e.vaultTimer;
+    let x = e.wx;
+    if (vaultTime <= 0) {
+      const walkTime = blocker && speed > 0 ? Math.min(activeTime, Math.max(0, x - blocker.wx - 0.48) / speed) : activeTime;
+      x -= speed * walkTime;
+      t = activeTime - walkTime;
+      if (blocker && def.canVault && !e.hasVaulted && !PLANTS[blocker.type].tallBlock) {
+        vaultTime = def.vaultDuration;
+      }
+    }
+    if (vaultTime <= 0) return { x, y: 0.70 };
+
+    // A coconut can meet Kashi-Handi above the ground or catch her after she lands.
+    x = Math.max(-0.14, x - def.vaultSpeed * Math.min(t, vaultTime));
+    if (t >= vaultTime) {
+      const nextBlocker = findNearestPlantAhead(e.row, x, 0.48 + (t - vaultTime) * def.postVaultSpeed);
+      const walk = (t - vaultTime) * def.postVaultSpeed;
+      x -= nextBlocker ? Math.min(walk, Math.max(0, x - nextBlocker.wx - 0.48)) : walk;
+    }
+    return { x, y: 0.70 + kashiVaultHeight(Math.max(0, vaultTime - t), def) };
+  }
+
+  function kashiVaultHeight(timer, def) {
+    return timer > 0 ? Math.sin((timer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
+  }
+
+  function lobCoconut(pl, def, target) {
+    const heavy = ++pl.shotCount % def.kaashiEvery === 0;
+    const duration = Math.min(0.70, 0.42 + Math.max(0, target.wx - pl.wx) * 0.045);
+    const landing = ruhLandingPoint(target, duration);
+    pl.kurumbaCount -= 1;
+    AudioFX.playCoconutThrow(heavy);
+    state.projectiles.push({
+      kind: heavy ? "kaashi" : "kurumba",
+      lob: true,
+      row: pl.row,
+      targetId: target.id,
+      startX: pl.wx + 0.54,
+      startY: 1.52,
+      startZ: pl.wz,
+      targetX: landing.x,
+      targetY: landing.y,
+      targetZ: pl.wz,
+      elapsed: 0,
+      duration: duration,
+      peakH: 1.20,
+      damage: heavy ? def.kaashiDamage : def.damage,
+      armorDamage: heavy ? def.kaashiArmorDamage : def.damage,
+      knockback: heavy ? def.kaashiKnockback : 0
+    });
+  }
+
+  function landCoconut(pr) {
+    const heavy = pr.kind === "kaashi";
+    AudioFX.playCoconutHit(heavy);
+    spawnParticles(pr.wx, pr.wy - 0.15, pr.wz, heavy ? 8 : 10,
+      heavy ? ["#955529", "#dfa564", "#fff5dc"] : ["#fffdf2", "#d9eeed", "#9bcdd1", "#fffdf2"],
+      0.65, 1.65, 1.6, 3.3);
+
+    const target = state.spirits.find(e => e.id === pr.targetId && e.row === pr.row);
+    if (!target || Math.abs(target.wx - pr.wx) > 0.44) return;
+    const def = SPIRITS[target.type];
+    const footY = kashiVaultHeight(target.vaultTimer, def);
+    if (pr.wy >= footY - 0.15 && pr.wy <= footY + def.height + 0.15) {
+      damageSpirit(target, pr.damage, { armorDamage: pr.armorDamage, knockback: pr.knockback });
+    }
+  }
+
   function updateAmbient(dt) {
     state.time += dt;
     /* Smooth 3D camera pan interpolation & keep hoverCell fresh during pan */
@@ -1196,37 +1274,30 @@
         continue;
       }
 
-      /* Dhivehi Ruh Windup -> Launch Coconut! */
+      /* Dhivehi Ruh lifts the top coconut, lobs it, then regrows the empty slot. */
       if (pl.type === "ruh") {
         if (pl.windupTimer > 0) {
-          pl.windupTimer -= dt;
+          pl.windupTimer = Math.max(0, pl.windupTimer - dt);
           if (pl.windupTimer <= 0) {
-            pl.animState = "throw";
-            pl.animTimer = 0.24;
-            pl.shotCount += 1;
-            const heavy = pl.shotCount % def.kaashiEvery === 0;
-            AudioFX.playCoconutThrow(heavy);
-            state.projectiles.push({
-              kind: heavy ? "kaashi" : "kurumba",
-              row: pl.row,
-              wx: pl.wx + 0.35,
-              wy: 0.72,
-              wz: pl.wz,
-              vx: heavy ? 5.3 : 6.4,
-              damage: heavy ? def.kaashiDamage : def.damage,
-              armorDamage: heavy ? def.kaashiDamage * 1.4 : def.damage,
-              knockback: heavy ? def.kaashiKnockback : 0,
-              heavy: heavy
-            });
+            const target = findFrontSpiritInRow(pl.row, pl.wx - 0.22, CFG.SPAWN_X);
+            if (target) {
+              pl.animState = "throw";
+              pl.animTimer = def.throwTime;
+              lobCoconut(pl, def, target);
+            } else {
+              pl.animState = "idle";
+              pl.cooldown = 0;
+            }
           }
           continue;
         }
         if (pl.animTimer <= 0) pl.animState = "idle";
-        pl.cooldown -= dt * tempo;
-        if (pl.cooldown <= 0 && findFrontSpiritInRow(pl.row, pl.wx - 0.08, 9.05)) {
+        pl.cooldown = Math.max(0, pl.cooldown - dt * tempo);
+        if (pl.cooldown <= def.regrowEnd) pl.kurumbaCount = def.kurumbaCapacity;
+        if (pl.cooldown <= 0 && findFrontSpiritInRow(pl.row, pl.wx - 0.22, CFG.SPAWN_X)) {
           pl.cooldown = def.cooldown;
           pl.animState = "windup";
-          pl.windupTimer = 0.18;
+          pl.windupTimer = def.windupTime;
         }
         continue;
       }
@@ -1320,6 +1391,15 @@
         const u = Math.min(1, pr.elapsed / pr.duration);
         pr.wx = pr.startX + (pr.targetX - pr.startX) * u;
         pr.wz = pr.startZ + (pr.targetZ - pr.startZ) * u;
+        if (pr.targetId !== undefined) {
+          // Linear travel across the lane, with constant downward acceleration in y.
+          pr.wy = pr.startY * (1 - u) + pr.targetY * u + 4 * pr.peakH * u * (1 - u);
+          if (u >= 1) {
+            landCoconut(pr);
+            state.projectiles.splice(i, 1);
+          }
+          continue;
+        }
         pr.wy = 0.9 * (1 - u) + Math.sin(u * Math.PI) * pr.peakH;
         if (u >= 1) {
           AudioFX.playBreadfruitSmash();
@@ -1359,10 +1439,7 @@
         }
       }
       if (hitSpirit) {
-        if (pr.kind === "kurumba" || pr.kind === "kaashi") {
-          AudioFX.playCoconutHit(pr.heavy);
-          spawnParticles(pr.wx, pr.wy, pr.wz, pr.heavy ? 10 : 6, pr.heavy ? ["#955529", "#dfa564", "#fff5dc"] : ["#4db245", "#cdf59a", "#ffffff"], 0.7, 2.1, 2, 3.5);
-        } else if (pr.kind === "bilamagu") {
+        if (pr.kind === "bilamagu") {
           AudioFX.playSourSplash();
           spawnParticles(pr.wx, pr.wy, pr.wz, 10, ["#88c22e", "#bceb47", "#e8ff9c"], 0.7, 2.0, 2, 3.5);
           /* Splash sour slow to neighboring spirits in same lane */
@@ -1484,7 +1561,7 @@
       if (e.vaultTimer > 0) {
         const step = Math.min(dt, e.vaultTimer);
         e.vaultTimer -= step;
-        e.wx = Math.max(-0.14, e.wx - 2.25 * step);
+        e.wx = Math.max(-0.14, e.wx - def.vaultSpeed * step);
         if (e.vaultTimer <= 0) {
           e.vaultTimer = 0;
           e.speed = def.postVaultSpeed;
@@ -1521,7 +1598,7 @@
           AudioFX.playCoconutHit(false);
           addFloatText(blocker.wx, 1.45, blocker.wz, "TALL PALM BLOCK!", "#cdf59a");
         } else {
-          e.vaultTimer = 0.52;
+          e.vaultTimer = def.vaultDuration;
           AudioFX.playSpurClack();
           addFloatText(e.wx, 1.35, e.wz, "LEAP!", "#ff9185");
         }
@@ -1577,7 +1654,7 @@
           }
         }
       } else {
-        const curSpd = (e.dashTimer > 0 ? def.dashSpeed : e.speed) * (e.slowTimer > 0 ? 0.5 : 1.0);
+        const curSpd = spiritWalkSpeed(e, def);
         e.wx -= curSpd * dt;
 
         /* Left-edge Gaadiyaa trigger or Hirigaa Ge house breach! */

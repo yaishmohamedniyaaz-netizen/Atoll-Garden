@@ -1505,7 +1505,7 @@
           const sp = frames[fIdx] || frames[0];
           const img = pl.hitFlash > 0 ? sp.flash : sp.canvas;
           const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
-          if (AG.RIGS && AG.RIGS[pl.type]) AG.RIGS[pl.type].draw(ctx, p.x, p.y, sc * popScale, pl, t);
+          if (AG.RIGS && AG.RIGS[pl.type]) AG.RIGS[pl.type].draw(ctx, p.x, p.y, sc * popScale, pl, t, quietPlants && quietPlants.matches);
           else drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
 
           if (pl.chilledTimer > 0) {
@@ -1541,7 +1541,7 @@
         prio: 4,
         draw: function () {
           const def = AG.SPIRIT_DEFS[e.type];
-          const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / 0.52) * Math.PI) * 1.15 : 0;
+          const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
           const sc = (pGround.scale / CAM.refScale) * def.scale * 0.94;
@@ -1625,7 +1625,7 @@
       });
     }
 
-    /* 6E. True 3D Projectiles (untouched sprites) */
+    /* 6E. True 3D Projectiles */
     for (let i = 0; i < state.projectiles.length; i++) {
       const pr = state.projectiles[i];
       drawList.push({
@@ -1635,6 +1635,12 @@
           const pAir = project(pr.wx, pr.wy, pr.wz);
           const sc = (pAir.scale / CAM.refScale) * 0.95;
           drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
+          if (pr.kind === "kurumba" || pr.kind === "kaashi") {
+            const spin = quietPlants && quietPlants.matches ? 0 : pr.elapsed * 8;
+            const heavy = pr.kind === "kaashi";
+            AG.RIGS.ruh.drawCoconut(ctx, pAir.x, pAir.y, sc * (heavy ? 1.28 : 1), spin, heavy);
+            return;
+          }
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);
           if (pr.kind === "mirus") {
