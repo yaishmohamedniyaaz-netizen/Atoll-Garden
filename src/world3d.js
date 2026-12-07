@@ -1,8 +1,10 @@
 /* ==========================================================================
-   Atoll Garden — Real 3D Perspective Camera & HD Pixel-Art World Renderer
-   Projects the Feydhoo Hirigaa Ge homestead, 5x8 swept kashiveli courtyard,
-   coastal lagoon, dhoni, 3D parabolic projectiles, and depth-sorted sprites
-   into a crisp 640x360 integer pixel buffer.
+   Atoll Garden — True World-Space 3D Shapes Blockout (Geometry Proof)
+   Every floor, coral step, veranda wall, timber post, pedestal, roof plane,
+   back coral wall foot, lane kerb, plant base, and Gaadiyaa wheel contact
+   projects through the EXACT SAME live World3D.project(wx, wy, wz).
+   Shapes only: no textures, no painted plates, no ornaments, no glow blobs.
+   Original gameplay, sprites, DOM IDs, and check.mjs remain untouched.
    ========================================================================== */
 
 (function (global) {
@@ -10,25 +12,42 @@
 
   const AG = (global.AtollGarden = global.AtollGarden || {});
 
+  const RENDER_SCALE = 2;
+
+  /* Empirically selected overhead camera: 39.50 deg pitch (+3.47 deg more
+     overhead than the original 36.03 deg camera atan2(11.4, 15.675)).
+     Tested side-by-side against 38.0 deg and 41.0 deg captures. */
+  function getQueryParam(key) {
+    try {
+      const qs = global.location && global.location.search ? global.location.search : "";
+      const params = new URLSearchParams(qs);
+      return params.get(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let DEBUG_OVERLAY = getQueryParam("geomOverlay") === "1";
+
   const CAM = {
-    baseX: 3.85,
+    baseX: 3.38,
     panX: 0,
-    y: 11.4,
-    z: 18.8,
+    y: 16.856,
+    z: 23.573,
     lookY: 0.0,
     lookZ: 3.125,
-    cx: 322,
-    cy: 236,
-    focal: 915,
+    cx: 344,
+    cy: 225,
+    focal: 1315,
     fy: 0,
     fz: 0,
     uy: 0,
     uz: 0,
-    refScale: 47.2
+    refScale: 49.62,
+    pitchDeg: 39.5
   };
 
-  /* Precompute orthonormal camera basis */
-  (function initCameraBasis() {
+  function initCameraBasis() {
     const vy = CAM.lookY - CAM.y;
     const vz = CAM.lookZ - CAM.z;
     const len = Math.hypot(vy, vz);
@@ -37,10 +56,16 @@
     CAM.uy = -CAM.fz;
     CAM.uz = CAM.fy;
     CAM.refScale = CAM.focal / len;
-  })();
+    CAM.pitchDeg = (Math.atan2(CAM.y - CAM.lookY, CAM.z - CAM.lookZ) * 180) / Math.PI;
+  }
+  initCameraBasis();
 
   function setCameraPan(panX) {
     CAM.panX = panX;
+  }
+
+  function setDebugOverlay(enabled) {
+    DEBUG_OVERLAY = !!enabled;
   }
 
   function project(wx, wy, wz) {
@@ -107,49 +132,213 @@
   }
 
   /* ------------------------------------------------------------------------
-     Crisp Pixel Helpers on 640x360 Main Context
+     Single Source of Truth: World-Space Architectural Anchors (wy = 0 Ground)
+     All coordinates are world units aligned with CONFIG (CELL_X=1, CELL_Z=1.25,
+     GAADIYAA_X=-0.44, HOUSE_BREACH_X=-0.62, ROWS=5, COLS=8).
      ------------------------------------------------------------------------ */
-  function drawPoly(ctx, pts, fill, stroke) {
+  const GEOM = {
+    /* Steps meet yard ground plane (wy = 0) at xStepFoot = -0.82 (LOCKED),
+       giving 0.38 wu of flat wy = 0 apron behind all 5 Gaadiyaas (wx = -0.44)
+       so zero wheels or cart decks touch steps. */
+    xStepFoot: -0.82,
+    xStepMid: -1.00,
+    xPorchEdge: -1.18,
+    xWall: -1.92,
+    xHouseBack: -4.80,
+    xPostCenter: -1.18,
+    /* Shallow hipped veranda canopy over open 2-bay porch (alignment-v1):
+       Compact 2-bay pavilion (zPavBack=-0.22..zPavFront=2.08) keeps all 3 posts,
+       post capitals, slim overhanging eave, and the 3-way hip peak visible inside
+       the frame at locked 39.50° pitch with visible roof band <=18% desktop & phone. */
+    xFascia: -1.07,
+    xEave: -1.06,
+    xRidge: -2.14,
+
+    /* Heights above shared ground plane wy = 0:
+       Real 2-step coral staircase (0.36 -> 0.24 -> 0.12 -> 0.00) + open
+       colonnade eave beam visibly joining all 3 posts (3.14..3.22). */
+    step2H: 0.12,
+    step1H: 0.24,
+    porchH: 0.36,
+    pedestalH: 0.60,
+    parapetH: 0.92,
+    eaveBeamBot: 3.14,
+    eaveFasciaH: 3.22,
+    eaveH: 3.26,
+    wallTopH: 3.26,
+    ridgeH: 3.52,
+
+    /* Z bounds: full stepped coral terrace spans all 5 lanes (-0.22..6.32);
+       covered open veranda bays span 3 evenly spaced posts (-0.04, 0.98, 2.00)
+       aligned with TOP reference's 2-lane covered porch depth. */
+    zWallFront: -0.22,
+    zWallBack: -0.56,
+    zTerraceFront: 6.32,
+    zPavBack: -0.22,
+    zPavFront: 2.08,
+    zRoofBack: -0.22,
+    zRoofFront: 2.08,
+    zHipFront: 1.38,
+
+    /* Three timber veranda posts along xPostCenter standing on wy = porchH */
+    postZs: [-0.04, 0.98, 2.00],
+
+    /* Low dry-stacked coral wall masses (coral-morning-v1):
+       Clearly lower shallow irregular crests (h = 0.28..0.37 wu vs old 0.58..0.65)
+       built from large interlocking flat stone masses on locked zWallFront (-0.22). */
+    wallBaseStones: [
+      { x0: -4.80, x1: -0.10, tone: 2 },
+      { x0: -0.10, x1:  1.55, tone: 0 },
+      { x0:  1.55, x1:  3.45, tone: 1 },
+      { x0:  3.45, x1:  5.55, tone: 0 },
+      { x0:  5.55, x1:  7.35, tone: 2 },
+      { x0:  7.35, x1:  9.20, tone: 1 },
+      { x0:  9.20, x1: 12.60, tone: 0 }
+    ],
+    wallSegs: [
+      { x0: -4.80, x1:  0.55, yBase: 0.16, hL: 0.36, hR: 0.33, top: 2, face: 2 },
+      { x0:  0.55, x1:  2.15, yBase: 0.18, hL: 0.31, hR: 0.37, top: 0, face: 0 },
+      { x0:  2.15, x1:  3.25, yBase: 0.14, hL: 0.28, hR: 0.29, top: 1, face: 1 },
+      { x0:  3.25, x1:  4.95, yBase: 0.17, hL: 0.35, hR: 0.32, top: 2, face: 0 },
+      { x0:  4.95, x1:  6.45, yBase: 0.15, hL: 0.29, hR: 0.34, top: 1, face: 1 },
+      { x0:  6.45, x1:  8.25, yBase: 0.18, hL: 0.37, hR: 0.33, top: 0, face: 2 },
+      { x0:  8.25, x1:  9.65, yBase: 0.15, hL: 0.28, hR: 0.31, top: 1, face: 0 },
+      { x0:  9.65, x1: 12.60, yBase: 0.17, hL: 0.35, hR: 0.34, top: 0, face: 1 }
+    ]
+  };
+
+  /* ------------------------------------------------------------------------
+     Restrained Five-Value Flat Shapes Palette (No texture, outlines, or glow)
+     ------------------------------------------------------------------------ */
+  const VAL = {
+    v1Palm: "#162429",
+    v1PostFront: "#241518",
+    v1PostSide: "#3a2221",
+    v1Beam: "#2b191b",
+    v1Islet: "#1b2b46",
+    v1Shadow: "rgba(20, 14, 22, 0.34)",
+
+    v2SkyTop: "#765a6e",
+    v2SkyMid: "#765a6e",
+    v2LagoonFar: "#1f3c63",
+    v2LagoonNear: "#1f3c63",
+    v2RoofTop: "#7c3228",
+    v2RoofGable: "#491b18",
+    v2RoofTrim: "#9a4230",
+    v2WoodDark: "#532c21",
+    v2WoodLit: "#77432a",
+
+    v3Horizon: "#b36c53",
+    v3YardApron: "#5a443c",
+    v3YardPorch: "#bc8f66",
+    v3WallFoot: "#4f3f3c",
+    v3WallShade: "#a26f4b",
+    v3ParapetTop: "#cbb9a4",
+    v3ParapetFace: "#a69280",
+
+    v4CoralTop: "#c3b4a3",
+    v4CoralTopMid: "#b9aa9a",
+    v4CoralTopWarm: "#c9baa8",
+    v4CoralFace: "#a39487",
+    v4CoralFaceMid: "#97887d",
+    v4CoralFaceWarm: "#ad9d8f",
+    v4CoralEnd: "#83756c",
+    v4PedestalTop: "#d7c3aa",
+    v4PedestalFace: "#b29c87",
+    v4PorchFloorLit: "#e5bc7f",
+    v4PorchFloorOpen: "#cfb08a",
+    v4Step1TopLit: "#d8b17a",
+    v4Step1TopOpen: "#c3a480",
+    v4Step2TopLit: "#caa372",
+    v4Step2TopOpen: "#b79876",
+    v4StepRiser1Lit: "#9e704c",
+    v4StepRiser1Open: "#8d6b52",
+    v4StepRiser2Lit: "#8c6143",
+    v4StepRiser2Open: "#7d5e49",
+    v4StepKerbLit: "#7b543b",
+    v4StepKerbOpen: "#6f5240",
+    v4StepCap: "#755b4e",
+    v4SunTrack: "#8c7274",
+
+    v5VerandaWall: "#cc9155",
+    v5VerandaCore: "#f2cf8a",
+    v5VerandaUnderEave: "#8b5a3c",
+    v5Sun: "#dda974",
+
+    lacquer: "#150e14",
+    vermilion: "#a82a1e",
+    turmeric: "#df9e38",
+    ivory: "#efe1c4"
+  };
+
+  /* ------------------------------------------------------------------------
+     Flat Fill Primitives (Zero strokes on scenery shapes)
+     ------------------------------------------------------------------------ */
+  function fillPoly(ctx, pts, fill) {
+    if (!pts || pts.length < 3) return;
     ctx.beginPath();
-    ctx.moveTo(Math.round(pts[0].x), Math.round(pts[0].y));
+    ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(Math.round(pts[i].x), Math.round(pts[i].y));
+      ctx.lineTo(pts[i][0], pts[i][1]);
     }
     ctx.closePath();
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
+    ctx.fillStyle = fill;
+    ctx.fill();
   }
 
-  function drawQuad3D(ctx, p0, p1, p2, p3, fill, stroke) {
-    drawPoly(
-      ctx,
-      [
-        project(p0[0], p0[1], p0[2]),
-        project(p1[0], p1[1], p1[2]),
-        project(p2[0], p2[1], p2[2]),
-        project(p3[0], p3[1], p3[2])
-      ],
-      fill,
-      stroke
-    );
+  function fillQuad3D(ctx, p0, p1, p2, p3, fill) {
+    const a = project(p0[0], p0[1], p0[2]);
+    const b = project(p1[0], p1[1], p1[2]);
+    const c = project(p2[0], p2[1], p2[2]);
+    const d = project(p3[0], p3[1], p3[2]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(c.x, c.y);
+    ctx.lineTo(d.x, d.y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function strokeQuad3D(ctx, p0, p1, p2, p3, stroke, lineW) {
+    const a = project(p0[0], p0[1], p0[2]);
+    const b = project(p1[0], p1[1], p1[2]);
+    const c = project(p2[0], p2[1], p2[2]);
+    const d = project(p3[0], p3[1], p3[2]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(c.x, c.y);
+    ctx.lineTo(d.x, d.y);
+    ctx.closePath();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineW || 1;
+    ctx.stroke();
+  }
+
+  /* World-space 3D axis-aligned box (renders visible +X, +Y, +Z faces) */
+  function fillBox3D(ctx, x0, x1, y0, y1, z0, z1, colTop, colRight, colFront) {
+    if (colTop) {
+      fillQuad3D(ctx, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], colTop);
+    }
+    if (colRight) {
+      fillQuad3D(ctx, [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0], colRight);
+    }
+    if (colFront) {
+      fillQuad3D(ctx, [x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], colFront);
+    }
   }
 
   function blitSprite(ctx, spriteCanvas, ax, ay, sx, sy, scaleMul, alpha, flipX) {
     if (!spriteCanvas) return;
-    const dw = Math.max(1, Math.round((spriteCanvas.inkLogicalWidth || spriteCanvas.width) * scaleMul));
-    const dh = Math.max(1, Math.round((spriteCanvas.inkLogicalHeight || spriteCanvas.height) * scaleMul));
+    const dw = Math.max(1, Math.round(spriteCanvas.width * scaleMul));
+    const dh = Math.max(1, Math.round(spriteCanvas.height * scaleMul));
     const dx = Math.round(sx - ax * scaleMul);
     const dy = Math.round(sy - ay * scaleMul);
     ctx.save();
     if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = Boolean(spriteCanvas.inkLogicalWidth);
+    ctx.imageSmoothingEnabled = false;
     if (flipX) {
       ctx.translate(Math.round(sx), 0);
       ctx.scale(-1, 1);
@@ -160,379 +349,266 @@
     ctx.restore();
   }
 
-  function drawGroundShadow(ctx, wx, wz, rxWorld, rzWorld, alpha) {
+  /* Single flat grounded shadow ellipse centered on the wy = 0 ground plane */
+  function drawGroundShadow(ctx, wx, wz, rxWorld, rzWorld) {
     const p = project(wx, 0, wz);
     if (!p.visible) return;
-    const rx = Math.max(3, Math.round(rxWorld * p.scale));
-    const ry = Math.max(2, Math.round(rzWorld * p.scale * 0.45));
-    ctx.fillStyle = "rgba(18, 28, 38, " + alpha.toFixed(2) + ")";
-    /* Crisp stepped pixel ellipse shadow */
-    const cx = Math.round(p.x);
-    const cy = Math.round(p.y);
-    ctx.fillRect(cx - rx + 2, cy - ry, (rx - 2) * 2, ry * 2);
-    ctx.fillRect(cx - rx, cy - ry + 1, rx * 2, Math.max(1, ry * 2 - 2));
+    const rx = Math.max(4, rxWorld * p.scale * 0.94);
+    const ry = Math.max(2, rzWorld * p.scale * 0.44);
+    ctx.beginPath();
+    ctx.ellipse(p.x + rx * 0.10, p.y + 0.4, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = VAL.v1Shadow;
+    ctx.fill();
   }
 
-  /* Precomputed deterministic starfield & pebble scatter */
-  const STARS = (function () {
-    const rng = AG.Pixel.makeRng(90421);
-    const out = [];
-    for (let i = 0; i < 46; i++) {
-      out.push({
-        x: Math.floor(rng() * 640),
-        y: Math.floor(rng() * 66),
-        phase: rng() * Math.PI * 2,
-        big: rng() > 0.78
-      });
-    }
-    return out;
-  })();
-
-  const PEBBLES = (function () {
-    const rng = AG.Pixel.makeRng(44117);
-    const out = [];
-    for (let r = 0; r < AG.CONFIG.ROWS; r++) {
-      for (let c = 0; c < AG.CONFIG.COLS; c++) {
-        for (let k = 0; k < 5; k++) {
-          out.push({
-            wx: (c + 0.1 + rng() * 0.8) * AG.CONFIG.CELL_X,
-            wz: (r + 0.12 + rng() * 0.76) * AG.CONFIG.CELL_Z,
-            light: rng() > 0.45
-          });
-        }
-      }
-    }
-    return out;
-  })();
-
   /* ------------------------------------------------------------------------
-     1. Sky, Sun/Moon, Distant Atoll, Kandu Ocean, Falhu Lagoon & Dhoni
+     1. Open Dusk Sky, Continuous Indigo Lagoon, Single Far Islet & Restrained Sun
+     (lagoon-morning-v1: flat fills only, zero horizon/water striping)
      ------------------------------------------------------------------------ */
-  function drawSkyAndLagoon(ctx, pal, state, sprites) {
+  function drawSkyAndLagoonBlockout(ctx) {
     const W = AG.CONFIG.PIXEL_W;
-    const t = state.time;
-    const horizonY = 76;
-    const lagoonBotY = 122;
+    /* Anchor lagoon cleanly behind the projected back coral wall top */
+    const pWallTop = project(3.5, 0.62, GEOM.zWallBack);
+    const lagoonBotY = Math.round(pWallTop.y + 24);
+    const horizonY = Math.max(54, Math.min(64, Math.round(pWallTop.y - 37)));
+    const sunX = 432;
 
-    /* Hand-stepped horizontal pixel sky bands (crisp retro-HD charm) */
-    const bands = [
-      { y: 0, h: 18, c: pal.skyTop },
-      { y: 18, h: 10, c: pal.skyTop, mix: pal.skyMid },
-      { y: 28, h: 18, c: pal.skyMid },
-      { y: 46, h: 10, c: pal.skyMid, mix: pal.skyLow },
-      { y: 56, h: 12, c: pal.skyLow },
-      { y: 68, h: 8, c: pal.horizonGlow }
-    ];
-    for (let i = 0; i < bands.length; i++) {
-      const b = bands[i];
-      ctx.fillStyle = b.c;
-      ctx.fillRect(0, b.y, W, b.h);
-      if (b.mix) {
-        ctx.fillStyle = b.mix;
-        for (let py = b.y; py < b.y + b.h; py += 2) {
-          const offset = (py & 2) ? 2 : 0;
-          for (let px = offset; px < W; px += 4) {
-            ctx.fillRect(px, py, 2, 1);
-          }
-        }
-      }
-    }
+    /* Single calm dusk sky plane (clearly lighter than indigo water & dark palms; zero stripes) */
+    ctx.fillStyle = VAL.v2SkyTop;
+    ctx.fillRect(0, 0, W, horizonY);
 
-    /* Twinkling night stars during Maghrib / Handhuvaru */
-    if (pal.stars > 0) {
-      for (let i = 0; i < STARS.length; i++) {
-        const st = STARS[i];
-        const tw = 0.45 + 0.55 * Math.sin(t * 2.1 + st.phase);
-        ctx.fillStyle = "rgba(244, 250, 255, " + (pal.stars * tw).toFixed(2) + ")";
-        ctx.fillRect(st.x, st.y, st.big ? 2 : 1, st.big ? 2 : 1);
-      }
-    }
+    /* Small restrained setting half-sun disc resting cleanly on horizon */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, horizonY);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.arc(sunX, horizonY, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = VAL.v5Sun;
+    ctx.fill();
+    ctx.restore();
 
-    /* Full Moon (Handhuvaru) or Rising/Setting Sun (Hendhunu / Maghrib) */
-    const celestialX = Math.round(485 - CAM.panX * 14);
-    if (pal.moon > 0.25) {
-      ctx.fillStyle = "rgba(210, 238, 255, 0.22)";
-      ctx.fillRect(celestialX - 13, 19, 26, 26);
-      ctx.fillStyle = "#eef8ff";
-      ctx.fillRect(celestialX - 9, 23, 18, 18);
-      ctx.fillRect(celestialX - 10, 25, 20, 14);
-      ctx.fillRect(celestialX - 7, 22, 14, 20);
-      ctx.fillStyle = "#cbdce8";
-      ctx.fillRect(celestialX - 4, 27, 4, 3);
-      ctx.fillRect(celestialX + 2, 33, 5, 3);
-    } else if (pal.name === "Hendhunu" || pal.name === "Maghrib") {
-      const sy = pal.name === "Maghrib" ? 56 : 44;
-      ctx.fillStyle = pal.name === "Maghrib" ? "rgba(255, 130, 68, 0.28)" : "rgba(255, 238, 175, 0.30)";
-      ctx.fillRect(celestialX - 16, sy - 16, 32, 32);
-      ctx.fillStyle = pal.name === "Maghrib" ? "#ff9e4a" : "#fff3b8";
-      ctx.fillRect(celestialX - 10, sy - 10, 20, 20);
-      ctx.fillRect(celestialX - 11, sy - 7, 22, 14);
-      ctx.fillRect(celestialX - 7, sy - 11, 14, 22);
-    }
+    /* One restrained distant atoll island silhouette resting low on horizon */
+    fillPoly(
+      ctx,
+      [
+        [278, horizonY],
+        [294, horizonY - 2.2],
+        [314, horizonY - 5.2],
+        [334, horizonY - 6.8],
+        [354, horizonY - 5.8],
+        [372, horizonY - 3.6],
+        [388, horizonY]
+      ],
+      VAL.v1Islet
+    );
 
-    /* Crisp pixel cumulus clouds drifting slowly with parallax */
-    for (let i = 0; i < state.clouds.length; i++) {
-      const cl = state.clouds[i];
-      const cx = Math.round(cl.x - CAM.panX * 18);
-      const cy = Math.round(cl.y);
-      const cw = Math.round(cl.w);
-      const cloudTop = pal.stars > 0.5 ? "#2e4e73" : pal.name === "Maghrib" ? "#f4a57c" : pal.rain > 0.3 ? "#8aa3b0" : "#fffcf2";
-      const cloudBot = pal.stars > 0.5 ? "#1c3352" : pal.name === "Maghrib" ? "#994c6e" : pal.rain > 0.3 ? "#5f798a" : "#d8e6ee";
-      ctx.fillStyle = cloudBot;
-      ctx.fillRect(cx - cw / 2, cy, cw, 6);
-      ctx.fillStyle = cloudTop;
-      ctx.fillRect(cx - cw * 0.42, cy - 4, cw * 0.84, 6);
-      ctx.fillRect(cx - cw * 0.22, cy - 8, cw * 0.44, 5);
-    }
+    /* One continuous deep-indigo water body (zero horizontal band splits) */
+    ctx.fillStyle = VAL.v2LagoonFar;
+    ctx.fillRect(0, horizonY, W, Math.max(12, lagoonBotY - horizonY));
 
-    /* Deep Ocean Channel (Kandu) */
-    ctx.fillStyle = pal.kandu;
-    ctx.fillRect(0, horizonY, W, 11);
-
-    /* Distant low-lying sister Addu coral islet on horizon */
-    const isletX = Math.round(270 - CAM.panX * 22);
-    ctx.fillStyle = pal.stars > 0.5 ? "#122938" : "#2e6b46";
-    ctx.fillRect(isletX, horizonY - 4, 96, 4);
-    ctx.fillRect(isletX + 10, horizonY - 6, 72, 2);
-    ctx.fillRect(isletX + 26, horizonY - 7, 36, 2);
-    ctx.fillStyle = pal.stars > 0.5 ? "#4a6678" : "#f0e8d5";
-    ctx.fillRect(isletX + 2, horizonY - 1, 92, 1);
-
-    /* Distant glowing reef lamps silhouette in Final Handhuvaru wave (respectful nod to maritime legend!) */
-    if (pal.stars > 0.8) {
-      const lampX = Math.round(525 - CAM.panX * 20);
-      for (let k = 0; k < 5; k++) {
-        const flick = 0.65 + 0.35 * Math.sin(t * 4.5 + k * 1.4);
-        ctx.fillStyle = "rgba(255, 198, 92, " + flick.toFixed(2) + ")";
-        ctx.fillRect(lampX + k * 5, horizonY - 2 - (k === 2 ? 2 : 0), 2, 2);
-      }
-    }
-
-    /* White Barrier Reef Surf Break */
-    ctx.fillStyle = pal.surf;
-    for (let x = 0; x < W; x += 14) {
-      const waveOff = Math.round(Math.sin(t * 2.2 + x * 0.08) * 1);
-      ctx.fillRect(x, horizonY + 10 + waveOff, 10, 2);
-    }
-
-    /* Shallow Luminous Turquoise Lagoon (Falhu) */
-    ctx.fillStyle = pal.falhuDeep;
-    ctx.fillRect(0, horizonY + 12, W, 12);
-    ctx.fillStyle = pal.falhuMid;
-    ctx.fillRect(0, horizonY + 24, W, 13);
-    ctx.fillStyle = pal.falhuShore;
-    ctx.fillRect(0, horizonY + 37, W, lagoonBotY - (horizonY + 37));
-
-    /* Subtle dark reef patches (thila) & pixel shimmer glints across lagoon */
-    ctx.fillStyle = "rgba(12, 58, 72, 0.22)";
-    ctx.fillRect(Math.round(160 - CAM.panX * 26), horizonY + 20, 62, 7);
-    ctx.fillRect(Math.round(390 - CAM.panX * 26), horizonY + 26, 78, 8);
-    ctx.fillRect(Math.round(510 - CAM.panX * 26), horizonY + 18, 52, 6);
-
-    for (let i = 0; i < 24; i++) {
-      const gx = ((i * 53 + Math.floor(t * 8)) % (W + 40)) - 20;
-      const gy = horizonY + 15 + (i % 5) * 6;
-      const blink = Math.sin(t * 3.2 + i * 1.9);
-      if (blink > 0.2) {
-        ctx.fillStyle = pal.moon > 0.5 ? "#cdeeff" : pal.surf;
-        ctx.fillRect(gx, gy, 5, 1);
-      }
-    }
-
-    /* Moonlight / Sunset Reflection Column across the lagoon */
-    if (pal.moon > 0.25 || pal.name === "Maghrib") {
-      ctx.fillStyle = pal.moon > 0.25 ? "rgba(218, 244, 255, 0.36)" : "rgba(255, 178, 92, 0.35)";
-      for (let r = 0; r < 11; r++) {
-        const ry = horizonY + 12 + r * 3;
-        const rw = 16 + r * 2 + Math.round(Math.sin(t * 3 + r) * 3);
-        ctx.fillRect(Math.round(celestialX - rw / 2), ry, rw, 2);
-      }
-    }
-
-    /* Traditional Maldivian Dhoni sailing slowly along the Falhu lagoon */
-    const dhoniX = Math.round(state.dhoniX - CAM.panX * 28);
-    const dhoniY = horizonY + 24 + Math.round(Math.sin(t * 1.8) * 1);
-    blitSprite(ctx, sprites.props.dhoni.canvas, sprites.props.dhoni.ax, sprites.props.dhoni.ay, dhoniX, dhoniY, 0.62, 0.96);
-
-    /* Gliding pure-white Addu Dhon Dheeni terns in the sky */
-    for (let i = 0; i < state.terns.length; i++) {
-      const tn = state.terns[i];
-      const fIdx = Math.sin(t * 6.5 + tn.phase) > 0 ? 0 : 1;
-      const tsp = sprites.props.tern[fIdx];
-      blitSprite(ctx, tsp.canvas, tsp.ax, tsp.ay, tn.x - CAM.panX * 20, tn.y, 0.85, 0.95);
-    }
-
-    /* White Coral Beach Verge (Veligandu) sloping into the goathi */
-    ctx.fillStyle = pal.sandLight;
-    ctx.fillRect(0, lagoonBotY, W, 38);
-    /* Gentle lapping lagoon shoreline foam */
-    ctx.fillStyle = pal.surf;
-    for (let x = 0; x < W; x += 18) {
-      const sw = Math.round(Math.sin(t * 1.9 + x * 0.05) * 1.5);
-      ctx.fillRect(x, lagoonBotY + sw, 14, 2);
-    }
+    /* Subtle restrained reflection read directly beneath the small sun (flat, low contrast) */
+    ctx.fillStyle = VAL.v4SunTrack;
+    ctx.fillRect(sunX - 5.5, horizonY + 2.5, 11, 1.4);
+    ctx.fillRect(sunX - 3.5, horizonY + 6.5, 7, 1.1);
   }
 
   /* ------------------------------------------------------------------------
-     2. Background Coastal Palms, Shrubs, Holhuashi & 3D Faaru Coral Wall
+     2. Edge-Framing Palm Silhouettes & Coastal Foliage (Flat Fills Only)
+     Leaves a broad open sky/lagoon window across the center; readable arched
+     coconut palm fronds instead of a flat serrated top ceiling.
      ------------------------------------------------------------------------ */
-  function drawCoastalAndFaaru(ctx, pal, state, sprites) {
-    const t = state.time;
-
-    /* Coastal beach shrubs & trees behind the coral boundary wall */
-    const floraSpots = [
-      { sp: sprites.props.hirundhu, wx: 0.7, wz: -1.15, sc: 0.82 },
-      { sp: sprites.props.magoo,    wx: 2.3, wz: -0.95, sc: 0.85 },
-      { sp: sprites.props.magoo,    wx: 5.5, wz: -1.05, sc: 0.80 },
-      { sp: sprites.props.hirundhu, wx: 7.4, wz: -1.2,  sc: 0.88 },
-      { sp: sprites.props.magoo,    wx: 9.7, wz: -0.6,  sc: 0.95 }
-    ];
-    for (let i = 0; i < floraSpots.length; i++) {
-      const f = floraSpots[i];
-      const p = project(f.wx, 0, f.wz);
-      const s = (p.scale / CAM.refScale) * f.sc;
-      blitSprite(ctx, f.sp.canvas, f.sp.ax, f.sp.ay, p.x, p.y, s, 1);
+  function drawCurvedTrunk(ctx, x0, y0, cx, cy, x1, y1, w0, w1, fill) {
+    const steps = 8;
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+      const py = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+      const tx = 2 * mt * (cx - x0) + 2 * t * (x1 - cx);
+      const ty = 2 * mt * (cy - y0) + 2 * t * (y1 - cy);
+      const len = Math.hypot(tx, ty) || 1;
+      const nx = -ty / len;
+      const ny = tx / len;
+      const hw = (w0 + (w1 - w0) * t) * 0.5;
+      leftPts.push([px + nx * hw, py + ny * hw]);
+      rightPts.push([px - nx * hw, py - ny * hw]);
     }
+    fillPoly(ctx, leftPts.concat(rightPts.reverse()), fill);
+  }
 
-    /* Towering swaying coastal background Dhivehi Ruh palms! */
-    const bgPalms = [
-      { sp: sprites.props.bgPalmLeft,  wx: -0.2, wz: -1.35, sc: 0.94, phase: 0.2 },
-      { sp: sprites.props.bgPalmRight, wx: 8.6,  wz: -1.4,  sc: 0.98, phase: 1.9 },
-      { sp: sprites.props.bgPalmLeft,  wx: 10.1, wz: -0.4,  sc: 1.05, phase: 3.1 }
-    ];
-    for (let i = 0; i < bgPalms.length; i++) {
-      const bp = bgPalms[i];
-      const p = project(bp.wx, 0, bp.wz);
-      const swayX = Math.sin(t * 1.4 + bp.phase) * (pal.rain > 0.3 ? 3.5 : 1.2);
-      const s = (p.scale / CAM.refScale) * bp.sc;
-      blitSprite(ctx, bp.sp.canvas, bp.sp.ax, bp.sp.ay, p.x + swayX, p.y, s, 1);
+  function drawArchingFrond(ctx, ox, oy, mx, my, ex, ey, baseThick, droop, fill) {
+    const steps = 7;
+    const upper = [];
+    const lower = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const px = mt * mt * ox + 2 * mt * t * mx + t * t * ex;
+      const py = mt * mt * oy + 2 * mt * t * my + t * t * ey;
+      /* Leaf silhouette swells softly along mid-arch and tapers cleanly to pointed tip */
+      const archEnv = Math.sin(t * Math.PI);
+      const thickTop = baseThick * (1 - t) * 0.35 + archEnv * baseThick * 0.35;
+      const thickBot = baseThick * (1 - t) * 0.55 + archEnv * (baseThick * 0.85 + droop);
+      upper.push([px, py - thickTop]);
+      lower.push([px, py + thickBot]);
     }
+    fillPoly(ctx, upper.concat(lower.reverse()), fill);
+  }
 
-    /* True 3D Whitewashed Hirigaa Coral-Stone Compound Wall (Faaru) along Z = -0.22 */
-    const wzFront = -0.18;
-    const wzBack = -0.45;
-    const wallH = 0.72;
-    /* Top sunlit coping */
-    drawQuad3D(ctx, [-0.5, wallH, wzBack], [8.12, wallH, wzBack], [8.12, wallH, wzFront], [-0.5, wallH, wzFront], pal.wallLit, "#52585b");
-    /* Front wall face */
-    drawQuad3D(ctx, [-0.5, wallH, wzFront], [8.12, wallH, wzFront], [8.12, 0, wzFront], [-0.5, 0, wzFront], pal.wallShade, "#4a5054");
-    /* Subtle interlocking hirigaa coral-stone block seams & moss plinth */
-    drawQuad3D(ctx, [-0.5, 0.14, wzFront + 0.01], [8.12, 0.14, wzFront + 0.01], [8.12, 0, wzFront + 0.01], [-0.5, 0, wzFront + 0.01], "rgba(92, 114, 78, 0.34)");
-    ctx.strokeStyle = "rgba(80, 86, 88, 0.35)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= 8; x += 1) {
-      const top = project(x, wallH, wzFront);
-      const bot = project(x, 0, wzFront);
-      ctx.beginPath();
-      ctx.moveTo(Math.round(top.x), Math.round(top.y));
-      ctx.lineTo(Math.round(bot.x), Math.round(bot.y));
-      ctx.stroke();
-    }
-    /* Stepped Coral-Stone Entry Gatepost at X = 8.15 */
-    drawQuad3D(ctx, [8.0, 1.02, wzBack - 0.05], [8.42, 1.02, wzBack - 0.05], [8.42, 1.02, wzFront + 0.06], [8.0, 1.02, wzFront + 0.06], pal.wallLit, "#464d52");
-    drawQuad3D(ctx, [8.0, 1.02, wzFront + 0.06], [8.42, 1.02, wzFront + 0.06], [8.42, 0, wzFront + 0.06], [8.0, 0, wzFront + 0.06], pal.wallLit, "#464d52");
-    /* Red-ochre Maldivian lacquer accent band on gatepost */
-    drawQuad3D(ctx, [8.02, 0.86, wzFront + 0.07], [8.40, 0.86, wzFront + 0.07], [8.40, 0.74, wzFront + 0.07], [8.02, 0.74, wzFront + 0.07], "#b53928");
+  function drawPalmsAndShoreBlockout(ctx) {
+    const pBaseL = project(0.4, 0, GEOM.zWallBack);
+    const baseY = Math.round(pBaseL.y);
+    const palmCol = VAL.v1Palm;
 
-    /* Courtyard cultural props nestled neatly beside the Faaru wall */
-    /* 1. Octagonal Ahkan Valhu coral well + shimmering Handi Ganduvaru Dhonkamana aura */
-    const vp = project(1.2, 0, -0.04);
-    drawGroundShadow(ctx, 1.2, -0.04, 0.48, 0.28, pal.shadowAlpha);
-    blitSprite(ctx, sprites.props.valhu.canvas, sprites.props.valhu.ax, sprites.props.valhu.ay, vp.x, vp.y, (vp.scale / CAM.refScale) * 0.92, 1);
-    if (state.wellSparkle > 0) {
-      const glow = 0.5 + 0.5 * Math.sin(t * 7);
-      ctx.fillStyle = "rgba(170, 250, 232, " + (0.55 * glow).toFixed(2) + ")";
-      ctx.fillRect(Math.round(vp.x - 10), Math.round(vp.y - 22), 20, 4);
-      ctx.fillStyle = "#fff8bd";
-      ctx.fillRect(Math.round(vp.x - 2), Math.round(vp.y - 26 - glow * 4), 4, 4);
-    }
+    /* Restrained low coastal foliage tucked strictly behind left & right wall edges */
+    fillPoly(
+      ctx,
+      [
+        [124, baseY], [134, baseY - 22], [156, baseY - 26], [182, baseY - 22],
+        [208, baseY - 16], [234, baseY - 10], [250, baseY]
+      ],
+      palmCol
+    );
+    fillPoly(
+      ctx,
+      [
+        [528, baseY], [546, baseY - 12], [572, baseY - 18], [602, baseY - 24],
+        [626, baseY - 26], [640, baseY - 24], [640, baseY]
+      ],
+      palmCol
+    );
 
-    /* 2. Dhaigandu / Mirusdhai spice grinding stone */
-    const dp = project(2.55, 0, -0.02);
-    blitSprite(ctx, sprites.props.dhaigandu.canvas, sprites.props.dhaigandu.ax, sprites.props.dhaigandu.ay, dp.x, dp.y, (dp.scale / CAM.refScale) * 0.95, 1);
+    /* Left Framing Palm 1 (taller outer palm rising cleanly beside veranda) */
+    const l1x = 186, l1y = 18;
+    drawCurvedTrunk(ctx, 162, baseY, 170, 62, l1x, l1y, 7.6, 3.4, palmCol);
+    drawArchingFrond(ctx, l1x, l1y, l1x - 28, l1y - 12, l1x - 52, l1y + 6,  4.4, 2.2, palmCol);
+    drawArchingFrond(ctx, l1x, l1y, l1x - 22, l1y + 2,  l1x - 42, l1y + 24, 4.0, 2.0, palmCol);
+    drawArchingFrond(ctx, l1x, l1y, l1x - 8,  l1y - 18, l1x - 26, l1y - 16, 4.2, 1.5, palmCol);
+    drawArchingFrond(ctx, l1x, l1y, l1x + 18, l1y - 18, l1x + 44, l1y - 8,  4.5, 1.8, palmCol);
+    drawArchingFrond(ctx, l1x, l1y, l1x + 32, l1y - 8,  l1x + 58, l1y + 12, 4.6, 2.4, palmCol);
+    drawArchingFrond(ctx, l1x, l1y, l1x + 24, l1y + 4,  l1x + 42, l1y + 28, 3.8, 2.0, palmCol);
 
-    /* 3. Woven Thundu Kunaa drying mat with split white Kaashi coconuts */
-    const kp = project(4.35, 0, -0.05);
-    blitSprite(ctx, sprites.props.kaashiMat.canvas, sprites.props.kaashiMat.ax, sprites.props.kaashiMat.ay, kp.x, kp.y, (kp.scale / CAM.refScale) * 0.92, 1);
+    /* Left Framing Palm 2 (slender companion leaning subtly inward, leaving wide open center) */
+    const l2x = 240, l2y = 30;
+    drawCurvedTrunk(ctx, 212, baseY, 224, 68, l2x, l2y, 6.4, 2.8, palmCol);
+    drawArchingFrond(ctx, l2x, l2y, l2x - 24, l2y - 10, l2x - 44, l2y + 8,  3.8, 1.8, palmCol);
+    drawArchingFrond(ctx, l2x, l2y, l2x - 10, l2y - 18, l2x - 24, l2y - 14, 3.6, 1.4, palmCol);
+    drawArchingFrond(ctx, l2x, l2y, l2x + 14, l2y - 16, l2x + 34, l2y - 8,  3.8, 1.6, palmCol);
+    drawArchingFrond(ctx, l2x, l2y, l2x + 26, l2y - 6,  l2x + 48, l2y + 12, 4.0, 2.0, palmCol);
+    drawArchingFrond(ctx, l2x, l2y, l2x + 18, l2y + 4,  l2x + 34, l2y + 24, 3.4, 1.8, palmCol);
 
-    /* 4. Coir-rope Joli lounger seat */
-    const jp = project(6.35, 0, -0.04);
-    drawGroundShadow(ctx, 6.35, -0.04, 0.34, 0.2, pal.shadowAlpha);
-    blitSprite(ctx, sprites.props.joli.canvas, sprites.props.joli.ax, sprites.props.joli.ay, jp.x, jp.y, (jp.scale / CAM.refScale) * 0.92, 1);
+    /* Right Framing Palm 1 (leaning gently from right edge, framing sun/lagoon opening) */
+    const r1x = 512, r1y = 26;
+    drawCurvedTrunk(ctx, 536, baseY, 526, 66, r1x, r1y, 6.8, 3.0, palmCol);
+    drawArchingFrond(ctx, r1x, r1y, r1x - 28, r1y - 8,  r1x - 52, r1y + 10, 4.2, 2.0, palmCol);
+    drawArchingFrond(ctx, r1x, r1y, r1x - 20, r1y + 4,  r1x - 36, r1y + 24, 3.6, 1.8, palmCol);
+    drawArchingFrond(ctx, r1x, r1y, r1x - 14, r1y - 18, r1x - 36, r1y - 12, 4.0, 1.5, palmCol);
+    drawArchingFrond(ctx, r1x, r1y, r1x + 16, r1y - 16, r1x + 38, r1y - 8,  4.0, 1.6, palmCol);
+    drawArchingFrond(ctx, r1x, r1y, r1x + 28, r1y - 4,  r1x + 50, r1y + 14, 4.2, 2.0, palmCol);
+
+    /* Right Framing Palm 2 (outer right-edge palm anchoring the frame corner) */
+    const r2x = 588, r2y = 16;
+    drawCurvedTrunk(ctx, 602, baseY, 598, 60, r2x, r2y, 7.6, 3.4, palmCol);
+    drawArchingFrond(ctx, r2x, r2y, r2x - 32, r2y - 10, r2x - 58, r2y + 10, 4.6, 2.2, palmCol);
+    drawArchingFrond(ctx, r2x, r2y, r2x - 22, r2y + 4,  r2x - 42, r2y + 26, 4.0, 2.0, palmCol);
+    drawArchingFrond(ctx, r2x, r2y, r2x - 10, r2y - 18, r2x - 30, r2y - 14, 4.2, 1.5, palmCol);
+    drawArchingFrond(ctx, r2x, r2y, r2x + 22, r2y - 12, r2x + 48, r2y + 4,  4.5, 2.0, palmCol);
+    drawArchingFrond(ctx, r2x, r2y, r2x + 26, r2y + 2,  r2x + 52, r2y + 22, 4.2, 2.2, palmCol);
   }
 
   /* ------------------------------------------------------------------------
-     3. True 3D Swept Kashiveli Coral-Sand 5x8 Courtyard & Lane Markers
+     3. Shared Ground Plane (wy = 0): 5x8 Yard Lanes, Kerbs & Porch Apron
      ------------------------------------------------------------------------ */
-  function drawCourtyard3D(ctx, pal, state) {
+  function drawGroundPlane3D(ctx, state) {
     const cfg = AG.CONFIG;
     const totalZ = cfg.ROWS * cfg.CELL_Z;
+    const totalX = cfg.COLS * cfg.CELL_X;
 
-    /* Broad surrounding coral sand apron extending far past pan & screen-shake bounds */
-    drawQuad3D(ctx, [-6.5, 0, -0.45], [16.5, 0, -0.45], [16.5, 0, totalZ + 2.4], [-6.5, 0, totalZ + 2.4], pal.sandDark);
+    /* Broad matte directional light falloff across the shared ground plane */
+    const pLit = project(GEOM.xStepFoot, 0, 1.8);
+    const pDark = project(8.6, 0, 5.8);
+    const clay = ctx.createLinearGradient(pLit.x, pLit.y, pDark.x, pDark.y);
+    clay.addColorStop(0.0, "#bd8c62");
+    clay.addColorStop(0.32, "#9c6e53");
+    clay.addColorStop(0.74, "#77584c");
+    clay.addColorStop(1.0, "#55433f");
 
-    /* Subtle porch kashiveli strip on the left where Gaadiyaa carts wait */
-    drawQuad3D(ctx, [-0.85, 0, 0], [0, 0, 0], [0, 0, totalZ], [-0.85, 0, totalZ], pal.wallShade, pal.sandLine);
+    const kerb = ctx.createLinearGradient(pLit.x, pLit.y, pDark.x, pDark.y);
+    kerb.addColorStop(0.0, "#cfa27a");
+    kerb.addColorStop(0.32, "#af8165");
+    kerb.addColorStop(0.74, "#896a5a");
+    kerb.addColorStop(1.0, "#67544a");
 
-    /* Individual 3D perspective checkerboard tiles for crisp PvZ lane & column clarity */
+    /* Outer ground plane beyond yard & bottom edge */
+    fillQuad3D(ctx, [-4.5, 0, GEOM.zWallBack], [14.0, 0, GEOM.zWallBack], [14.0, 0, totalZ + 3.0], [-4.5, 0, totalZ + 3.0], clay);
+
+    /* Porch-front flat apron (xStepFoot..-0.00): where all 5 Gaadiyaas park on wy = 0 */
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepFoot, 0, GEOM.zWallFront],
+      [0.02, 0, GEOM.zWallFront],
+      [0.02, 0, GEOM.zTerraceFront],
+      [GEOM.xStepFoot, 0, GEOM.zTerraceFront],
+      VAL.v3YardPorch
+    );
+
+    /* Five live-projected yard lanes meeting the lower step riser at xStepFoot */
     for (let r = 0; r < cfg.ROWS; r++) {
       const z0 = r * cfg.CELL_Z;
       const z1 = (r + 1) * cfg.CELL_Z;
-      for (let c = 0; c < cfg.COLS; c++) {
-        const x0 = c * cfg.CELL_X;
-        const x1 = (c + 1) * cfg.CELL_X;
-        const isLight = (r + c) % 2 === 0;
-        const fill = isLight ? pal.sandLight : pal.sandDark;
-        drawQuad3D(ctx, [x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], fill);
-
-        /* Subtle swept iloshi-broom horizontal texture lines inside each tile */
-        const pL = project(x0 + 0.14, 0, z0 + cfg.CELL_Z * 0.52);
-        const pR = project(x1 - 0.14, 0, z0 + cfg.CELL_Z * 0.52);
-        ctx.fillStyle = pal.sandLine;
-        ctx.fillRect(Math.round(pL.x), Math.round(pL.y), Math.max(2, Math.round(pR.x - pL.x)), 1);
-      }
+      fillQuad3D(ctx, [0.0, 0, z0], [12.5, 0, z0], [12.5, 0, z1], [0.0, 0, z1], clay);
     }
 
-    /* Scattered kashiveli pale coral pebbles */
-    for (let i = 0; i < PEBBLES.length; i++) {
-      const pb = PEBBLES[i];
-      const p = project(pb.wx, 0, pb.wz);
-      ctx.fillStyle = pb.light ? "rgba(255, 252, 240, 0.55)" : "rgba(130, 114, 92, 0.32)";
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 1);
-    }
-
-    /* Crisp lane-divider guide lines + right beach-entry coral kerb */
-    ctx.strokeStyle = "rgba(110, 92, 68, 0.25)";
-    ctx.lineWidth = 1;
+    /* Flat raised kerb bands between lanes terminating cleanly at xStepFoot (-0.64) */
     for (let r = 0; r <= cfg.ROWS; r++) {
-      const p0 = project(0, 0, r * cfg.CELL_Z);
-      const p1 = project(cfg.COLS * cfg.CELL_X, 0, r * cfg.CELL_Z);
-      ctx.beginPath();
-      ctx.moveTo(Math.round(p0.x), Math.round(p0.y));
-      ctx.lineTo(Math.round(p1.x), Math.round(p1.y));
-      ctx.stroke();
+      const z = r * cfg.CELL_Z;
+      fillQuad3D(ctx, [GEOM.xStepFoot, 0, z - 0.08], [12.5, 0, z - 0.08], [12.5, 0, z + 0.02], [GEOM.xStepFoot, 0, z + 0.02], kerb);
+      fillQuad3D(ctx, [GEOM.xStepFoot, 0, z + 0.02], [12.5, 0, z + 0.02], [12.5, 0, z + 0.055], [GEOM.xStepFoot, 0, z + 0.055], "rgba(34, 23, 26, 0.16)");
     }
 
-    /* Active threat lane markers on right entry during prep phase */
+    /* Shadow strip grounding the back coral wall foot onto Lane 0 (wy = 0) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepFoot, 0.004, GEOM.zWallFront],
+      [12.6, 0.004, GEOM.zWallFront],
+      [12.6, 0.004, 0.02],
+      [GEOM.xStepFoot, 0.004, 0.02],
+      VAL.v3WallFoot
+    );
+
+    /* Subtle grounding contact shadow along bottom coral step riser (xStepFoot) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepFoot, 0.004, GEOM.zWallFront],
+      [GEOM.xStepFoot + 0.09, 0.004, GEOM.zWallFront],
+      [GEOM.xStepFoot + 0.09, 0.004, GEOM.zTerraceFront],
+      [GEOM.xStepFoot, 0.004, GEOM.zTerraceFront],
+      "rgba(24, 16, 22, 0.22)"
+    );
+
+    /* Quiet flat vermilion threat pips on right entry during prep phase */
     if (state.phase === "prep" && state.threatSummary) {
-      const pulse = 0.55 + 0.45 * Math.sin(state.time * 5.2);
       for (let r = 0; r < cfg.ROWS; r++) {
         const info = state.threatSummary[r];
         if (!info || info.count <= 0) continue;
-        const p = project(cfg.COLS * cfg.CELL_X + 0.36, 0.05, (r + 0.5) * cfg.CELL_Z);
-        const cx = Math.round(p.x);
-        const cy = Math.round(p.y);
-        /* Traditional red-ochre pennant arrow pointing left into the threatened lane */
-        ctx.fillStyle = "rgba(196, 62, 43, " + (0.72 + pulse * 0.28).toFixed(2) + ")";
-        ctx.fillRect(cx - 5, cy - 4, 14, 8);
-        ctx.fillRect(cx - 9, cy - 2, 4, 4);
-        ctx.fillRect(cx - 11, cy - 1, 2, 2);
-        ctx.fillStyle = "#fff5d6";
-        ctx.fillRect(cx - 2, cy - 1, 8, 2);
+        const p = project(totalX + 0.30, 0.08, (r + 0.5) * cfg.CELL_Z);
+        fillPoly(
+          ctx,
+          [
+            [p.x - 9, p.y],
+            [p.x + 5, p.y - 4.5],
+            [p.x + 2, p.y],
+            [p.x + 5, p.y + 4.5]
+          ],
+          VAL.vermilion
+        );
       }
     }
 
-    /* Iloshi Fathi lane-sweep highlight when broom tool is selected */
+    /* Live Iloshi Fathi lane-sweep highlight */
     if ((state.phase === "prep" || state.phase === "wave") && state.selectedTool === "broom") {
       const hoverRow = state.hoverPoint && state.hoverPoint.y >= 0
         ? screenToRow(state.hoverPoint.y, state.hoverPoint.x)
@@ -541,16 +617,11 @@
       if (targetRow >= 0 && targetRow < cfg.ROWS) {
         const z0 = targetRow * cfg.CELL_Z;
         const z1 = (targetRow + 1) * cfg.CELL_Z;
-        drawQuad3D(
-          ctx,
-          [0, 0.01, z0], [cfg.COLS, 0.01, z0], [cfg.COLS, 0.01, z1], [0, 0.01, z1],
-          "rgba(54, 198, 190, 0.22)",
-          "#24a39e"
-        );
+        fillQuad3D(ctx, [0, 0.01, z0], [cfg.COLS, 0.01, z0], [cfg.COLS, 0.01, z1], [0, 0.01, z1], "rgba(223, 158, 56, 0.22)");
       }
     }
 
-    /* 3D Trapezoidal Cell Highlight (hover or keyboard cursor) */
+    /* Live hovered/focused cell highlight */
     const activeCell = state.hoverCell || (state.keyCursor.visible ? state.keyCursor : null);
     if (activeCell && (state.phase === "prep" || state.phase === "wave") && state.selectedTool !== "broom") {
       const r = activeCell.row;
@@ -560,170 +631,812 @@
       const x0 = c * cfg.CELL_X;
       const x1 = (c + 1) * cfg.CELL_X;
       const occupied = !!state.grid[r][c];
-      let fill = "rgba(86, 196, 114, 0.24)";
-      let stroke = "#38a852";
+      let fill = "rgba(240, 195, 122, 0.20)";
+      let stroke = VAL.turmeric;
       if (state.selectedTool === "udhali") {
-        fill = occupied ? "rgba(222, 92, 56, 0.28)" : "rgba(180, 160, 130, 0.14)";
-        stroke = occupied ? "#d6452d" : "#8f7f6a";
+        fill = occupied ? "rgba(168, 42, 30, 0.28)" : "rgba(180, 160, 130, 0.14)";
+        stroke = occupied ? "#d64836" : "#b8a28a";
       } else if (occupied) {
-        fill = "rgba(216, 82, 54, 0.24)";
-        stroke = "#c9402b";
+        fill = "rgba(168, 42, 30, 0.24)";
+        stroke = "#c94030";
       }
-      drawQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], fill, stroke);
+      fillQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], fill);
+      strokeQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], stroke, 1.0);
     }
 
-    /* Error cell flash */
     if (state.errorCellFlash && state.errorCellFlash.timer > 0) {
       const er = state.errorCellFlash.row;
       const ec = state.errorCellFlash.col;
-      drawQuad3D(
+      fillQuad3D(
         ctx,
         [ec, 0.02, er * cfg.CELL_Z], [ec + 1, 0.02, er * cfg.CELL_Z],
         [ec + 1, 0.02, (er + 1) * cfg.CELL_Z], [ec, 0.02, (er + 1) * cfg.CELL_Z],
-        "rgba(220, 58, 42, 0.35)",
-        "#e03a2a"
+        "rgba(185, 48, 34, 0.34)"
       );
     }
   }
 
   /* ------------------------------------------------------------------------
-     4. True 3D Left-Side Hirigaa Ge House, Shaded Fenda, Undhoali & Thatch Roof
+     4. Low Dry-Stacked Coral Wall (coral-morning-v1: True 3D Flat Stone Masses)
+     Two staggered courses of broad interlocking coral stones resting on locked
+     ground footing wy = 0 (zWallBack = -0.56 .. zWallFront = -0.22).
+     Flat fills only: zero brick stamps, outlines, noise, or holes.
      ------------------------------------------------------------------------ */
-  function drawHirigaaGe3D(ctx, pal, state, sprites) {
-    const t = state.time;
-    const zBack = -0.35;
-    const zFront = 6.35;
-    const xWall = -1.25;
-    const xPorch = -0.78;
-    const wallH = 2.35;
-    const roofPeakH = 3.55;
+  function drawBackCoralWall3D(ctx) {
+    const zB = GEOM.zWallBack;
+    const zF = GEOM.zWallFront;
+    const topCols  = [VAL.v4CoralTop, VAL.v4CoralTopMid, VAL.v4CoralTopWarm];
+    const faceCols = [VAL.v4CoralFace, VAL.v4CoralFaceMid, VAL.v4CoralFaceWarm];
+    const camX = CAM.baseX + CAM.panX;
 
-    /* Front-facing coral-stone gable wall at Z = zFront so left edge is solidly enclosed */
-    drawQuad3D(ctx, [-3.6, wallH, zFront], [xWall, wallH, zFront], [xWall, 0, zFront], [-3.6, 0, zFront], pal.wallShade, "#3e464b");
-
-    /* Elevated coral-stone porch plinth */
-    drawQuad3D(ctx, [xWall, 0.22, zBack], [xPorch, 0.22, zBack], [xPorch, 0.22, zFront], [xWall, 0.22, zFront], pal.wallLit, "#52585b");
-    drawQuad3D(ctx, [xPorch, 0.22, zBack], [xPorch, 0.22, zFront], [xPorch, 0, zFront], [xPorch, 0, zBack], pal.wallDeep, "#43494d");
-
-    /* Shaded Fenda inner wall facing right into the courtyard (X = xWall) */
-    drawQuad3D(ctx, [xWall, wallH, zBack], [xWall, wallH, zFront], [xWall, 0.22, zFront], [xWall, 0.22, zBack], pal.wallShade, "#3e464b");
-    /* Cool shaded veranda alcove cast onto the wall */
-    drawQuad3D(ctx, [xWall + 0.01, wallH, zBack], [xWall + 0.01, wallH, zFront], [xWall + 0.01, 0.22, zFront], [xWall + 0.01, 0.22, zBack], "rgba(24, 40, 56, 0.22)");
-
-    /* Carved hardwood Dhoru doorway with Red-Ochre & Gold Liyelaa Jehun trim! */
-    const dZ0 = 2.15, dZ1 = 3.95, dH = 1.78;
-    drawQuad3D(ctx, [xWall + 0.02, dH + 0.14, dZ0 - 0.12], [xWall + 0.02, dH + 0.14, dZ1 + 0.12], [xWall + 0.02, 0.22, dZ1 + 0.12], [xWall + 0.02, 0.22, dZ0 - 0.12], "#a63026", "#3d120e");
-    drawQuad3D(ctx, [xWall + 0.03, dH, dZ0], [xWall + 0.03, dH, dZ1], [xWall + 0.03, 0.22, dZ1], [xWall + 0.03, 0.22, dZ0], "#4f2e1c", "#29160d");
-    /* Gold lacquer lintel bar */
-    drawQuad3D(ctx, [xWall + 0.03, dH + 0.09, dZ0 - 0.06], [xWall + 0.03, dH + 0.09, dZ1 + 0.06], [xWall + 0.03, dH + 0.02, dZ1 + 0.06], [xWall + 0.03, dH + 0.02, dZ0 - 0.06], "#e8b43c");
-
-    /* Warm golden Fanooz (oil lantern) doorway glow during monsoon, Maghrib & Handhuvaru! */
-    if (pal.lantern > 0.05) {
-      const flick = 0.88 + 0.12 * Math.sin(t * 9.5);
-      const a = (pal.lantern * 0.42 * flick).toFixed(2);
-      drawQuad3D(ctx, [xWall + 0.04, dH - 0.05, dZ0 + 0.08], [xWall + 0.04, dH - 0.05, dZ1 - 0.08], [xWall + 0.04, 0.24, dZ1 - 0.08], [xWall + 0.04, 0.24, dZ0 + 0.08], "rgba(255, 178, 66, " + a + ")");
-      /* Spill onto courtyard porch sand */
-      drawQuad3D(ctx, [xPorch, 0.02, dZ0 - 0.3], [0.45, 0.02, dZ0 - 0.5], [0.45, 0.02, dZ1 + 0.5], [xPorch, 0.02, dZ1 + 0.3], "rgba(255, 176, 72, " + (pal.lantern * 0.22 * flick).toFixed(2) + ")");
+    /* Course 1: Continuous solid lower foundation stones (wy = 0.00 .. 0.20)
+       Guarantees exact wy = 0 ground footing & zero holes across full width. */
+    const baseStones = GEOM.wallBaseStones;
+    for (let i = 0; i < baseStones.length; i++) {
+      const b = baseStones[i];
+      fillQuad3D(
+        ctx,
+        [b.x0, 0.20, zF],
+        [b.x1, 0.20, zF],
+        [b.x1, 0.0,  zF],
+        [b.x0, 0.0,  zF],
+        faceCols[b.tone]
+      );
     }
 
-    /* Gently swaying hanging Undhoali wooden swing inside the Fenda veranda! */
-    const swingOff = Math.sin(t * 1.55) * 0.07;
-    const uZ0 = 0.45, uZ1 = 1.65;
-    const pRopeA0 = project(xPorch - 0.24, wallH - 0.15, uZ0);
-    const pRopeA1 = project(xPorch - 0.24 + swingOff, 0.62, uZ0);
-    const pRopeB0 = project(xPorch - 0.24, wallH - 0.15, uZ1);
-    const pRopeB1 = project(xPorch - 0.24 + swingOff, 0.62, uZ1);
-    ctx.strokeStyle = "#b88d56";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(Math.round(pRopeA0.x), Math.round(pRopeA0.y));
-    ctx.lineTo(Math.round(pRopeA1.x), Math.round(pRopeA1.y));
-    ctx.moveTo(Math.round(pRopeB0.x), Math.round(pRopeB0.y));
-    ctx.lineTo(Math.round(pRopeB1.x), Math.round(pRopeB1.y));
-    ctx.stroke();
-    /* Undhoali wooden bench draped with red-and-cream woven kunaa mat */
-    drawQuad3D(ctx, [xWall + 0.12 + swingOff, 0.62, uZ0], [xPorch - 0.12 + swingOff, 0.62, uZ0], [xPorch - 0.12 + swingOff, 0.62, uZ1], [xWall + 0.12 + swingOff, 0.62, uZ1], "#b53928", "#3b1c0e");
-    drawQuad3D(ctx, [xPorch - 0.12 + swingOff, 0.62, uZ0], [xPorch - 0.12 + swingOff, 0.62, uZ1], [xPorch - 0.12 + swingOff, 0.48, uZ1], [xPorch - 0.12 + swingOff, 0.48, uZ0], "#7e4f2e", "#2e1a0e");
-
-    /* Terracotta Kooli & brass Bandhiyaa pots on the porch */
-    const potP = project(xPorch - 0.16, 0.22, 4.75);
-    blitSprite(ctx, sprites.props.pots.canvas, sprites.props.pots.ax, sprites.props.pots.ay, potP.x, potP.y, (potP.scale / CAM.refScale) * 0.85, 1);
-
-    /* Squared timber Fenda veranda posts */
-    const postZs = [0.05, 2.0, 4.1, 6.0];
-    for (let i = 0; i < postZs.length; i++) {
-      const pz = postZs[i];
-      drawQuad3D(ctx, [xPorch - 0.08, wallH, pz - 0.05], [xPorch, wallH, pz - 0.05], [xPorch, 0.22, pz - 0.05], [xPorch - 0.08, 0.22, pz - 0.05], "#5c3922", "#2b170c");
-      drawQuad3D(ctx, [xPorch, wallH, pz - 0.05], [xPorch, wallH, pz + 0.06], [xPorch, 0.22, pz + 0.06], [xPorch, 0.22, pz - 0.05], "#7e4f2e", "#2b170c");
+    /* Course 2: Broad interlocking upper coral stone masses with shallow
+       irregular crests (h = 0.28..0.37) and honest camera-facing step end-faces. */
+    const segs = GEOM.wallSegs;
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      /* Gently sloped flat top stone facet */
+      fillQuad3D(
+        ctx,
+        [s.x0, s.hL, zB],
+        [s.x1, s.hR, zB],
+        [s.x1, s.hR, zF],
+        [s.x0, s.hL, zF],
+        topCols[s.top]
+      );
+      /* Upper course front stone face (interlocks cleanly over Course 1 at yBase <= 0.18) */
+      fillQuad3D(
+        ctx,
+        [s.x0, s.hL,    zF],
+        [s.x1, s.hR,    zF],
+        [s.x1, s.yBase, zF],
+        [s.x0, s.yBase, zF],
+        faceCols[s.face]
+      );
     }
 
-    /* Warm glowing hanging Fanooz lantern bulb by doorway */
-    if (pal.lantern > 0.05) {
-      const lp = project(xPorch + 0.02, 1.85, 2.05);
-      ctx.fillStyle = "rgba(255, 198, 86, " + (pal.lantern * 0.45).toFixed(2) + ")";
-      ctx.fillRect(Math.round(lp.x - 6), Math.round(lp.y - 6), 12, 12);
-      ctx.fillStyle = "#ffe57a";
-      ctx.fillRect(Math.round(lp.x - 2), Math.round(lp.y - 2), 4, 5);
+    /* Camera-facing 3D stone step end-faces where neighboring cap stones differ in height */
+    for (let i = 0; i < segs.length - 1; i++) {
+      const left = segs[i];
+      const right = segs[i + 1];
+      const xJoin = left.x1;
+      if (xJoin < camX && left.hR > right.hL + 0.015) {
+        /* Left stone is taller & left of camera: exposes its +X shaded end-face */
+        fillQuad3D(
+          ctx,
+          [xJoin, left.hR,  zB],
+          [xJoin, left.hR,  zF],
+          [xJoin, right.hL, zF],
+          [xJoin, right.hL, zB],
+          VAL.v4CoralEnd
+        );
+      } else if (xJoin > camX && right.hL > left.hR + 0.015) {
+        /* Right stone is taller & right of camera: exposes its -X shaded end-face */
+        fillQuad3D(
+          ctx,
+          [xJoin, right.hL, zB],
+          [xJoin, right.hL, zF],
+          [xJoin, left.hR,  zF],
+          [xJoin, left.hR,  zB],
+          VAL.v4CoralEnd
+        );
+      }
     }
+  }
 
-    /* True 3D Pitched Woven Fann (Cadjan) Thatch Roof overhanging the Fenda! */
-    const xRidge = -2.45;
-    const xEave = -0.58;
-    const eaveH = 2.26;
-    drawQuad3D(
+  /* ------------------------------------------------------------------------
+     5. World-Space Stepped Coral Porch Plinth, Terrace & Veranda Back Shell
+     Every plane is projected through live project(wx, wy, wz).
+     ------------------------------------------------------------------------ */
+  function drawVerandaBaseAndWalls3D(ctx) {
+    const z0 = GEOM.zWallFront;
+    const zSplit = GEOM.zPavFront;
+    const z1 = GEOM.zTerraceFront;
+
+    /* 5A. Unified Stepped Coral Porch Plinth & Real 2-Step Staircase (wy = 0.36 -> 0.24 -> 0.12 -> 0.00)
+       Grounded cleanly onto wy = 0 along locked xStepFoot (-0.82) with a slim contact shadow strip. */
+    fillQuad3D(
       ctx,
-      [xRidge, roofPeakH, zBack - 0.2],
-      [xEave, eaveH, zBack - 0.15],
-      [xEave, eaveH, zFront + 0.15],
-      [xRidge, roofPeakH, zFront + 0.2],
-      pal.stars > 0.5 ? "#574a3c" : "#a3804e",
-      "#3d2a16"
+      [GEOM.xStepFoot, 0.0, z0],
+      [GEOM.xStepFoot + 0.08, 0.0, z0],
+      [GEOM.xStepFoot + 0.08, 0.0, z1],
+      [GEOM.xStepFoot, 0.0, z1],
+      "rgba(20, 14, 22, 0.22)"
     );
-    /* Horizontal woven fann thatch course lines along the roof slope */
-    ctx.strokeStyle = pal.stars > 0.5 ? "rgba(32, 26, 20, 0.55)" : "rgba(74, 52, 28, 0.55)";
-    ctx.lineWidth = 1;
-    for (let k = 1; k <= 6; k++) {
-      const f = k / 7;
-      const rx = xRidge + (xEave - xRidge) * f;
-      const ry = roofPeakH + (eaveH - roofPeakH) * f;
-      const a = project(rx, ry, zBack - 0.15);
-      const b = project(rx, ry, zFront + 0.15);
-      ctx.beginPath();
-      ctx.moveTo(Math.round(a.x), Math.round(a.y));
-      ctx.lineTo(Math.round(b.x), Math.round(b.y));
-      ctx.stroke();
-    }
-    /* Dark timber eave fascia border */
-    drawQuad3D(
+
+    /* Main porch floor (wy = porchH = 0.36): warm amber under veranda, gentle warm-dusk continuation on front terrace */
+    fillQuad3D(
       ctx,
-      [xEave, eaveH, zBack - 0.15],
-      [xEave, eaveH, zFront + 0.15],
-      [xEave, eaveH - 0.14, zFront + 0.15],
-      [xEave, eaveH - 0.14, zBack - 0.15],
-      "#472c18",
-      "#26160b"
+      [GEOM.xWall, GEOM.porchH, z0],
+      [GEOM.xPorchEdge, GEOM.porchH, z0],
+      [GEOM.xPorchEdge, GEOM.porchH, zSplit],
+      [GEOM.xWall, GEOM.porchH, zSplit],
+      VAL.v4PorchFloorLit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall, GEOM.porchH, zSplit],
+      [GEOM.xPorchEdge, GEOM.porchH, zSplit],
+      [GEOM.xPorchEdge, GEOM.porchH, z1],
+      [GEOM.xWall, GEOM.porchH, z1],
+      VAL.v4PorchFloorOpen
+    );
+
+    /* Riser 1 (wx = xPorchEdge = -1.18, wy = 0.36 -> 0.24) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xPorchEdge, GEOM.porchH, z0],
+      [GEOM.xPorchEdge, GEOM.porchH, zSplit],
+      [GEOM.xPorchEdge, GEOM.step1H, zSplit],
+      [GEOM.xPorchEdge, GEOM.step1H, z0],
+      VAL.v4StepRiser1Lit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xPorchEdge, GEOM.porchH, zSplit],
+      [GEOM.xPorchEdge, GEOM.porchH, z1],
+      [GEOM.xPorchEdge, GEOM.step1H, z1],
+      [GEOM.xPorchEdge, GEOM.step1H, zSplit],
+      VAL.v4StepRiser1Open
+    );
+
+    /* Step 1 tread (wx = -1.18..-1.00, wy = 0.24) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xPorchEdge, GEOM.step1H, z0],
+      [GEOM.xStepMid, GEOM.step1H, z0],
+      [GEOM.xStepMid, GEOM.step1H, zSplit],
+      [GEOM.xPorchEdge, GEOM.step1H, zSplit],
+      VAL.v4Step1TopLit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xPorchEdge, GEOM.step1H, zSplit],
+      [GEOM.xStepMid, GEOM.step1H, zSplit],
+      [GEOM.xStepMid, GEOM.step1H, z1],
+      [GEOM.xPorchEdge, GEOM.step1H, z1],
+      VAL.v4Step1TopOpen
+    );
+
+    /* Riser 2 (wx = xStepMid = -1.00, wy = 0.24 -> 0.12) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepMid, GEOM.step1H, z0],
+      [GEOM.xStepMid, GEOM.step1H, zSplit],
+      [GEOM.xStepMid, GEOM.step2H, zSplit],
+      [GEOM.xStepMid, GEOM.step2H, z0],
+      VAL.v4StepRiser2Lit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepMid, GEOM.step1H, zSplit],
+      [GEOM.xStepMid, GEOM.step1H, z1],
+      [GEOM.xStepMid, GEOM.step2H, z1],
+      [GEOM.xStepMid, GEOM.step2H, zSplit],
+      VAL.v4StepRiser2Open
+    );
+
+    /* Step 2 tread (wx = -1.00..-0.82, wy = 0.12) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepMid, GEOM.step2H, z0],
+      [GEOM.xStepFoot, GEOM.step2H, z0],
+      [GEOM.xStepFoot, GEOM.step2H, zSplit],
+      [GEOM.xStepMid, GEOM.step2H, zSplit],
+      VAL.v4Step2TopLit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepMid, GEOM.step2H, zSplit],
+      [GEOM.xStepFoot, GEOM.step2H, zSplit],
+      [GEOM.xStepFoot, GEOM.step2H, z1],
+      [GEOM.xStepMid, GEOM.step2H, z1],
+      VAL.v4Step2TopOpen
+    );
+
+    /* Bottom kerb riser meeting yard ground wy = 0 cleanly along locked xStepFoot (-0.82) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepFoot, GEOM.step2H, z0],
+      [GEOM.xStepFoot, GEOM.step2H, zSplit],
+      [GEOM.xStepFoot, 0.0, zSplit],
+      [GEOM.xStepFoot, 0.0, z0],
+      VAL.v4StepKerbLit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepFoot, GEOM.step2H, zSplit],
+      [GEOM.xStepFoot, GEOM.step2H, z1],
+      [GEOM.xStepFoot, 0.0, z1],
+      [GEOM.xStepFoot, 0.0, zSplit],
+      VAL.v4StepKerbOpen
+    );
+
+    /* Front +Z end-caps of porch & both coral steps at zTerraceFront (6.32) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall, GEOM.porchH, z1],
+      [GEOM.xPorchEdge, GEOM.porchH, z1],
+      [GEOM.xPorchEdge, 0.0, z1],
+      [GEOM.xWall, 0.0, z1],
+      VAL.v4StepCap
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xPorchEdge, GEOM.step1H, z1],
+      [GEOM.xStepMid, GEOM.step1H, z1],
+      [GEOM.xStepMid, 0.0, z1],
+      [GEOM.xPorchEdge, 0.0, z1],
+      VAL.v4StepCap
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xStepMid, GEOM.step2H, z1],
+      [GEOM.xStepFoot, GEOM.step2H, z1],
+      [GEOM.xStepFoot, 0.0, z1],
+      [GEOM.xStepMid, 0.0, z1],
+      VAL.v4StepCap
+    );
+
+    /* 5B. Warm coral-stone garden wing wall extending smoothly from veranda front (zSplit..z1) */
+    fillBox3D(
+      ctx,
+      GEOM.xHouseBack, GEOM.xWall,
+      GEOM.porchH, GEOM.parapetH,
+      zSplit, z1,
+      VAL.v3ParapetTop,
+      VAL.v3ParapetFace,
+      VAL.v4StepCap
+    );
+
+    /* 5C. Covered Veranda Inner Wall (wx = xWall, wz = zPavBack..zPavFront) */
+    /* Main warm ochre-coral veranda wall plane */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall, GEOM.wallTopH, GEOM.zPavBack],
+      [GEOM.xWall, GEOM.wallTopH, GEOM.zPavFront],
+      [GEOM.xWall, GEOM.porchH, GEOM.zPavFront],
+      [GEOM.xWall, GEOM.porchH, GEOM.zPavBack],
+      VAL.v5VerandaWall
+    );
+    /* Crisp shaded under-eave upper wall band directly below the tucked house roof */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.005, GEOM.wallTopH, GEOM.zPavBack],
+      [GEOM.xWall + 0.005, GEOM.wallTopH, GEOM.zPavFront],
+      [GEOM.xWall + 0.005, GEOM.wallTopH - 0.38, GEOM.zPavFront],
+      [GEOM.xWall + 0.005, GEOM.wallTopH - 0.38, GEOM.zPavBack],
+      VAL.v5VerandaUnderEave
+    );
+    /* Warm sunlit amber pocket framing veranda window, lantern & bench (flat shape, no glow) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.008, 2.74, 0.56],
+      [GEOM.xWall + 0.008, 2.74, 2.02],
+      [GEOM.xWall + 0.008, GEOM.porchH, 2.02],
+      [GEOM.xWall + 0.008, GEOM.porchH, 0.56],
+      VAL.v5VerandaCore
+    );
+    /* Base coral plinth skirting band along inner wall tying wall cleanly into porch slab */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.01, GEOM.porchH + 0.20, GEOM.zPavBack],
+      [GEOM.xWall + 0.01, GEOM.porchH + 0.20, GEOM.zPavFront],
+      [GEOM.xWall + 0.01, GEOM.porchH, GEOM.zPavFront],
+      [GEOM.xWall + 0.01, GEOM.porchH, GEOM.zPavBack],
+      VAL.v4PedestalFace
+    );
+    /* Front return wall closing house volume cleanly at zPavFront, with matching coral base plinth */
+    fillQuad3D(
+      ctx,
+      [GEOM.xHouseBack, GEOM.wallTopH, GEOM.zPavFront],
+      [GEOM.xWall, GEOM.wallTopH, GEOM.zPavFront],
+      [GEOM.xWall, GEOM.parapetH, GEOM.zPavFront],
+      [GEOM.xHouseBack, GEOM.parapetH, GEOM.zPavFront],
+      VAL.v3WallShade
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xHouseBack, GEOM.parapetH, GEOM.zPavFront],
+      [GEOM.xWall, GEOM.parapetH, GEOM.zPavFront],
+      [GEOM.xWall, GEOM.porchH, GEOM.zPavFront],
+      [GEOM.xHouseBack, GEOM.porchH, GEOM.zPavFront],
+      VAL.v3ParapetFace
+    );
+
+    /* 5D. World-space carved window opening on veranda inner wall (fully open, wz = 1.24..1.90, wy = 1.28..2.18) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.015, 2.18, 1.24],
+      [GEOM.xWall + 0.015, 2.18, 1.90],
+      [GEOM.xWall + 0.015, 1.28, 1.90],
+      [GEOM.xWall + 0.015, 1.28, 1.24],
+      VAL.v2WoodDark
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.02, 2.09, 1.31],
+      [GEOM.xWall + 0.02, 2.09, 1.83],
+      [GEOM.xWall + 0.02, 1.37, 1.83],
+      [GEOM.xWall + 0.02, 1.37, 1.31],
+      "#361f1b"
+    );
+    /* Simple flat timber window cross-mullions (vertical + horizontal bars, no ornament) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.024, 2.09, 1.54],
+      [GEOM.xWall + 0.024, 2.09, 1.60],
+      [GEOM.xWall + 0.024, 1.37, 1.60],
+      [GEOM.xWall + 0.024, 1.37, 1.54],
+      VAL.v2WoodLit
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xWall + 0.024, 1.76, 1.31],
+      [GEOM.xWall + 0.024, 1.76, 1.83],
+      [GEOM.xWall + 0.024, 1.70, 1.83],
+      [GEOM.xWall + 0.024, 1.70, 1.31],
+      VAL.v2WoodLit
+    );
+
+    /* 5E. World-space wooden veranda bench seated squarely on wy = porchH (wz = 0.72..1.92) */
+    /* Backrest */
+    fillBox3D(
+      ctx,
+      GEOM.xWall + 0.02, GEOM.xWall + 0.09,
+      GEOM.porchH + 0.34, GEOM.porchH + 0.72,
+      0.72, 1.92,
+      VAL.v2WoodLit, VAL.v2WoodDark, VAL.v1PostFront
+    );
+    /* Seat plank */
+    fillBox3D(
+      ctx,
+      GEOM.xWall + 0.02, GEOM.xWall + 0.42,
+      GEOM.porchH + 0.26, GEOM.porchH + 0.36,
+      0.72, 1.92,
+      VAL.v2WoodLit, VAL.v2WoodDark, VAL.v1PostFront
+    );
+    /* Front legs resting solidly on wy = porchH */
+    fillBox3D(ctx, GEOM.xWall + 0.34, GEOM.xWall + 0.41, GEOM.porchH, GEOM.porchH + 0.26, 0.78, 0.90, null, VAL.v2WoodDark, VAL.v1PostFront);
+    fillBox3D(ctx, GEOM.xWall + 0.34, GEOM.xWall + 0.41, GEOM.porchH, GEOM.porchH + 0.26, 1.74, 1.86, null, VAL.v2WoodDark, VAL.v1PostFront);
+
+    /* Matching warm coral corner pier anchoring the front corner of the stepped terrace */
+    fillBox3D(
+      ctx,
+      GEOM.xPostCenter - 0.10, GEOM.xPostCenter + 0.10,
+      GEOM.porchH, GEOM.porchH + 0.40,
+      GEOM.zTerraceFront - 0.24, GEOM.zTerraceFront - 0.04,
+      VAL.v4PedestalTop, VAL.v4PedestalFace, VAL.v4StepCap
     );
   }
 
   /* ------------------------------------------------------------------------
-     5. Depth-Sorted 3D Entities (Gaadiyaa, Plants, Spirits, Projectiles, Ghost)
+     5F. Shallow Hipped Open-Porch Roof Canopy (alignment-v1)
+     Reads cleanly as a shallow pitched 3D roof over an open porch: distinct
+     lit yard slope, darker front hip slope meeting at a visible hip peak,
+     slim overhanging terracotta drip lip, and shadowed timber fascia beam
+     visibly carried by all 3 post capitals (roof band <=18% desktop & phone).
      ------------------------------------------------------------------------ */
-  function renderEntities3D(ctx, pal, state, sprites) {
+  function drawVerandaRoof3D(ctx) {
+    /* 1. Front timber cross-tie beam bridging front post cleanly back to inner wall */
+    fillBox3D(
+      ctx,
+      GEOM.xWall, GEOM.xPostCenter + 0.05,
+      GEOM.eaveBeamBot, GEOM.eaveFasciaH,
+      GEOM.zPavFront - 0.10, GEOM.zPavFront,
+      null, VAL.v1Beam, VAL.v1PostFront
+    );
+
+    /* 2. Continuous slim dark-timber eave beam visibly seated on all 3 post capitals */
+    fillBox3D(
+      ctx,
+      GEOM.xPostCenter - 0.06, GEOM.xPostCenter + 0.06,
+      GEOM.eaveBeamBot, GEOM.eaveFasciaH,
+      GEOM.zPavBack, GEOM.zPavFront,
+      null, VAL.v1Beam, VAL.v1PostFront
+    );
+
+    /* 3. Shadowed overhanging eave soffit lip projecting slightly past post beam */
+    fillQuad3D(
+      ctx,
+      [GEOM.xPostCenter + 0.04, GEOM.eaveFasciaH, GEOM.zRoofBack],
+      [GEOM.xEave, GEOM.eaveFasciaH, GEOM.zRoofBack],
+      [GEOM.xEave, GEOM.eaveFasciaH, GEOM.zRoofFront],
+      [GEOM.xPostCenter + 0.04, GEOM.eaveFasciaH, GEOM.zRoofFront],
+      VAL.v1PostFront
+    );
+
+    /* 4. Shallow hipped terracotta roof planes (distinct value split across hip crease) */
+    /* Rear roof slope behind ridge (off-left) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xHouseBack, GEOM.ridgeH - 0.08, GEOM.zRoofBack],
+      [GEOM.xRidge,     GEOM.ridgeH,        GEOM.zRoofBack],
+      [GEOM.xRidge,     GEOM.ridgeH,        GEOM.zHipFront],
+      [GEOM.xHouseBack, GEOM.ridgeH - 0.08, GEOM.zHipFront],
+      "#5b221d"
+    );
+    /* Main sunlit yard-facing sloped roof plane */
+    fillQuad3D(
+      ctx,
+      [GEOM.xRidge, GEOM.ridgeH, GEOM.zRoofBack],
+      [GEOM.xEave,  GEOM.eaveH,  GEOM.zRoofBack],
+      [GEOM.xEave,  GEOM.eaveH,  GEOM.zRoofFront],
+      [GEOM.xRidge, GEOM.ridgeH, GEOM.zHipFront],
+      VAL.v2RoofTop
+    );
+    /* Shaded front hip bevel (clear tonal separation from yard slope gives 3D roof read) */
+    fillQuad3D(
+      ctx,
+      [GEOM.xHouseBack, GEOM.ridgeH - 0.08, GEOM.zHipFront],
+      [GEOM.xRidge,     GEOM.ridgeH,        GEOM.zHipFront],
+      [GEOM.xEave,      GEOM.eaveH,         GEOM.zRoofFront],
+      [GEOM.xHouseBack, GEOM.eaveH - 0.02,  GEOM.zRoofFront],
+      VAL.v2RoofGable
+    );
+    /* Crisp slim overhanging eave drip trim along both yard eave & front return */
+    fillQuad3D(
+      ctx,
+      [GEOM.xEave, GEOM.eaveH, GEOM.zRoofBack],
+      [GEOM.xEave, GEOM.eaveH, GEOM.zRoofFront],
+      [GEOM.xEave, GEOM.eaveFasciaH, GEOM.zRoofFront],
+      [GEOM.xEave, GEOM.eaveFasciaH, GEOM.zRoofBack],
+      VAL.v2RoofTrim
+    );
+    fillQuad3D(
+      ctx,
+      [GEOM.xHouseBack, GEOM.eaveH - 0.02, GEOM.zRoofFront],
+      [GEOM.xEave,      GEOM.eaveH,        GEOM.zRoofFront],
+      [GEOM.xEave,      GEOM.eaveFasciaH,  GEOM.zRoofFront],
+      [GEOM.xHouseBack, GEOM.eaveFasciaH - 0.02, GEOM.zRoofFront],
+      "#652721"
+    );
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Combined Depth-Sorted (wz) Draw Pass:
+        Veranda Posts (with Capitals), Hanging Lantern, Gaadiyaas, Plants, Spirits
+     ------------------------------------------------------------------------ */
+  /* Render-only acting, pivoted on the original ground point. The game
+     timers cue movement without changing physics, costs or attack timing. */
+  const quietPlants = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)");
+  const actingClamp = x => Math.max(0, Math.min(1, x));
+  function plantActing(pl, time) {
+    if (quietPlants && quietPlants.matches) return {sx:1,sy:1,shear:0};
+    const t = time + (pl.bobPhase || 0);
+    const p = span => actingClamp(pl.animTimer / span);
+    let sx=1, sy=1, shear=0;
+    switch (pl.type) {
+      case "mirihi": {
+        const bloom=p(.65), sway=Math.sin(t*2.45);
+        sx += .028*sway-.071*bloom; sy += -.028*sway+.135*bloom;
+        shear = .058*Math.sin(t*2.18)-.023*bloom;
+        break;
+      }
+      case "ruh": {
+        shear = .043*Math.sin(t*1.42);
+        if (pl.animState === "windup") {
+          const wind=1-actingClamp(pl.windupTimer/.18);
+          shear += .25*wind*wind; sy -= .087*wind*wind;
+        } else if (pl.animState === "throw") {
+          const out=p(.24);
+          shear += -.271*out*out+.064*Math.sin((1-out)*Math.PI*2.1)*out;
+          sy += .045*out;
+        }
+        break;
+      }
+      case "kashikeyo": {
+        const brace=p(.28), wear=1-pl.hp/Math.max(1,pl.maxHp);
+        sx += .016*Math.sin(t*1.65)+.185*brace; sy -= .025*wear+.134*brace;
+        shear = .013*Math.sin(t*1.5)-.047*brace;
+        break;
+      }
+      case "bilamagu": {
+        const snap=p(.25), flutter=Math.sin(t*2.6)+.32*Math.sin(t*4.1);
+        shear = .053*flutter-.221*snap*snap+.048*Math.sin((1-snap)*Math.PI*2)*snap;
+        sy += -.012*flutter+.059*snap;
+        break;
+      }
+      case "mirus": {
+        // Each shot refreshes animTimer, so the short recoil reads twice.
+        const recoil=p(.22), breath=(1+Math.sin(t*2.7))*.5;
+        const gather=!recoil&&pl.burstLeft>0 ? .068 : 0;
+        sx += .018*breath+.139*recoil+gather;
+        sy -= .015*breath+.103*recoil+gather*.8;
+        shear = .018*Math.sin(t*2.22)+gather-.078*recoil*recoil;
+        break;
+      }
+      case "banbukeyo": {
+        const lift=p(.35), settle=Math.sin((1-lift)*Math.PI*2)*lift;
+        shear = .027*Math.sin(t*1.3)-.16*lift+.143*settle;
+        sy += .016*Math.sin(t*1.47)+.13*lift-.052*settle; sx -= .051*lift;
+        break;
+      }
+      case "dhunburi": {
+        const fuse=actingClamp(1-(pl.fuseTimer||0)/AG.PLANT_DEFS.dhunburi.fuseTime);
+        const tremor=Math.sin(t*(8+21*fuse)) * (.52+.48*Math.sin(t*3)**2);
+        sx += .10*fuse+tremor*.022*fuse; sy -= .06*fuse-tremor*.035*fuse;
+        shear=.03*tremor+.115*tremor*fuse;
+        break;
+      }
+    }
+    return {sx,sy,shear};
+  }
+  function drawActingPlant(ctx,img,ax,ay,x,y,scale,acting) {
+    const dw=Math.max(1,Math.round(img.width*scale)), dh=Math.max(1,Math.round(img.height*scale));
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.translate(Math.round(x),Math.round(y));
+    ctx.transform(acting.sx,0,acting.shear,acting.sy,0,0);
+    ctx.drawImage(img,Math.round(-ax*scale),Math.round(-ay*scale),dw,dh);
+    ctx.restore();
+  }
+
+
+  function renderDepthSortedWorldAndEntities(ctx, state, sprites) {
     const drawList = [];
     const t = state.time;
 
-    /* 5.0 Authentic wooden thatched Holhuashi sitting bench depth-sorted on right beach verge */
+    /* 6.0 Veranda Timber Posts, Capitals & Warm Coral Pedestals (depth-sorted in same wz list) */
+    for (let i = 0; i < GEOM.postZs.length; i++) {
+      const pz = GEOM.postZs[i];
+      drawList.push({
+        wz: pz,
+        prio: 0,
+        draw: function () {
+          /* Warm coral pedestal resting squarely on porch floor wy = porchH */
+          fillBox3D(
+            ctx,
+            GEOM.xPostCenter - 0.10, GEOM.xPostCenter + 0.10,
+            GEOM.porchH, GEOM.pedestalH,
+            pz - 0.10, pz + 0.10,
+            VAL.v4PedestalTop, VAL.v4PedestalFace, VAL.v4StepCap
+          );
+          /* Timber post shaft rising from pedestalH straight to the eave beam */
+          fillBox3D(
+            ctx,
+            GEOM.xPostCenter - 0.06, GEOM.xPostCenter + 0.06,
+            GEOM.pedestalH, GEOM.eaveBeamBot,
+            pz - 0.06, pz + 0.06,
+            null, VAL.v1PostSide, VAL.v1PostFront
+          );
+          /* Flat stepped timber post capital / corbel visibly joining post top into the slim fascia beam */
+          fillBox3D(
+            ctx,
+            GEOM.xPostCenter - 0.08, GEOM.xPostCenter + 0.08,
+            GEOM.eaveBeamBot - 0.14, GEOM.eaveBeamBot,
+            pz - 0.14, pz + 0.14,
+            null, VAL.v2WoodDark, VAL.v1PostFront
+          );
+        }
+      });
+    }
+
+    /* 6.0b Static world-space hanging lantern clearly framed between carved window & front post */
     drawList.push({
-      wz: 0.25,
+      wz: 1.22,
       prio: 0,
       draw: function () {
-        const hp = project(9.05, 0, 0.25);
-        drawGroundShadow(ctx, 9.05, 0.25, 0.82, 0.45, pal.shadowAlpha);
-        blitSprite(ctx, sprites.props.holhuashi.canvas, sprites.props.holhuashi.ax, sprites.props.holhuashi.ay, hp.x, hp.y, (hp.scale / CAM.refScale) * 0.95, 1);
+        const lx = -1.50;
+        const lz = 1.22;
+        const pTop = project(lx, GEOM.eaveBeamBot + 0.04, lz);
+        const pBot = project(lx, 2.12, lz);
+        ctx.strokeStyle = VAL.v1PostFront;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pTop.x, pTop.y);
+        ctx.lineTo(pBot.x, pBot.y);
+        ctx.stroke();
+        fillBox3D(ctx, lx - 0.09, lx + 0.09, 1.78, 2.12, lz - 0.09, lz + 0.09, VAL.v1PostFront, VAL.v1PostFront, VAL.v1PostFront);
+        fillBox3D(ctx, lx - 0.06, lx + 0.06, 1.84, 2.06, lz - 0.06, lz + 0.06, null, "#fff2c6", "#fff2c6");
       }
     });
 
-    /* 5A. Left-Edge Gaadiyaa Coconut Handcarts */
+    /* 6A. Left-Edge Gaadiyaa Carts (v2: true 3D projected circular wheel planes
+       on one common Z-axis axle, thin open 4-slat platform at hub height,
+       separate tapering tiller with single joint, tiny wheel contact shadows) */
+    const CART_R = 0.24;
+    const CART_HALF_TRACK = 0.26;
+    const CART_REAR = -0.33;
+    const CART_FRONT = 0.40;
+    const CART_BEAM_HALF_Z = 0.21;
+    const CART_TILLER_LEN = 0.59;
+
+    function drawWheelContactShadow(wx, wz, isFar) {
+      const p = project(wx, 0, wz);
+      if (!p.visible) return;
+      const rx = Math.max(3.2, (isFar ? 0.12 : 0.14) * p.scale);
+      const ry = Math.max(1.1, (isFar ? 0.028 : 0.034) * p.scale);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 0.35, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = isFar ? "rgba(20, 14, 22, 0.30)" : "rgba(20, 14, 22, 0.42)";
+      ctx.fill();
+    }
+
+    function drawProjectedWheel3D(wx, wz, radius, spinRad, isFar) {
+      const hub = project(wx, radius, wz);
+      if (!hub.visible) return;
+      const segs = 28;
+      const rimPts = [];
+      for (let k = 0; k < segs; k++) {
+        const ang = (k / segs) * Math.PI * 2;
+        rimPts.push(project(wx + Math.cos(ang) * radius, radius + Math.sin(ang) * radius, wz));
+      }
+
+      ctx.save();
+      /* 6 crisp thin radial wrought-iron spokes (readable handful at phone scale) */
+      const spokeCount = 6;
+      for (let k = 0; k < spokeCount; k++) {
+        const ang = spinRad + (k * Math.PI * 2) / spokeCount;
+        const rimPt = project(
+          wx + Math.cos(ang) * (radius - 0.012),
+          radius + Math.sin(ang) * (radius - 0.012),
+          wz
+        );
+        ctx.strokeStyle = isFar
+          ? (Math.sin(ang) > 0 ? "#3f4d5b" : "#222a33")
+          : (Math.sin(ang) > 0 ? "#657888" : "#28323d");
+        ctx.lineWidth = isFar ? 0.78 : 0.82;
+        ctx.beginPath();
+        ctx.moveTo(hub.x, hub.y);
+        ctx.lineTo(rimPt.x, rimPt.y);
+        ctx.stroke();
+      }
+
+      /* Thin circular wrought-iron outer tire rim (projected 3D circle) */
+      ctx.beginPath();
+      ctx.moveTo(rimPts[0].x, rimPts[0].y);
+      for (let k = 1; k < segs; k++) {
+        ctx.lineTo(rimPts[k].x, rimPts[k].y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = isFar ? "#1b222a" : "#181e25";
+      ctx.lineWidth = isFar ? 1.50 : 1.75;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      /* Sunlit upper-left steel rim glint (keeps rim clear on sand & phone) */
+      ctx.beginPath();
+      for (let k = 3; k <= 13; k++) {
+        const pt = rimPts[k % segs];
+        if (k === 3) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = isFar ? "#6d8194" : "#a3b5c4";
+      ctx.lineWidth = isFar ? 0.65 : 0.85;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      /* Compact forged-iron axle hub */
+      const hr = Math.max(1.4, (isFar ? 0.032 : 0.040) * hub.scale);
+      ctx.beginPath();
+      ctx.arc(hub.x, hub.y, hr, 0, Math.PI * 2);
+      ctx.fillStyle = isFar ? "#212932" : "#1f262e";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hub.x - hr * 0.25, hub.y - hr * 0.25, hr * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = isFar ? "#667888" : "#9ab0bf";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGaadiyaa3D(g) {
+      const wx = g.wx;
+      const wz = g.wz;
+      const zFar = wz - CART_HALF_TRACK;
+      const zNear = wz + CART_HALF_TRACK;
+      const xRear = wx + CART_REAR;
+      const xFront = wx + CART_FRONT;
+      const zBeamFar = wz - CART_BEAM_HALF_Z;
+      const zBeamNear = wz + CART_BEAM_HALF_Z;
+      const bounceY = g.rolling ? Math.abs(Math.sin(t * 20)) * 0.025 : 0;
+      const deckY = CART_R + bounceY;
+      const spin = g.rolling ? -t * 7.5 : 0.28; /* 0.28 rad avoids horizontal equator spoke */
+
+      /* 1. Tiny grounded contact shadows directly beneath each wheel tire on wy = 0 */
+      drawWheelContactShadow(wx, zFar, true);
+      drawWheelContactShadow(wx, zNear, false);
+
+      /* 2. Far wrought-iron spoked wheel (projected circular plane at wz = zFar) */
+      drawProjectedWheel3D(wx, zFar, CART_R, spin + 0.16, true);
+
+      /* 3. Straight common iron axle anchored strictly to actual wheel hubs (wy = CART_R) */
+      const pAxFar = project(wx, CART_R, zFar);
+      const pAxNear = project(wx, CART_R, zNear);
+      ctx.save();
+      ctx.strokeStyle = "#20272f";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(pAxFar.x, pAxFar.y);
+      ctx.lineTo(pAxNear.x, pAxNear.y);
+      ctx.stroke();
+      ctx.strokeStyle = "#5c6d7c";
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(pAxFar.x - 0.5, pAxFar.y - 0.5);
+      ctx.lineTo(pAxNear.x - 0.5, pAxNear.y - 0.5);
+      ctx.stroke();
+      ctx.restore();
+
+      /* 4. Thin structural far side beam + front/rear cross-bearers (no tall chest panel) */
+      const beamH = 0.036;
+      const beamW = 0.036;
+      fillBox3D(ctx, xRear, xFront, deckY - beamH, deckY, zBeamFar, zBeamFar + beamW, "#93643e", "#4e311d", "#3c2415");
+      fillBox3D(ctx, xRear + 0.04, xRear + 0.09, deckY - beamH, deckY - 0.004, zBeamFar + beamW, zBeamNear - beamW, "#7e5433", "#492d1a", "#3a2213");
+      fillBox3D(ctx, xFront - 0.09, xFront - 0.04, deckY - beamH, deckY - 0.004, zBeamFar + beamW, zBeamNear - beamW, "#7e5433", "#492d1a", "#3a2213");
+
+      /* 5. Four broad thin open wooden deck slats at hub height with real open gaps
+         (no continuous dark horizontal stripes; axle & far lower rim peek honestly through gaps) */
+      const slatCount = 4;
+      const zSpan = (zBeamNear - zBeamFar) - 0.02;
+      const zStart = zBeamFar + 0.01;
+      const gap = 0.022;
+      const slatW = (zSpan - gap * (slatCount - 1)) / slatCount;
+      const slatTopY = deckY + 0.014;
+      const slatBotY = deckY - 0.006;
+      const slatCols = ["#b8885a", "#c59666", "#b58456", "#c89a6b"];
+      for (let s = 0; s < slatCount; s++) {
+        const sz0 = zStart + s * (slatW + gap);
+        const sz1 = sz0 + slatW;
+        /* Wafer-thin plank top + subtle front/near end thickness (zero thick dark borders) */
+        fillQuad3D(ctx, [xRear, slatTopY, sz0], [xFront, slatTopY, sz0], [xFront, slatTopY, sz1], [xRear, slatTopY, sz1], slatCols[s]);
+        fillQuad3D(ctx, [xFront, slatTopY, sz0], [xFront, slatTopY, sz1], [xFront, slatBotY, sz1], [xFront, slatBotY, sz0], "#5a3822");
+      }
+
+      /* 6. Restrained near structural side beam (slim rail thickness only) */
+      fillBox3D(
+        ctx,
+        xRear, xFront,
+        deckY - beamH, slatTopY,
+        zBeamNear - beamW, zBeamNear,
+        "#cfa273", "#50311d", "#633d24"
+      );
+
+      /* 7. Readable single tiller joint + separate long straight tapering wooden steering bar (~5 ft) */
+      const jx0 = xFront - 0.015;
+      const jx1 = xFront + 0.055;
+      /* Single wooden yoke / lashed collar joint separating deck from pole */
+      fillBox3D(ctx, jx0, jx1, deckY - 0.036, deckY + 0.030, wz - 0.050, wz + 0.050, "#966840", "#3a2213", "#4c2d19");
+      /* Tapering wooden tiller shaft from (jx1, deckY, wz) -> (xFront+CART_TILLER_LEN, deckY+0.055, wz) */
+      const pBaseTop = project(jx1 - 0.008, deckY + 0.023, wz);
+      const pBaseBot = project(jx1 - 0.008, deckY - 0.021, wz);
+      const pTipTop  = project(xFront + CART_TILLER_LEN, deckY + 0.068, wz);
+      const pTipBot  = project(xFront + CART_TILLER_LEN, deckY + 0.043, wz);
+      fillPoly(ctx, [[pBaseTop.x, pBaseTop.y], [pTipTop.x, pTipTop.y], [pTipBot.x, pTipBot.y], [pBaseBot.x, pBaseBot.y]], "#99673e");
+      /* Crisp sunlit top edge + subtle underside shadow on tapering pole */
+      ctx.save();
+      ctx.strokeStyle = "#d9ae7e";
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(pBaseTop.x, pBaseTop.y + 0.3);
+      ctx.lineTo(pTipTop.x, pTipTop.y + 0.3);
+      ctx.stroke();
+      ctx.strokeStyle = "#301c10";
+      ctx.lineWidth = 0.78;
+      ctx.beginPath();
+      ctx.moveTo(pBaseBot.x, pBaseBot.y);
+      ctx.lineTo(pTipBot.x, pTipBot.y);
+      ctx.stroke();
+      ctx.restore();
+
+      /* 8. Near wrought-iron spoked wheel (projected circular plane at wz = zNear) */
+      drawProjectedWheel3D(wx, zNear, CART_R, spin, false);
+    }
+
     for (let i = 0; i < state.gaadiyaas.length; i++) {
       const g = state.gaadiyaas[i];
       if (!g.active) continue;
@@ -731,18 +1444,12 @@
         wz: g.wz,
         prio: 1,
         draw: function () {
-          const p = project(g.wx, 0, g.wz);
-          const sc = (p.scale / CAM.refScale) * 0.94;
-          drawGroundShadow(ctx, g.wx, g.wz, 0.42, 0.25, pal.shadowAlpha);
-          const frame = g.rolling ? (Math.floor(t * 14) & 1) : 0;
-          const sp = sprites.gaadiyaa[frame];
-          const bounce = g.rolling ? Math.sin(t * 24) * 1.5 : 0;
-          blitSprite(ctx, sp.canvas, sp.ax, sp.ay, p.x, p.y + bounce, sc, 1);
+          drawGaadiyaa3D(g);
         }
       });
     }
 
-    /* 5B. Ghost Preview of Selected Plant on Hovered/Focused 3D Tile */
+    /* 6B. Ghost Preview of Selected Plant on Hovered/Focused 3D Tile */
     const activeCell = state.hoverCell || (state.keyCursor.visible ? state.keyCursor : null);
     if (
       activeCell &&
@@ -759,13 +1466,13 @@
           draw: function () {
             const p = project(pos.x, 0, pos.z);
             const sc = (p.scale / CAM.refScale) * 0.96;
-            blitSprite(ctx, frames[0].canvas, frames[0].ax, frames[0].ay, p.x, p.y, sc, 0.48);
+            blitSprite(ctx, frames[0].canvas, frames[0].ax, frames[0].ay, p.x, p.y, sc, 0.52);
           }
         });
       }
     }
 
-    /* 5C. Plant Characters */
+    /* 6C. Plant Characters (local acting above the same wy = 0 contact) */
     for (let i = 0; i < state.plants.length; i++) {
       const pl = state.plants[i];
       drawList.push({
@@ -774,7 +1481,7 @@
         draw: function () {
           const p = project(pl.wx, 0, pl.wz);
           const sc = (p.scale / CAM.refScale) * 0.96;
-          drawGroundShadow(ctx, pl.wx, pl.wz, 0.36, 0.22, pal.shadowAlpha);
+          drawGroundShadow(ctx, pl.wx, pl.wz, 0.37, 0.22);
 
           const frames = sprites.plants[pl.type];
           let fIdx = (Math.floor(t * 2.2 + pl.bobPhase) & 1);
@@ -798,12 +1505,10 @@
           const sp = frames[fIdx] || frames[0];
           const img = pl.hitFlash > 0 ? sp.flash : sp.canvas;
           const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
-          const jitterX = pl.type === "dhunburi" ? Math.sin(t * 42) * 1.5 : 0;
-          blitSprite(ctx, img, sp.ax, sp.ay, p.x + jitterX, p.y, sc * popScale, 1);
+          drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
 
-          /* Safaru Kaiydha Unripening Chill Ring on Mirihi or Santhi Hush Badge */
           if (pl.chilledTimer > 0) {
-            ctx.fillStyle = "rgba(116, 224, 198, 0.55)";
+            ctx.fillStyle = "rgba(116, 224, 198, 0.58)";
             ctx.fillRect(Math.round(p.x - 10), Math.round(p.y - 3), 20, 2);
           }
           if (pl.hushTimer > 0) {
@@ -813,22 +1518,21 @@
             ctx.fillRect(Math.round(p.x - 5), Math.round(p.y - 37 * sc), 10, 1);
           }
 
-          /* Clean pixel HP bar only when damaged */
           if (pl.hp < pl.maxHp && pl.type !== "dhunburi") {
             const bw = Math.round(24 * sc);
             const bx = Math.round(p.x - bw / 2);
             const by = Math.round(p.y + 3);
             const pct = Math.max(0, pl.hp / pl.maxHp);
-            ctx.fillStyle = "#18241d";
+            ctx.fillStyle = VAL.lacquer;
             ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
-            ctx.fillStyle = pct > 0.5 ? "#5ad45c" : pct > 0.25 ? "#f0b429" : "#e03e2d";
+            ctx.fillStyle = pct > 0.5 ? "#71bf5e" : pct > 0.25 ? VAL.turmeric : VAL.vermilion;
             ctx.fillRect(bx, by, Math.round(bw * pct), 2);
           }
         }
       });
     }
 
-    /* 5D. Maldivian Folklore Spirits */
+    /* 6D. Maldivian Folklore Spirits (untouched sprites) */
     for (let i = 0; i < state.spirits.length; i++) {
       const e = state.spirits[i];
       drawList.push({
@@ -840,9 +1544,8 @@
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
           const sc = (pGround.scale / CAM.refScale) * def.scale * 0.94;
-          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.72, 0.25, pal.shadowAlpha);
+          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.76, 0.26);
 
-          /* Foolhu Dhigu Handi live glowing spectral reaching tether across 3D tiles! */
           if (e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null) {
             const pStart = project(e.wx - 0.15, 0.48, e.wz);
             const pEnd = project(e.tetherTargetX, 0.42, e.wz);
@@ -852,8 +1555,8 @@
             ctx.strokeStyle = "#7f4fd1";
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.moveTo(Math.round(pStart.x), Math.round(pStart.y));
-            ctx.lineTo(Math.round(curX), Math.round(curY));
+            ctx.moveTo(pStart.x, pStart.y);
+            ctx.lineTo(curX, curY);
             ctx.stroke();
             ctx.strokeStyle = "#f0dcff";
             ctx.lineWidth = 1;
@@ -896,26 +1599,24 @@
           const wobbleY = e.stunTimer > 0 ? Math.sin(t * 28) * 1.2 : 0;
           blitSprite(ctx, img, sp.ax, sp.ay, pBody.x, pBody.y + wobbleY, sc, 1);
 
-          /* Dizzy stars over stunned Vigani / swept spirits */
           if (e.stunTimer > 0) {
             const sy = Math.round(pBody.y - sp.h * sc * 0.95);
             const sx = Math.round(pBody.x + Math.sin(t * 10) * 8);
-            ctx.fillStyle = "#ffe45e";
+            ctx.fillStyle = VAL.turmeric;
             ctx.fillRect(sx - 2, sy, 3, 3);
             ctx.fillRect(Math.round(pBody.x - Math.sin(t * 10) * 8), sy + 2, 2, 2);
           }
 
-          /* Armor + Health mini pixel bar above spirit when damaged */
           if (e.hp < e.maxHp || (e.maxArmor > 0 && e.armor < e.maxArmor)) {
             const bw = Math.round(24 * sc);
             const bx = Math.round(pBody.x - bw / 2);
             const by = Math.round(pBody.y - sp.h * sc - 4);
-            ctx.fillStyle = "#111622";
+            ctx.fillStyle = VAL.lacquer;
             ctx.fillRect(bx - 1, by - 1, bw + 2, e.maxArmor > 0 ? 6 : 4);
-            ctx.fillStyle = "#de4335";
+            ctx.fillStyle = VAL.vermilion;
             ctx.fillRect(bx, by, Math.round(bw * Math.max(0, e.hp / e.maxHp)), 2);
             if (e.maxArmor > 0 && e.armor > 0) {
-              ctx.fillStyle = "#dde8ed";
+              ctx.fillStyle = VAL.ivory;
               ctx.fillRect(bx, by + 2, Math.round(bw * (e.armor / e.maxArmor)), 2);
             }
           }
@@ -923,7 +1624,7 @@
       });
     }
 
-    /* 5E. True 3D Projectiles (Grounded shadow at Y=0, flying sprite at Y=wy!) */
+    /* 6E. True 3D Projectiles (untouched sprites) */
     for (let i = 0; i < state.projectiles.length; i++) {
       const pr = state.projectiles[i];
       drawList.push({
@@ -932,20 +1633,20 @@
         draw: function () {
           const pAir = project(pr.wx, pr.wy, pr.wz);
           const sc = (pAir.scale / CAM.refScale) * 0.95;
-          drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12, Math.max(0.1, pal.shadowAlpha - pr.wy * 0.06));
+          drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);
           if (pr.kind === "mirus") {
-            ctx.fillStyle = "#ffae3b";
+            ctx.fillStyle = VAL.turmeric;
             ctx.fillRect(Math.round(pAir.x - 8), Math.round(pAir.y - 1), 3, 2);
-            ctx.fillStyle = "#ff512b";
+            ctx.fillStyle = VAL.vermilion;
             ctx.fillRect(Math.round(pAir.x - 11), Math.round(pAir.y), 2, 2);
           }
         }
       });
     }
 
-    /* 5F. Iloshi Fathi Roaring Swept-Sand & Sea-Breeze Waves */
+    /* 6F. Iloshi Fathi Swept-Sand Wave */
     for (let i = 0; i < state.broomWaves.length; i++) {
       const bw = state.broomWaves[i];
       drawList.push({
@@ -954,20 +1655,22 @@
         draw: function () {
           const p = project(bw.wx, 0.42, bw.wz);
           const sc = p.scale / CAM.refScale;
-          const h = Math.round(30 * sc);
-          const w = Math.round(18 * sc);
-          ctx.fillStyle = "rgba(116, 234, 224, 0.55)";
-          ctx.fillRect(Math.round(p.x - w / 2), Math.round(p.y - h / 2), w, h);
-          ctx.fillStyle = "#fff8df";
-          ctx.fillRect(Math.round(p.x + w * 0.15), Math.round(p.y - h * 0.42), 4, Math.round(h * 0.84));
-          ctx.fillStyle = "#7beee4";
-          ctx.fillRect(Math.round(p.x - w), Math.round(p.y - 6), Math.round(w * 0.7), 2);
-          ctx.fillRect(Math.round(p.x - w * 1.2), Math.round(p.y + 4), Math.round(w * 0.8), 2);
+          const h = 30 * sc;
+          const w = 16 * sc;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(p.x + w * 0.4, p.y - h * 0.48);
+          ctx.quadraticCurveTo(p.x + w * 0.85, p.y, p.x + w * 0.4, p.y + h * 0.48);
+          ctx.quadraticCurveTo(p.x - w * 0.25, p.y + h * 0.35, p.x - w * 0.6, p.y);
+          ctx.quadraticCurveTo(p.x - w * 0.25, p.y - h * 0.35, p.x + w * 0.4, p.y - h * 0.48);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(235, 200, 128, 0.58)";
+          ctx.fill();
+          ctx.restore();
         }
       });
     }
 
-    /* Painter's algorithm strict depth-sort back-to-front */
     drawList.sort(function (a, b) {
       if (a.wz !== b.wz) return a.wz - b.wz;
       return a.prio - b.prio;
@@ -979,8 +1682,21 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. Foreground Pickups (Iru Sun Orbs), Particles, Weather & Banners
+     7. Foreground Corners, Iru Orbs, Particles & Banner
      ------------------------------------------------------------------------ */
+  function drawForegroundBlockout(ctx) {
+    fillPoly(
+      ctx,
+      [[0, 360], [0, 344], [34, 349], [68, 344], [100, 353], [124, 360]],
+      VAL.v1Palm
+    );
+    fillPoly(
+      ctx,
+      [[558, 360], [584, 351], [612, 345], [640, 342], [640, 360]],
+      VAL.v1Palm
+    );
+  }
+
   function drawIruOrbs(ctx, state, sprites) {
     const t = state.time;
     for (let i = 0; i < state.irus.length; i++) {
@@ -991,137 +1707,269 @@
       const pulse = 1 + Math.sin(t * 6 + orb.phase) * 0.08;
       const sc = orb.collecting ? 0.85 : (p.scale / CAM.refScale) * 0.92 * pulse;
       if (!orb.collecting) {
-        drawGroundShadow(ctx, orb.wx, orb.wz, 0.2, 0.13, 0.22);
+        drawGroundShadow(ctx, orb.wx, orb.wz, 0.2, 0.13);
       }
       const sp = sprites.iru[Math.floor(t * 4 + orb.phase) & 1];
       const fade = orb.life < 2 ? Math.max(0.35, 0.5 + 0.5 * Math.sin(t * 16)) : 1;
       blitSprite(ctx, sp.canvas, sp.ax, sp.ay, p.x, p.y, sc, fade);
-      /* Store latest screen coords for crisp hit-testing */
       orb.lastSx = p.x;
       orb.lastSy = p.y;
     }
   }
 
-  function drawParticlesAndWeather(ctx, pal, state) {
-    /* Crisp square pixel particles (3D projected!) */
+  function drawParticlesAndBanner(ctx, state) {
     for (let i = 0; i < state.particles.length; i++) {
       const pt = state.particles[i];
       const p = project(pt.wx, pt.wy, pt.wz);
       if (!p.visible) continue;
-      const sz = Math.max(1, Math.round(pt.size * (p.scale / CAM.refScale)));
+      const sz = Math.max(1.2, pt.size * (p.scale / CAM.refScale));
       ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
       ctx.fillStyle = pt.color;
-      ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+      ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
     }
     ctx.globalAlpha = 1;
 
-    /* Subtle atmospheric mood veil */
-    if (pal.tint) {
-      ctx.fillStyle = pal.tint;
-      ctx.fillRect(0, 0, AG.CONFIG.PIXEL_W, AG.CONFIG.PIXEL_H);
-    }
-
-    /* Crisp monsoon rain streaks in Hulhangu / Maghrib */
-    if (pal.rain > 0.02) {
-      const count = Math.round(state.rainStreaks.length * pal.rain);
-      ctx.fillStyle = "rgba(218, 240, 250, 0.52)";
-      for (let i = 0; i < count; i++) {
-        const rs = state.rainStreaks[i];
-        const rx = Math.round(rs.x);
-        const ry = Math.round(rs.y);
-        ctx.fillRect(rx, ry, 1, 4);
-        ctx.fillRect(rx - 1, ry + 4, 1, 4);
-      }
-    }
-
-    /* Warm golden fireflies in Handhuvaru moonlit night */
-    if (pal.stars > 0.7) {
-      for (let i = 0; i < 14; i++) {
-        const fx = Math.round((i * 53 + Math.sin(state.time * 0.9 + i * 2.1) * 28 + 40) % 620);
-        const fy = Math.round(135 + (i % 5) * 38 + Math.cos(state.time * 1.4 + i) * 10);
-        const g = 0.35 + 0.65 * Math.sin(state.time * 3.5 + i * 1.7);
-        ctx.fillStyle = "rgba(255, 232, 118, " + g.toFixed(2) + ")";
-        ctx.fillRect(fx, fy, 2, 2);
-      }
-    }
-
-    /* Floating pixel combat callouts */
     ctx.save();
-    ctx.font = "bold 9px monospace";
+    ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (let i = 0; i < state.floatTexts.length; i++) {
       const ft = state.floatTexts[i];
       const p = ft.screenSpace ? { x: ft.wx, y: ft.wy } : project(ft.wx, ft.wy, ft.wz);
-      const a = Math.max(0, Math.min(1, ft.life / ft.maxLife));
-      ctx.globalAlpha = a;
-      const ix = Math.round(p.x);
-      const iy = Math.round(p.y);
-      ctx.fillStyle = "#121820";
-      ctx.fillText(ft.text, ix + 1, iy + 1);
-      ctx.fillText(ft.text, ix - 1, iy);
+      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
+      ctx.fillStyle = VAL.lacquer;
+      ctx.fillText(ft.text, p.x + 0.8, p.y + 0.8);
       ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ix, iy);
+      ctx.fillText(ft.text, p.x, p.y);
     }
     ctx.restore();
 
-    /* Classic PvZ Dramatic Wave Announcement Banner */
     if (state.banner && state.banner.timer > 0) {
       const alpha = Math.min(1, state.banner.timer * 1.8);
       ctx.save();
       ctx.globalAlpha = alpha;
       const by = 164;
-      ctx.fillStyle = "rgba(18, 22, 34, 0.82)";
-      ctx.fillRect(110, by - 16, 420, 32);
-      ctx.strokeStyle = state.banner.urgent ? "#ef5b3a" : "#e8b43c";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(111, by - 15, 418, 30);
-      ctx.fillStyle = state.banner.urgent ? "#ff885e" : "#ffe88a";
-      ctx.font = "bold 12px monospace";
+      const bw = 390;
+      const bh = 30;
+      const bx = (AG.CONFIG.PIXEL_W - bw) * 0.5;
+      const r = 8;
+
+      ctx.beginPath();
+      ctx.roundRect(bx, by - bh / 2, bw, bh, r);
+      ctx.fillStyle = "rgba(21, 14, 20, 0.94)";
+      ctx.fill();
+      ctx.strokeStyle = VAL.vermilion;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(bx + 2.5, by - bh / 2 + 2.5, bw - 5, bh - 5, r - 2);
+      ctx.strokeStyle = VAL.turmeric;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      ctx.fillStyle = VAL.ivory;
+      ctx.font = '700 11.5px Georgia, "Palatino Linotype", serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(state.banner.text, 320, by);
+      ctx.fillText(state.banner.text, 320, by + 0.5);
       ctx.restore();
     }
   }
 
   /* ------------------------------------------------------------------------
-     7. Master Frame Render Entrypoint
+     8. Projected Geometry Registration Overlay (Enabled ONLY via ?geomOverlay=1
+        or setDebugOverlay(true) for documentary verification; off in live play)
      ------------------------------------------------------------------------ */
-  function renderWorld(ctx, state, sprites) {
-    const wave = state.currentWave;
-    const pal = AG.TIME_PALETTES[wave ? wave.palette : "hendhunu"] || AG.TIME_PALETTES.hendhunu;
+  function drawMarker(ctx, x, y, r, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - r - 2, y);
+    ctx.lineTo(x + r + 2, y);
+    ctx.moveTo(x, y - r - 2);
+    ctx.lineTo(x, y + r + 2);
+    ctx.stroke();
+  }
 
-    ctx.imageSmoothingEnabled = false;
+  function drawLine3D(ctx, p0, p1, color, lw, dash) {
+    const a = project(p0[0], p0[1], p0[2]);
+    const b = project(p1[0], p1[1], p1[2]);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw || 0.85;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+  }
 
-    /* Full-buffer backdrop fill BEFORE shake translation so zero borders ever smear */
-    ctx.fillStyle = pal.skyTop;
-    ctx.fillRect(0, 0, AG.CONFIG.PIXEL_W, 124);
-    ctx.fillStyle = pal.sandDark;
-    ctx.fillRect(0, 124, AG.CONFIG.PIXEL_W, AG.CONFIG.PIXEL_H - 124);
-
-    /* Screen shake offset on Bodu Fureytha slam or Dhunburi pop! */
-    const shakeMag = state.screenShake > 0 ? state.screenShake * 4.5 : 0;
-    const shX = shakeMag ? Math.round((Math.random() - 0.5) * shakeMag) : 0;
-    const shY = shakeMag ? Math.round((Math.random() - 0.5) * shakeMag) : 0;
+  function drawGeometryRegistrationOverlay(ctx, state) {
+    const cfg = AG.CONFIG;
+    const totalX = cfg.COLS * cfg.CELL_X;
+    const totalZ = cfg.ROWS * cfg.CELL_Z;
 
     ctx.save();
+
+    /* 1. Exact 5x8 yard grid lines on wy = 0 (cyan) */
+    for (let r = 0; r <= cfg.ROWS; r++) {
+      const z = r * cfg.CELL_Z;
+      drawLine3D(ctx, [0, 0, z], [totalX, 0, z], "rgba(96, 236, 255, 0.82)", 0.75);
+      /* Show lane line extending across apron to meet step foot at xStepFoot (-0.64) */
+      drawLine3D(ctx, [GEOM.xStepFoot, 0, z], [0, 0, z], "rgba(255, 224, 112, 0.78)", 0.75, [2.5, 2.5]);
+    }
+    for (let c = 0; c <= cfg.COLS; c++) {
+      const x = c * cfg.CELL_X;
+      drawLine3D(ctx, [x, 0, 0], [x, 0, totalZ], "rgba(96, 236, 255, 0.82)", 0.75);
+    }
+
+    /* 2. All 40 planting cell centers on wy = 0 */
+    for (let r = 0; r < cfg.ROWS; r++) {
+      for (let c = 0; c < cfg.COLS; c++) {
+        const p = project(c + 0.5, 0, (r + 0.5) * cfg.CELL_Z);
+        ctx.fillStyle = "#7cf2ff";
+        ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
+      }
+    }
+
+    /* 3. Back coral wall foot line (wz = -0.22, wy = 0) */
+    drawLine3D(ctx, [GEOM.xPorchEdge, 0, GEOM.zWallFront], [totalX + 1.0, 0, GEOM.zWallFront], "#ffe680", 1.1);
+
+    /* 4. Porch floor, 2-step edges, post-attached slim fascia & tucked roof wireframe (magenta/gold) */
+    drawLine3D(ctx, [GEOM.xStepFoot, 0, GEOM.zWallFront], [GEOM.xStepFoot, 0, GEOM.zTerraceFront], "#ff72d2", 1.15);
+    drawLine3D(ctx, [GEOM.xStepMid, GEOM.step1H, GEOM.zWallFront], [GEOM.xStepMid, GEOM.step1H, GEOM.zTerraceFront], "rgba(255, 114, 210, 0.65)", 0.75, [2, 2]);
+    drawLine3D(ctx, [GEOM.xPorchEdge, GEOM.porchH, GEOM.zWallFront], [GEOM.xPorchEdge, GEOM.porchH, GEOM.zTerraceFront], "#ff72d2", 0.95);
+    drawLine3D(ctx, [GEOM.xWall, GEOM.porchH, GEOM.zWallFront], [GEOM.xWall, GEOM.porchH, GEOM.zTerraceFront], "#ff72d2", 0.85, [3, 2]);
+    /* Slim post-attached fascia beam line */
+    drawLine3D(ctx, [GEOM.xFascia, GEOM.eaveFasciaH, GEOM.zPavBack], [GEOM.xFascia, GEOM.eaveFasciaH, GEOM.zPavFront], "#ffd166", 1.1);
+    drawLine3D(ctx, [GEOM.xFascia, GEOM.eaveBeamBot, GEOM.zPavBack], [GEOM.xFascia, GEOM.eaveBeamBot, GEOM.zPavFront], "rgba(255, 209, 102, 0.75)", 0.8, [2, 2]);
+    /* Tucked roof plane front eave & hip edge */
+    drawLine3D(ctx, [GEOM.xEave, GEOM.eaveH, GEOM.zRoofBack], [GEOM.xEave, GEOM.eaveH, GEOM.zRoofFront], "#ff9f1c", 1.0);
+    drawLine3D(ctx, [GEOM.xRidge, GEOM.ridgeH, GEOM.zHipFront], [GEOM.xEave, GEOM.eaveH, GEOM.zRoofFront], "#ff9f1c", 0.95);
+
+    /* Porch corner markers & timber post plumb lines (wy = porchH -> eaveFasciaH) */
+    const porchCorners = [
+      [GEOM.xStepFoot, 0, GEOM.zWallFront],
+      [GEOM.xStepFoot, 0, GEOM.zTerraceFront],
+      [GEOM.xPorchEdge, GEOM.porchH, GEOM.zWallFront],
+      [GEOM.xPorchEdge, GEOM.porchH, GEOM.zPavFront],
+      [GEOM.xPorchEdge, GEOM.porchH, GEOM.zTerraceFront]
+    ];
+    for (let i = 0; i < porchCorners.length; i++) {
+      const pt = project(porchCorners[i][0], porchCorners[i][1], porchCorners[i][2]);
+      drawMarker(ctx, pt.x, pt.y, 2.5, "#ff72d2");
+    }
+    for (let i = 0; i < GEOM.postZs.length; i++) {
+      const pz = GEOM.postZs[i];
+      drawLine3D(ctx, [GEOM.xPostCenter, GEOM.porchH, pz], [GEOM.xPostCenter, GEOM.eaveFasciaH, pz], "#ff72d2", 0.9, [2, 2]);
+      const pFoot = project(GEOM.xPostCenter, GEOM.porchH, pz);
+      const pTop = project(GEOM.xPostCenter, GEOM.eaveBeamBot, pz);
+      drawMarker(ctx, pFoot.x, pFoot.y, 3.0, "#ffe680");
+      drawMarker(ctx, pTop.x, pTop.y, 2.2, "#ffd166");
+    }
+
+    /* 5. Gaadiyaa v2 true 3D wheel ground contacts, hub heights & common Z-axle */
+    for (let i = 0; i < state.gaadiyaas.length; i++) {
+      const g = state.gaadiyaas[i];
+      if (!g.active) continue;
+      const pNear = project(g.wx, 0, g.wz + 0.26);
+      const pFar = project(g.wx, 0, g.wz - 0.26);
+      const hNear = project(g.wx, 0.24, g.wz + 0.26);
+      const hFar = project(g.wx, 0.24, g.wz - 0.26);
+      ctx.strokeStyle = "#ff9f1c";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(pFar.x, pFar.y);
+      ctx.lineTo(pNear.x, pNear.y);
+      ctx.stroke();
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 226, 130, 0.8)";
+      ctx.lineWidth = 0.7;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      ctx.moveTo(hFar.x, hFar.y);
+      ctx.lineTo(hNear.x, hNear.y);
+      ctx.stroke();
+      ctx.restore();
+      drawMarker(ctx, pNear.x, pNear.y, 2.8, "#ff9f1c");
+      drawMarker(ctx, pFar.x, pFar.y, 2.2, "#ffd166");
+    }
+
+    /* 6. Planted feet anchors on wy = 0 (bright green) */
+    for (let i = 0; i < state.plants.length; i++) {
+      const pl = state.plants[i];
+      const p = project(pl.wx, 0, pl.wz);
+      drawMarker(ctx, p.x, p.y, 3.8, "#52ff7f");
+    }
+
+    /* Compact documentary readout tag in upper center-left sky (clear of HUD) */
+    const tag = "PITCH " + CAM.pitchDeg.toFixed(2) + "° | f=" + CAM.focal + " y=" + CAM.y.toFixed(2) + " z=" + CAM.z.toFixed(2) + " | wy=0 GRID + STEPS + WHEELS + FEET";
+    ctx.font = '700 6.8px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = "rgba(15, 10, 14, 0.82)";
+    ctx.fillRect(196, 6, 250, 12);
+    ctx.fillStyle = "#7cf2ff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tag, 200, 12);
+
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     9. Master Frame Render Entrypoint
+     ------------------------------------------------------------------------ */
+  function renderWorld(ctx, state, sprites) {
+    const W = AG.CONFIG.PIXEL_W;
+    const H = AG.CONFIG.PIXEL_H;
+    const targetW = W * RENDER_SCALE;
+    const targetH = H * RENDER_SCALE;
+    if (ctx.canvas.width !== targetW || ctx.canvas.height !== targetH) {
+      ctx.canvas.width = targetW;
+      ctx.canvas.height = targetH;
+    }
+
+    ctx.save();
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+
+    ctx.fillStyle = VAL.v2SkyTop;
+    ctx.fillRect(0, 0, W, 125);
+    ctx.fillStyle = VAL.v3YardApron;
+    ctx.fillRect(0, 125, W, H - 125);
+
+    const shakeMag = state.screenShake > 0 ? state.screenShake * 4.5 : 0;
+    const shX = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
+    const shY = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     if (shX || shY) ctx.translate(shX, shY);
 
-    drawSkyAndLagoon(ctx, pal, state, sprites);
-    drawCourtyard3D(ctx, pal, state);
-    drawCoastalAndFaaru(ctx, pal, state, sprites);
-    drawHirigaaGe3D(ctx, pal, state, sprites);
-    renderEntities3D(ctx, pal, state, sprites);
+    drawSkyAndLagoonBlockout(ctx);
+    drawPalmsAndShoreBlockout(ctx);
+    drawGroundPlane3D(ctx, state);
+    drawBackCoralWall3D(ctx);
+    drawVerandaBaseAndWalls3D(ctx);
+    renderDepthSortedWorldAndEntities(ctx, state, sprites);
+    drawVerandaRoof3D(ctx);
+    drawForegroundBlockout(ctx);
     drawIruOrbs(ctx, state, sprites);
-    drawParticlesAndWeather(ctx, pal, state);
+    drawParticlesAndBanner(ctx, state);
+
+    if (DEBUG_OVERLAY) {
+      drawGeometryRegistrationOverlay(ctx, state);
+    }
 
     ctx.restore();
   }
 
   AG.World3D = {
     CAM: CAM,
+    GEOM: GEOM,
     setCameraPan: setCameraPan,
+    setDebugOverlay: setDebugOverlay,
     project: project,
     unprojectGround: unprojectGround,
     cellToWorldCenter: cellToWorldCenter,

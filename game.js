@@ -3,7 +3,7 @@
    Authentic Maldivian flora characters vs. verified island folklore spirits.
    ========================================================================== */
 
-(function (global) {
+(async function (global) {
   "use strict";
 
   const AG = global.AtollGarden;
@@ -14,6 +14,7 @@
   const AudioFX = AG.Audio;
 
   /* Build the full handcrafted HD pixel-art sprite atlas immediately */
+  await AG.loadPaintedFruitAtlas();
   const Sprites = AG.buildSprites();
 
   /* ------------------------------------------------------------------------
@@ -110,7 +111,7 @@
     const cw = targetCanvas.width;
     const ch = targetCanvas.height;
     pctx.clearRect(0, 0, cw, ch);
-    pctx.imageSmoothingEnabled = Boolean(spriteObj.canvas.inkLogicalWidth);
+    pctx.imageSmoothingEnabled = false;
     const scale = Math.min((cw - 4) / spriteObj.w, (ch - 4) / spriteObj.h);
     const dw = Math.max(1, Math.round(spriteObj.w * scale));
     const dh = Math.max(1, Math.round(spriteObj.h * scale));

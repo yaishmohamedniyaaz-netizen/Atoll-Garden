@@ -1,6 +1,8 @@
 /* ==========================================================================
-   Atoll Garden — Full-Viewport Maldivian Liyelaa Jehun & Coral-Stone Game UI
-   Landscape-first PvZ mobile functional hierarchy + full portrait adaptation
+   Atoll Garden — Flat Dark Lacquer HUD Blockout (CSS-Only Restyle)
+   Flat obsidian lacquer panels · Thin vermilion/gold trim ONLY on the 3 hero
+   frames (seed rail, top-right Iru pill, bottom-right wave pill) · Quiet
+   secondary controls · Zero glossy gradients, zero box-shadow glow, zero SVG
    ========================================================================== */
 
 @font-face {
@@ -11,43 +13,33 @@
 }
 
 :root {
-  --bg-deep: #0e222b;
-  --teak-deep: #1e110a;
-  --teak-dark: #2c190f;
-  --teak: #4a2d1b;
-  --teak-mid: #684027;
-  --teak-light: #96633d;
-  --lacquer-red: #ba3b29;
-  --lacquer-red-dark: #7d2217;
-  --lacquer-gold: #ebb73f;
-  --lacquer-gold-soft: #ffe89e;
+  --lacquer: #150e14;
+  --lacquer-deep: #0f0a0e;
+  --lacquer-panel: #1c141b;
+  --lacquer-hover: #271c25;
+  --lacquer-line: #3a2a33;
 
-  --sand: #f4ecda;
-  --sand-light: #fffbf0;
-  --sand-shade: #e3d5ba;
-  --ink: #1a292b;
-  --ink-soft: #3d5557;
-  --lagoon: #157785;
-  --lagoon-dark: #0d4f5c;
-  --lagoon-bright: #34c4be;
-  --palm: #2d7a42;
-  --palm-dark: #1b522a;
+  --vermilion: #a82a1e;
+  --vermilion-dark: #5e1814;
+  --turmeric: #df9e38;
+  --turmeric-dim: #8f6425;
 
-  /* Dynamic wave-matched stage bleed palette (updated by game.js) */
-  --pal-sky-top: #4f98d4;
-  --pal-sky-mid: #89c5e8;
-  --pal-sky-low: #f7cfa0;
-  --pal-kandu: #1a4a7a;
-  --pal-falhu-mid: #39cbc4;
-  --pal-falhu-shore: #9ef0e4;
-  --pal-sand-light: #ecdcc0;
-  --pal-sand-dark: #dfcba9;
+  --ivory: #efe1c4;
+  --ivory-muted: #bfb199;
+  --vellum: #e5d6b7;
+  --vellum-selected: #f2e5c9;
+  --ink-text: #1a1218;
+  --ink-soft: #43353e;
 
-  --font-display: Georgia, Cambria, "Palatino Linotype", serif;
-  --font-ui: "Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+  --stage-frame: #17262a;
+
+  --font-display: Georgia, "Palatino Linotype", "Book Antiqua", Cambria, serif;
+  --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-thaana: "Noto Sans Thaana", "MV Boli", sans-serif;
+
   --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-pill: 999px;
 }
 
 *,
@@ -63,8 +55,8 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--bg-deep);
-  color: var(--sand-light);
+  background-color: var(--lacquer-deep);
+  color: var(--ivory);
   font-family: var(--font-ui);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -93,7 +85,7 @@ body {
 button:focus-visible,
 a:focus-visible,
 #game-canvas:focus-visible {
-  outline: 2px solid var(--lacquer-gold);
+  outline: 2px solid var(--turmeric);
   outline-offset: 2px;
 }
 
@@ -102,15 +94,14 @@ kbd {
   padding: 1px 5px;
   font-size: 0.78em;
   font-weight: 700;
-  color: var(--teak-dark);
-  background: var(--sand-light);
-  border: 1px solid #967b56;
-  border-bottom-width: 2px;
+  color: var(--ink-text);
+  background: var(--vellum);
+  border: 1px solid var(--turmeric-dim);
   border-radius: 3px;
 }
 
 /* ==========================================================================
-   Full-Viewport Game Shell (Landscape Default: Left Seed Dock + Dominant Field)
+   Full-Viewport Game Shell (Desktop Landscape: Full-Bleed Canvas + Float Rail)
    ========================================================================== */
 .app-shell {
   position: fixed;
@@ -120,78 +111,49 @@ kbd {
   display: flex;
   flex-direction: row;
   overflow: hidden;
-  background: var(--teak-deep);
+  background: var(--lacquer-deep);
 }
 
 /* --------------------------------------------------------------------------
-   Edge-Hugging Carved-Teak Seed Bank Dock (Left Rail in Landscape)
+   HERO FRAME 1: Floating Flat Dark-Lacquer Seed Rail (Thin Vermilion + Gold)
    -------------------------------------------------------------------------- */
 .seed-dock {
-  position: relative;
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  left: max(8px, env(safe-area-inset-left, 0px));
   z-index: 12;
-  flex: 0 0 124px;
-  width: 124px;
-  height: 100%;
-  padding:
-    max(6px, env(safe-area-inset-top, 0px))
-    7px
-    max(6px, env(safe-area-inset-bottom, 0px))
-    max(6px, env(safe-area-inset-left, 0px));
+  width: 96px;
+  padding: 9px 7px;
   display: flex;
   flex-direction: column;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 224, 160, 0.03) 0 14px,
-      rgba(0, 0, 0, 0.06) 14px 28px
-    ),
-    linear-gradient(90deg, var(--teak-dark) 0%, var(--teak) 42%, var(--teak-mid) 100%);
-  border-right: 2px solid var(--teak-deep);
-  box-shadow: 3px 0 16px rgba(6, 16, 22, 0.45);
+  background: var(--lacquer);
+  border: 1.5px solid var(--vermilion);
+  border-radius: 14px;
+  outline: 1px solid var(--turmeric);
+  outline-offset: -3.5px;
 }
 
-/* Vertical Liyelaa Jehun lacquer accent edge along playfield seam */
+/* Remove legacy SVG scroll stripe */
 .seed-dock-accent {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 3px;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--lacquer-red) 0 14px,
-    var(--lacquer-gold) 14px 19px,
-    var(--teak-deep) 19px 24px,
-    var(--lacquer-gold) 24px 29px
-  );
-  opacity: 0.92;
+  display: none;
 }
 
 .shelf-plants {
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
   height: 100%;
   min-height: 0;
 }
 
-@media (min-height: 760px) and (orientation: landscape) {
-  .shelf-plants {
-    grid-template-rows: repeat(7, 92px);
-    align-content: center;
-  }
-}
-
-/* Portrait-only 8th slot card for Gaadiyaa (hidden in landscape where bottom badge shows) */
-.gaadiyaa-slot-card {
+.seed-card.gaadiyaa-slot-card {
   display: none;
 }
 
-/* Collectible Botanical Seed Packet Card */
+/* Recessed flat vellum botanical plaque inside flat dark lacquer rail */
 .seed-card {
-  --plant-accent: #e6b830;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -199,49 +161,42 @@ kbd {
   align-items: stretch;
   min-width: 0;
   min-height: 0;
-  padding: 4px 5px 4px 7px;
+  padding: 4px 5px;
   font-family: var(--font-ui);
   text-align: left;
-  color: var(--ink);
-  background:
-    linear-gradient(180deg, #fffdf4 0%, #f5ecd7 68%, #e9dab9 100%);
-  border: 2px solid #6e4a2b;
-  border-radius: var(--radius-sm);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 3px 0 0 var(--plant-accent),
-    0 2px 4px rgba(15, 10, 6, 0.34);
+  color: var(--ink-text);
+  background: var(--vellum);
+  border: 1px solid #2b1d26;
+  border-radius: 7px;
   cursor: pointer;
   overflow: hidden;
   touch-action: manipulation;
-  transition: transform 100ms ease, border-color 110ms ease, box-shadow 110ms ease, filter 120ms ease;
+  transition: background-color 100ms ease, border-color 100ms ease;
 }
 
 .seed-card:hover {
-  border-color: var(--lacquer-gold);
-  transform: translateX(2px);
+  background: var(--vellum-selected);
+  border-color: var(--turmeric);
 }
 
 .seed-card.is-selected {
-  background: linear-gradient(180deg, #fffff7 0%, #faf0c4 100%);
-  border-color: var(--lacquer-gold);
-  box-shadow:
-    inset 3px 0 0 var(--plant-accent),
-    inset 0 0 0 1px var(--lacquer-red),
-    0 0 0 2px rgba(235, 183, 63, 0.72),
-    0 3px 10px rgba(0, 0, 0, 0.42);
-  transform: translateX(3px);
+  background: var(--vellum-selected);
+  border-color: var(--vermilion);
+  outline: 1.5px solid var(--turmeric);
+  outline-offset: -2px;
   z-index: 2;
 }
 
 .seed-card.is-unaffordable {
-  filter: saturate(0.45) brightness(0.84);
+  background: #8c8276;
+  color: #2b2329;
+  opacity: 0.72;
 }
 
 .seed-card.is-unaffordable .seed-cost {
-  color: var(--sand-light);
-  background: var(--lacquer-red);
-  border-color: var(--lacquer-red-dark);
+  color: var(--ivory);
+  background: var(--vermilion-dark);
+  border-color: var(--vermilion);
 }
 
 .seed-card.is-recharging {
@@ -254,8 +209,8 @@ kbd {
   right: 0;
   top: 0;
   height: 0%;
-  background: rgba(16, 20, 26, 0.62);
-  border-bottom: 1.5px solid rgba(255, 232, 158, 0.7);
+  background: rgba(21, 14, 20, 0.72);
+  border-bottom: 1px solid var(--turmeric);
   pointer-events: none;
   z-index: 4;
 }
@@ -268,27 +223,27 @@ kbd {
 .hotkey-tag {
   position: absolute;
   top: 2px;
-  left: 5px;
+  left: 3px;
   z-index: 5;
-  padding: 0 4px;
-  font-size: 0.58rem;
-  font-weight: 800;
-  line-height: 1.3;
-  color: var(--sand-light);
-  background: rgba(34, 20, 12, 0.88);
-  border-radius: 3px;
+  padding: 0 3px;
+  font-size: 0.54rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ivory-muted);
+  background: var(--lacquer);
+  border-radius: 2px;
   pointer-events: none;
 }
 
 .hotkey-ochre {
-  background: var(--lacquer-red);
+  color: var(--turmeric);
 }
 
 .seed-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 2px;
   min-height: 0;
   flex: 1 1 auto;
   position: relative;
@@ -296,8 +251,8 @@ kbd {
 }
 
 .seed-portrait {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   max-height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
@@ -307,23 +262,22 @@ kbd {
 
 .seed-cost {
   flex: 0 0 auto;
-  padding: 2px 6px;
-  font-size: 0.74rem;
-  font-weight: 900;
-  line-height: 1.1;
+  padding: 1px 5px;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
-  color: var(--teak-deep);
-  background: linear-gradient(180deg, #fff1a8, var(--lacquer-gold));
-  border: 1.5px solid #966417;
-  border-radius: 999px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  color: var(--turmeric);
+  background: var(--lacquer);
+  border: 1px solid var(--turmeric-dim);
+  border-radius: var(--radius-pill);
 }
 
 .seed-info {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
   width: 100%;
   min-width: 0;
   position: relative;
@@ -333,47 +287,32 @@ kbd {
 .seed-name {
   display: block;
   width: 100%;
-  font-size: 0.72rem;
-  font-weight: 800;
-  line-height: 1.12;
-  color: var(--teak-deep);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .seed-thaana {
-  display: block;
-  font-size: 0.64rem;
-  line-height: 1.15;
-  color: var(--lagoon-dark);
-  white-space: nowrap;
+  display: none;
 }
 
 /* ==========================================================================
-   Main Playfield Stage (Dominates Screen with Seamless Sky-Lagoon-Sand Bleed)
+   Main Playfield Stage (Full-Bleed 16:9 Canvas at 1280x720)
    ========================================================================== */
 .play-stage {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    var(--pal-sky-top) 0%,
-    var(--pal-sky-top) 7.5%,
-    var(--pal-sky-mid) 12.5%,
-    var(--pal-sky-low) 20.5%,
-    var(--pal-kandu) 21.2%,
-    var(--pal-falhu-mid) 28.5%,
-    var(--pal-falhu-shore) 33.8%,
-    var(--pal-sand-light) 34.1%,
-    var(--pal-sand-dark) 44%,
-    var(--pal-sand-dark) 100%
-  );
+  background: var(--lacquer-deep);
 }
 
 .field-viewport {
@@ -396,8 +335,7 @@ kbd {
   aspect-ratio: 16 / 9;
   width: min(100cqw, calc(100cqh * 16 / 9));
   height: min(100cqh, calc(100cqw * 9 / 16));
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
   cursor: crosshair;
   user-select: none;
   -webkit-user-select: none;
@@ -405,58 +343,77 @@ kbd {
 }
 
 /* ==========================================================================
-   Top Floating HUD: Resources (Iru), Yard Tools & Far-Edge Menu/Pause
+   Top Floating HUD (CSS-Only Reorder: Tools Left, Quiet Menu, Iru Top-Right)
    ========================================================================== */
 .hud-top {
   position: absolute;
-  top: max(6px, env(safe-area-inset-top, 0px));
-  left: 8px;
-  right: max(8px, env(safe-area-inset-right, 0px));
+  top: max(8px, env(safe-area-inset-top, 0px));
+  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 104px);
+  right: max(10px, env(safe-area-inset-right, 0px));
   z-index: 10;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.hud-top-left,
-.hud-top-right {
   display: flex;
   align-items: center;
   gap: 6px;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
-/* Carved Teak & Gold Iru Sun Bank */
+/* Unwrap hud-top-left in flex flow so tools sit left and Iru sits far top-right */
+.hud-top-left {
+  display: contents;
+}
+
+.hud-tools {
+  order: 1;
+  margin-right: auto;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  background: rgba(21, 14, 20, 0.88);
+  border: 1px solid var(--lacquer-line);
+  border-radius: 8px;
+}
+
+.hud-top-right {
+  order: 2;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* HERO FRAME 2: Top-Right Flat Dark-Lacquer Iru Pill (Thin Vermilion + Gold) */
 .iru-bank {
+  order: 3;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 44px;
+  min-height: 40px;
   min-width: 96px;
-  padding: 4px 11px 4px 7px;
-  background: linear-gradient(180deg, #4b2d1b 0%, #2a180e 100%);
-  border: 2px solid var(--lacquer-gold);
-  border-radius: var(--radius-md);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 238, 175, 0.35),
-    0 3px 10px rgba(6, 18, 24, 0.42);
-  transition: background-color 150ms ease, transform 140ms ease;
+  padding: 4px 13px 4px 9px;
+  background: var(--lacquer);
+  border: 1.5px solid var(--vermilion);
+  border-radius: var(--radius-pill);
+  outline: 1px solid var(--turmeric);
+  outline-offset: -3.5px;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .iru-bank.is-gain {
-  background: linear-gradient(180deg, #2d6634 0%, #1c3f21 100%);
-  transform: scale(1.03);
+  background: #271b16;
+  border-color: var(--turmeric);
 }
 
 .iru-bank.is-warn {
-  background: linear-gradient(180deg, #8a2319 0%, #54140e 100%);
+  background: var(--vermilion-dark);
+  border-color: var(--vermilion);
 }
 
 .hud-pixel-icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   flex: 0 0 auto;
@@ -469,74 +426,72 @@ kbd {
 }
 
 .iru-label {
-  font-size: 0.68rem;
+  font-size: 0.58rem;
   font-weight: 700;
-  color: #e4cfab;
-  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ivory-muted);
 }
 
 .thaana-micro {
-  font-size: 0.7rem;
-  color: var(--lacquer-gold);
-  margin-left: 2px;
+  display: none;
 }
 
 .iru-value {
-  font-size: 1.15rem;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--sand-light);
-  text-shadow: 0 1px 0 var(--teak-deep);
+  color: var(--ivory);
 }
 
-/* Yard Tool Bank (Iloshi Fathi Broom + Udhali Hoe — PvZ Shovel Dock equivalent) */
-.hud-tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px;
-  background: rgba(36, 21, 13, 0.82);
-  border: 1.5px solid rgba(150, 99, 61, 0.9);
-  border-radius: var(--radius-md);
-  box-shadow: 0 3px 10px rgba(6, 18, 24, 0.36);
-}
-
+/* Quiet Subordinate Yard Tool Buttons (Iloshi & Udhali — No hero trim/glow) */
 .yard-tool-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 3px 9px 3px 6px;
+  gap: 5px;
+  min-height: 34px;
+  padding: 2px 9px 2px 6px;
   font-family: var(--font-ui);
-  color: var(--ink);
-  background: linear-gradient(180deg, #eef9f7 0%, #d4ebe7 100%);
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-sm);
+  color: var(--ivory-muted);
+  background: var(--lacquer-panel);
+  border: 1px solid var(--lacquer-line);
+  border-radius: 6px;
   cursor: pointer;
   overflow: hidden;
   touch-action: manipulation;
-  transition: transform 100ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
 }
 
 .yard-tool-btn:hover {
-  border-color: var(--lacquer-gold);
-  transform: translateY(-1px);
+  background: var(--lacquer-hover);
+  border-color: #5b454d;
+  color: var(--ivory);
 }
 
 .yard-tool-btn.is-selected {
-  background: linear-gradient(180deg, #fffdf0 0%, #f5eab8 100%);
-  border-color: var(--lacquer-gold);
-  box-shadow: 0 0 0 2px rgba(235, 183, 63, 0.8), inset 0 0 0 1px var(--lacquer-red);
+  color: var(--ink-text);
+  background: var(--vellum);
+  border-color: var(--turmeric);
+}
+
+.yard-tool-btn.is-selected .yard-tool-name {
+  color: var(--ink-text);
+}
+
+.yard-tool-btn.is-selected .yard-tool-sub {
+  color: var(--vermilion-dark);
 }
 
 .broom-card.is-ready {
-  border-color: var(--lagoon-bright);
+  border-color: #4f3b43;
 }
 
 .broom-card.is-cooling {
   border-style: dashed;
-  filter: saturate(0.75);
+  border-color: var(--lacquer-line);
+  opacity: 0.7;
 }
 
 .tool-cooldown-fill {
@@ -545,14 +500,14 @@ kbd {
   top: 0;
   bottom: 0;
   width: 100%;
-  background: rgba(21, 119, 133, 0.22);
+  background: rgba(223, 158, 56, 0.10);
   pointer-events: none;
   z-index: 0;
 }
 
 .tool-pixel-icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   position: relative;
@@ -564,21 +519,21 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.08;
+  line-height: 1.06;
   position: relative;
   z-index: 1;
 }
 
 .yard-tool-name {
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: var(--teak-deep);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ivory);
 }
 
 .yard-tool-sub {
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--lagoon-dark);
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: var(--ivory-muted);
   white-space: nowrap;
 }
 
@@ -587,64 +542,61 @@ kbd {
   left: 2px;
 }
 
-/* Far Top-Right Menu, Almanac & Sound Buttons */
+/* Quiet Secondary Top-Right Controls (Foth, Mute, Pause — No red/gold trim) */
 .icon-pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 5px 10px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 10px;
   font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--sand-light);
-  background: linear-gradient(180deg, var(--teak-mid) 0%, var(--teak-dark) 100%);
-  border: 2px solid var(--teak-light);
-  border-radius: var(--radius-md);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 224, 150, 0.22),
-    0 3px 10px rgba(6, 18, 24, 0.42);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ivory-muted);
+  background: rgba(21, 14, 20, 0.88);
+  border: 1px solid var(--lacquer-line);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   touch-action: manipulation;
-  transition: filter 100ms ease, border-color 120ms ease;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
 }
 
 .icon-pill-btn:hover {
-  border-color: var(--lacquer-gold);
-  filter: brightness(1.08);
+  background: var(--lacquer-hover);
+  border-color: #5b454d;
+  color: var(--ivory);
 }
 
 .almanac-btn {
-  color: var(--lacquer-gold-soft);
-  background: linear-gradient(180deg, var(--lacquer-red) 0%, var(--lacquer-red-dark) 100%);
-  border-color: #df6d52;
+  color: var(--ivory-muted);
+  background: rgba(21, 14, 20, 0.88);
+  border-color: var(--lacquer-line);
 }
 
 .pause-btn {
-  border-color: var(--lacquer-gold);
-  color: var(--lacquer-gold-soft);
+  color: var(--ivory);
+  border-color: var(--lacquer-line);
 }
 
 .pause-btn[aria-pressed="true"] {
-  background: linear-gradient(180deg, #2d944d 0%, var(--palm-dark) 100%);
-  border-color: #8ee07b;
-  color: var(--sand-light);
+  background: var(--vermilion-dark);
+  border-color: var(--vermilion);
+  color: var(--ivory);
 }
 
 .mute-btn {
-  padding: 5px 8px;
+  padding: 4px 8px;
 }
 
 .mute-btn[aria-pressed="false"] {
-  opacity: 0.8;
-  border-color: #7d5b42;
+  opacity: 0.62;
 }
 
 .ui-svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   flex: 0 0 auto;
 }
 
@@ -655,11 +607,11 @@ kbd {
   display: none;
 }
 
-/* Contextual Floating Quick Chips (Collect Iru & Start Wave) */
+/* Quiet Contextual Quick Action Chips (Flat dark lacquer, no glow/gradients) */
 .stage-quick-chips {
   position: absolute;
-  top: calc(max(6px, env(safe-area-inset-top, 0px)) + 50px);
-  right: max(8px, env(safe-area-inset-right, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 46px);
+  right: max(10px, env(safe-area-inset-right, 0px));
   z-index: 10;
   display: flex;
   align-items: center;
@@ -672,13 +624,12 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
-  padding: 4px 11px;
+  min-height: 30px;
+  padding: 3px 10px;
   font-family: var(--font-ui);
-  font-size: 0.76rem;
-  font-weight: 800;
-  border-radius: 999px;
-  box-shadow: 0 3px 10px rgba(6, 18, 24, 0.38);
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
@@ -689,32 +640,33 @@ kbd {
 }
 
 .chip-gold {
-  color: var(--teak-deep);
-  background: linear-gradient(180deg, #ffe578, var(--lacquer-gold));
-  border: 1.5px solid #8a5612;
+  color: var(--ink-text);
+  background: var(--turmeric);
+  border: 1px solid var(--lacquer);
 }
 
 .chip-green {
-  color: var(--sand-light);
-  background: linear-gradient(180deg, #2e9c50, var(--palm-dark));
-  border: 1.5px solid #a0e88e;
+  color: var(--ivory);
+  background: rgba(21, 14, 20, 0.90);
+  border: 1px solid #59393c;
 }
 
 .chip-count {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.18);
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 10, 14, 0.45);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
-   Bottom Floating HUD: Gaadiyaa Lane-Defense Pill, Toast & Far-Edge Wave Meter
+   Bottom Floating HUD (Quiet Gaadiyaa/Toast Left · Hero Wave Pill Right)
    ========================================================================== */
 .hud-bottom {
   position: absolute;
-  bottom: max(6px, env(safe-area-inset-bottom, 0px));
-  left: 8px;
-  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 104px);
+  right: max(10px, env(safe-area-inset-right, 0px));
   z-index: 10;
   display: flex;
   align-items: flex-end;
@@ -726,39 +678,38 @@ kbd {
 .hud-bottom-left {
   display: flex;
   align-items: flex-end;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   flex: 1 1 auto;
 }
 
-/* Interactive Gaadiyaa Lane-Defense Wagon Pill */
+/* Quiet Subordinate Gaadiyaa Counter */
 .gaadiyaa-pill {
   pointer-events: auto;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 3px 9px 3px 5px;
+  gap: 5px;
+  min-height: 34px;
+  padding: 2px 9px 2px 6px;
   font-family: var(--font-ui);
-  color: var(--sand-light);
-  background: rgba(34, 20, 12, 0.88);
-  border: 1.5px solid var(--teak-light);
-  border-radius: var(--radius-md);
-  box-shadow: 0 3px 10px rgba(6, 18, 24, 0.42);
+  color: var(--ivory-muted);
+  background: rgba(21, 14, 20, 0.88);
+  border: 1px solid var(--lacquer-line);
+  border-radius: 8px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition: border-color 100ms ease, background-color 100ms ease;
 }
 
 .gaadiyaa-pill:hover {
-  border-color: var(--lacquer-gold);
-  background: rgba(54, 32, 19, 0.94);
+  background: var(--lacquer-hover);
+  border-color: #5b454d;
 }
 
 .gaadiyaa-hud-icon {
-  width: 40px;
-  height: 28px;
+  width: 34px;
+  height: 24px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   flex: 0 0 auto;
@@ -768,187 +719,165 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.06;
+  line-height: 1.05;
 }
 
 .gaadiyaa-pill-label {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.64rem;
-  font-weight: 700;
-  color: #e4cfab;
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--ivory-muted);
   white-space: nowrap;
 }
 
 .gaadiyaa-pill-tag {
-  padding: 0 4px;
-  font-size: 0.56rem;
-  font-weight: 800;
+  padding: 0 3px;
+  font-size: 0.52rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--lacquer-gold-soft);
-  background: var(--lacquer-red-dark);
-  border: 1px solid var(--lacquer-red);
+  color: var(--ivory-muted);
+  background: #281c24;
+  border: 1px solid var(--lacquer-line);
   border-radius: 3px;
 }
 
 .gaadiyaa-pill-count {
-  font-size: 0.84rem;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--sand-light);
+  color: var(--ivory);
 }
 
-/* Sleek Non-Blocking Tactical Status Toast */
+/* Whisper-Quiet Status Toast */
 .feedback-bar {
   pointer-events: none;
   min-width: 0;
-  max-width: 440px;
-  padding: 6px 11px;
-  font-size: 0.78rem;
+  max-width: 400px;
+  padding: 5px 11px;
+  font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.25;
-  color: #e8f5f4;
-  background: rgba(14, 35, 43, 0.82);
-  border: 1px solid rgba(72, 152, 166, 0.55);
-  border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(4, 14, 20, 0.34);
+  color: var(--ivory-muted);
+  background: rgba(21, 14, 20, 0.84);
+  border: 1px solid var(--lacquer-line);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .feedback-bar.is-error {
-  color: #ffd0c2;
-  background: rgba(88, 22, 18, 0.9);
-  border-color: rgba(232, 92, 68, 0.8);
-  font-weight: 700;
+  color: #ebd0c8;
+  background: rgba(56, 22, 22, 0.92);
+  border-color: #823029;
 }
 
 .feedback-bar.is-good {
-  color: #c7ffc2;
-  background: rgba(20, 62, 34, 0.88);
-  border-color: rgba(102, 214, 120, 0.75);
-  font-weight: 700;
+  color: var(--ivory);
+  border-color: var(--turmeric-dim);
 }
 
-.feedback-bar.is-info {
-  color: var(--lacquer-gold-soft);
-  border-color: rgba(235, 183, 63, 0.55);
-}
-
-/* PvZ-Style Carved-Teak Atoll Wave Progress Meter (Far Bottom-Right Edge) */
+/* HERO FRAME 3: Bottom-Right Flat Dark-Lacquer Wave Pill (Thin Vermilion + Gold) */
 .wave-meter {
   pointer-events: auto;
   flex: 0 0 auto;
-  width: 242px;
-  padding: 6px 10px 7px;
-  background: linear-gradient(180deg, rgba(72, 43, 25, 0.94) 0%, rgba(36, 20, 12, 0.96) 100%);
-  border: 2px solid var(--teak-light);
-  border-radius: var(--radius-md);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 228, 156, 0.24),
-    0 3px 12px rgba(5, 14, 20, 0.5);
+  width: 214px;
+  padding: 5px 12px 7px;
+  background: var(--lacquer);
+  border: 1.5px solid var(--vermilion);
+  border-radius: 18px;
+  outline: 1px solid var(--turmeric);
+  outline-offset: -3.5px;
 }
 
 .wave-meter.is-surge {
-  border-color: var(--lacquer-gold);
-  box-shadow:
-    0 0 0 1px var(--lacquer-red),
-    0 3px 14px rgba(186, 59, 41, 0.55);
+  border-color: var(--turmeric);
 }
 
 .wave-meter-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  line-height: 1.05;
+  gap: 6px;
+  margin-bottom: 4px;
+  line-height: 1.25;
 }
 
 .wave-num {
-  font-size: 0.76rem;
-  font-weight: 900;
-  color: var(--lacquer-gold-soft);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--turmeric);
   white-space: nowrap;
 }
 
 .wave-stage {
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 600;
-  color: #bfe8e4;
+  color: var(--ivory-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* Pure flat dark progress track & burnished gold fill (zero SVG ornament) */
 .wave-track {
   position: relative;
   width: 100%;
   height: 10px;
-  background: #170e09;
-  border: 1.5px solid #8a603b;
-  border-radius: 5px;
+  background: #231820;
+  border: 1px solid #4d393f;
+  border-radius: var(--radius-pill);
   overflow: visible;
 }
 
 .wave-fill {
   height: 100%;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #1ea39c 0%, #44c97e 65%, #a7ea62 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-pill);
+  background: var(--turmeric);
   transition: width 220ms ease;
 }
 
 .wave-flag-marker {
   position: absolute;
-  top: -5px;
+  top: -4px;
   transform: translateX(-50%);
-  width: 10px;
+  width: 8px;
   height: 14px;
   pointer-events: none;
   z-index: 2;
-  transition: transform 200ms ease;
 }
 
 .wave-flag-pole {
   position: absolute;
   left: 2px;
   top: 0;
-  width: 2px;
+  width: 1.5px;
   height: 14px;
-  background: var(--lacquer-gold-soft);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  background: var(--turmeric);
 }
 
 .wave-flag-cloth {
   position: absolute;
-  left: 4px;
+  left: 3.5px;
   top: 0;
-  width: 8px;
+  width: 7px;
   height: 5px;
-  background: var(--lacquer-red);
-  border-top: 1px solid var(--lacquer-gold);
-  border-bottom: 1px solid var(--lacquer-gold);
-  clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%);
-}
-
-.wave-meter.is-surge .wave-flag-marker {
-  transform: translateX(-50%) translateY(-2px) scale(1.14);
+  background: var(--vermilion);
 }
 
 .wave-head-marker {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #132833;
-  border: 1.5px solid var(--lacquer-gold);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  background: var(--lacquer);
+  border: 1.5px solid var(--turmeric);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -958,14 +887,14 @@ kbd {
 }
 
 #icon-wave-spirit {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
 /* ==========================================================================
-   Full-Screen Game Overlays (Title, Pause Menu, Victory, Defeat)
+   Flat Dark Lacquer Overlays (Title, Pause, Victory, Defeat — Zero Glow)
    ========================================================================== */
 .stage-overlay {
   position: fixed;
@@ -975,8 +904,7 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(8, 20, 28, 0.56);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 10, 14, 0.66);
 }
 
 .stage-overlay[hidden] {
@@ -984,49 +912,32 @@ kbd {
 }
 
 .app-shell.is-title-phase .stage-overlay {
-  background: linear-gradient(
-    0deg,
-    rgba(8, 20, 28, 0.72) 0%,
-    rgba(8, 20, 28, 0.34) 65%,
-    rgba(8, 20, 28, 0.2) 100%
-  );
-  backdrop-filter: none;
+  background: rgba(15, 10, 14, 0.44);
 }
 
 .overlay-card {
   position: relative;
   width: 100%;
-  max-width: 500px;
+  max-width: 492px;
   max-height: calc(100% - 8px);
   overflow-y: auto;
   padding: 18px 20px 16px;
-  color: var(--ink);
-  background: var(--sand-light);
-  border: 3px solid var(--teak);
+  color: var(--ivory);
+  background: var(--lacquer);
+  border: 1.5px solid var(--vermilion);
   border-radius: var(--radius-md);
-  box-shadow:
-    0 0 0 2px var(--lacquer-gold),
-    0 16px 40px rgba(0, 0, 0, 0.58);
+  outline: 1px solid var(--turmeric);
+  outline-offset: -4px;
   text-align: center;
 }
 
+/* Remove legacy SVG bar */
 .overlay-lacquer-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 5px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--lacquer-red) 0 18px,
-    var(--lacquer-gold) 18px 24px,
-    var(--teak-dark) 24px 30px,
-    var(--lacquer-gold) 30px 36px
-  );
+  display: none;
 }
 
 .overlay-title {
-  max-width: 530px;
+  max-width: 520px;
   text-align: left;
 }
 
@@ -1035,32 +946,29 @@ kbd {
 }
 
 .overlay-pause {
-  max-width: 420px;
+  max-width: 400px;
 }
 
 .overlay-win {
-  border-color: var(--palm-dark);
-}
-
-.overlay-lose {
-  border-color: var(--lacquer-red-dark);
+  border-color: var(--turmeric);
 }
 
 .overlay-kicker {
   margin: 2px 0 3px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lacquer-red);
+  color: var(--turmeric);
 }
 
 .overlay-heading {
   margin: 0 0 7px;
   font-family: var(--font-display);
   font-size: 1.48rem;
+  font-weight: 700;
   line-height: 1.12;
-  color: var(--teak-dark);
+  color: var(--ivory);
 }
 
 .overlay-title-heading {
@@ -1071,37 +979,40 @@ kbd {
 }
 
 .title-thaana {
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 700;
-  color: var(--lagoon-dark);
+  color: var(--turmeric);
 }
 
 .overlay-copy {
   margin: 0 0 11px;
-  font-size: 0.84rem;
-  line-height: 1.44;
-  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ivory-muted);
+}
+
+.overlay-copy strong {
+  color: var(--ivory);
 }
 
 .pause-summary-pill {
-  padding: 6px 10px;
-  background: var(--sand);
-  border: 1.5px solid #ccb690;
+  padding: 7px 10px;
+  background: var(--lacquer-panel);
+  border: 1px solid var(--lacquer-line);
   border-radius: var(--radius-sm);
   font-weight: 700;
-  color: var(--teak-dark);
+  color: var(--turmeric);
 }
 
-/* Title Screen Visual Gaadiyaa Callout */
 .gaadiyaa-callout {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0 0 12px;
-  padding: 7px 10px;
-  background: var(--sand);
-  border: 1.5px solid #c9b28a;
-  border-left: 4px solid var(--lacquer-red);
+  padding: 8px 10px;
+  background: var(--lacquer-panel);
+  border: 1px solid var(--lacquer-line);
+  border-left: 3px solid var(--vermilion);
   border-radius: var(--radius-sm);
 }
 
@@ -1111,15 +1022,20 @@ kbd {
   flex: 0 0 56px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: rgba(15, 36, 44, 0.08);
+  background: #231922;
+  border: 1px solid var(--lacquer-line);
   border-radius: 4px;
 }
 
 .gaadiyaa-callout-copy {
   margin: 0;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.38;
-  color: var(--ink);
+  color: var(--ivory-muted);
+}
+
+.gaadiyaa-callout-copy strong {
+  color: var(--ivory);
 }
 
 .overlay-actions {
@@ -1136,63 +1052,63 @@ kbd {
   gap: 6px;
   margin-top: 9px;
   padding-top: 9px;
-  border-top: 1px solid #d8c7a8;
+  border-top: 1px solid var(--lacquer-line);
 }
 
 .primary-btn {
-  min-height: 42px;
+  min-height: 40px;
   padding: 8px 18px;
-  font-family: var(--font-ui);
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: var(--sand-light);
-  background: linear-gradient(180deg, #2b984f, var(--palm-dark));
-  border: 2px solid #133b1e;
-  border-radius: var(--radius-sm);
-  box-shadow: 0 2px 0 #102e18;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ivory);
+  background: var(--vermilion);
+  border: 1px solid var(--turmeric);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .primary-btn:hover {
-  filter: brightness(1.08);
+  background: #be3325;
 }
 
 .secondary-btn {
-  min-height: 42px;
+  min-height: 40px;
   padding: 8px 14px;
-  font-family: var(--font-ui);
-  font-size: 0.84rem;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--teak-dark);
-  background: var(--sand);
-  border: 2px solid var(--teak-light);
-  border-radius: var(--radius-sm);
+  color: var(--ivory);
+  background: var(--lacquer-panel);
+  border: 1px solid var(--lacquer-line);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .secondary-btn:hover {
-  background: var(--sand-shade);
+  background: var(--lacquer-hover);
+  border-color: var(--turmeric-dim);
 }
 
 .menu-chip-btn {
-  min-height: 36px;
-  padding: 5px 12px;
+  min-height: 34px;
+  padding: 4px 11px;
   font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--teak-dark);
-  background: var(--sand);
-  border: 1.5px solid #b5976c;
-  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ivory-muted);
+  background: var(--lacquer-panel);
+  border: 1px solid var(--lacquer-line);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .menu-chip-btn:hover {
-  background: var(--sand-shade);
-  border-color: var(--teak);
+  color: var(--ivory);
+  border-color: var(--turmeric-dim);
 }
 
 .result-stats {
@@ -1201,8 +1117,8 @@ kbd {
   gap: 5px 10px;
   margin: 0 0 12px;
   padding: 8px 10px;
-  background: var(--sand);
-  border: 1.5px solid #c9b48e;
+  background: var(--lacquer-panel);
+  border: 1px solid var(--lacquer-line);
   border-radius: var(--radius-sm);
   text-align: left;
 }
@@ -1215,18 +1131,19 @@ kbd {
 }
 
 .result-stat-item dt {
-  color: var(--ink-soft);
-  font-size: 0.69rem;
+  color: var(--ivory-muted);
+  font-size: 0.68rem;
 }
 
 .result-stat-item dd {
   margin: 0;
-  font-weight: 800;
-  color: var(--teak-dark);
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--turmeric);
 }
 
 /* ==========================================================================
-   Modals (How to Play & Rashuge Foth Almanac)
+   Modals (How to Play & Rashuge Foth — Flat Lacquer Framed Folio)
    ========================================================================== */
 .modal-backdrop {
   position: fixed;
@@ -1236,7 +1153,7 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(8, 19, 26, 0.78);
+  background: rgba(15, 10, 14, 0.82);
 }
 
 .modal-backdrop[hidden] {
@@ -1249,11 +1166,10 @@ kbd {
   max-height: calc(100% - 4px);
   display: flex;
   flex-direction: column;
-  color: var(--ink);
-  background: var(--sand-light);
-  border: 3px solid var(--teak);
+  color: var(--ink-text);
+  background: var(--ivory);
+  border: 2px solid var(--vermilion);
   border-radius: var(--radius-md);
-  box-shadow: 0 0 0 2px var(--lacquer-gold), 0 18px 44px rgba(0, 0, 0, 0.62);
   overflow: hidden;
 }
 
@@ -1267,69 +1183,69 @@ kbd {
   justify-content: space-between;
   gap: 10px;
   padding: 11px 16px;
-  color: var(--sand-light);
-  background: linear-gradient(180deg, var(--teak-mid), var(--teak));
-  border-bottom: 2px solid var(--lacquer-gold);
+  color: var(--ivory);
+  background: var(--lacquer);
+  border-bottom: 2px solid var(--vermilion);
 }
 
 .modal-kicker {
   margin: 0 0 2px;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--lacquer-gold-soft);
+  color: var(--turmeric);
 }
 
 .modal-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.24rem;
-  color: var(--sand-light);
+  font-size: 1.2rem;
+  color: var(--ivory);
 }
 
 .modal-close {
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  font-size: 1.35rem;
-  color: var(--sand-light);
-  background: var(--teak-dark);
-  border: 1.5px solid var(--teak-light);
-  border-radius: var(--radius-sm);
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  font-size: 1.3rem;
+  color: var(--ivory);
+  background: var(--lacquer-panel);
+  border: 1px solid var(--turmeric-dim);
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
 .modal-close:hover {
-  background: var(--lacquer-red);
+  background: var(--vermilion);
 }
 
 .foth-tabs {
   display: flex;
   gap: 6px;
   padding: 7px 14px;
-  background: var(--sand-shade);
-  border-bottom: 1.5px solid #c9b48e;
+  background: #dfd0b0;
+  border-bottom: 1px solid #b89f78;
   flex-wrap: wrap;
 }
 
 .foth-tab {
-  min-height: 34px;
-  padding: 4px 11px;
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
   font-weight: 700;
-  color: var(--teak-dark);
-  background: var(--sand-light);
-  border: 1.5px solid #b59b74;
-  border-radius: var(--radius-sm);
+  color: var(--ink-text);
+  background: var(--ivory);
+  border: 1px solid #967a58;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
 .foth-tab.is-active {
-  color: var(--sand-light);
-  background: var(--lagoon-dark);
-  border-color: var(--lagoon);
+  color: var(--turmeric);
+  background: var(--lacquer);
+  border-color: var(--vermilion);
 }
 
 .modal-body {
@@ -1344,8 +1260,8 @@ kbd {
   padding: 8px 16px;
   display: flex;
   justify-content: flex-end;
-  background: var(--sand);
-  border-top: 1.5px solid #ccb997;
+  background: #e5d6b7;
+  border-top: 1px solid #c5b08a;
 }
 
 .help-grid,
@@ -1360,8 +1276,8 @@ kbd {
 .fact-card,
 .foth-card {
   padding: 10px 12px;
-  background: var(--sand);
-  border: 1.5px solid #cbb693;
+  background: #f5ebd4;
+  border: 1px solid #c4ae86;
   border-radius: var(--radius-sm);
 }
 
@@ -1369,8 +1285,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 12px;
-  border-left: 4px solid var(--lacquer-red);
-  background: #f8f0dc;
+  border-left: 3px solid var(--vermilion);
 }
 
 .gaadiyaa-help-portrait {
@@ -1379,21 +1294,21 @@ kbd {
   flex: 0 0 70px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: rgba(15, 36, 44, 0.08);
-  border: 1.5px solid rgba(35, 55, 62, 0.22);
+  background: rgba(21, 14, 20, 0.08);
+  border: 1px solid rgba(21, 14, 20, 0.25);
   border-radius: var(--radius-sm);
 }
 
 .gaadiyaa-help-text {
   margin: 0;
   font-size: 0.8rem;
-  line-height: 1.46;
+  line-height: 1.45;
   color: var(--ink-soft);
 }
 
 .foth-card-spirit {
-  background: #eff4f6;
-  border-color: #9bb5be;
+  background: #ebe7ec;
+  border-color: #968b9f;
 }
 
 .foth-card-head {
@@ -1409,8 +1324,8 @@ kbd {
   flex: 0 0 56px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: rgba(15, 36, 44, 0.1);
-  border: 1.5px solid rgba(35, 55, 62, 0.25);
+  background: rgba(21, 14, 20, 0.08);
+  border: 1px solid rgba(21, 14, 20, 0.24);
   border-radius: var(--radius-sm);
 }
 
@@ -1423,14 +1338,14 @@ kbd {
 .foth-titles h4 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1rem;
-  color: var(--teak-dark);
+  font-size: 0.98rem;
+  color: var(--ink-text);
 }
 
 .thaana-inline {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  color: var(--lagoon-dark);
+  color: var(--vermilion-dark);
   margin-left: 4px;
 }
 
@@ -1444,7 +1359,7 @@ kbd {
 .foth-notes p,
 .fact-card p {
   margin: 0 0 6px;
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   line-height: 1.44;
   color: var(--ink-soft);
 }
@@ -1457,14 +1372,14 @@ kbd {
 .fact-card h3 {
   margin: 0 0 6px;
   font-family: var(--font-display);
-  font-size: 0.96rem;
-  color: var(--teak-dark);
+  font-size: 0.94rem;
+  color: var(--ink-text);
 }
 
 .info-card ul {
   margin: 0;
   padding-left: 17px;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   line-height: 1.44;
   color: var(--ink-soft);
 }
@@ -1484,11 +1399,11 @@ kbd {
 .culture-disclaimer {
   margin: 0 0 8px;
   padding: 8px 11px;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   line-height: 1.42;
-  color: var(--ink);
-  background: #e2f2ef;
-  border-left: 3px solid var(--lagoon);
+  color: var(--ink-text);
+  background: #ede0c6;
+  border-left: 3px solid var(--vermilion);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
@@ -1501,22 +1416,32 @@ kbd {
 .fact-links a {
   font-size: 0.77rem;
   font-weight: 700;
-  color: var(--lagoon-dark);
+  color: var(--vermilion-dark);
 }
 
 /* ==========================================================================
-   Compact Landscape Breakpoint (Mobile Phones: 844x390, 667x375, etc.)
-   Zero page scroll · Every plant, tool, wave meter & pause instantly reachable
+   Compact Phone Landscape (844x390, 667x375)
+   Docked 84px dark lacquer rail flush left of 693x390 canvas, zero overflow
    ========================================================================== */
 @media (max-height: 540px) and (orientation: landscape) {
   .seed-dock {
-    flex: 0 0 92px;
-    width: 92px;
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    flex: 0 0 86px;
+    width: 86px;
+    height: 100%;
     padding:
-      max(3px, env(safe-area-inset-top, 0px))
-      6px
-      max(3px, env(safe-area-inset-bottom, 0px))
-      max(4px, env(safe-area-inset-left, 0px));
+      max(4px, env(safe-area-inset-top, 0px))
+      5px
+      max(4px, env(safe-area-inset-bottom, 0px))
+      max(5px, env(safe-area-inset-left, 0px));
+    border-radius: 0;
+    border-width: 0 1.5px 0 0;
+    border-color: var(--vermilion);
+    outline: 1px solid var(--turmeric);
+    outline-offset: -3px;
   }
 
   .shelf-plants {
@@ -1524,8 +1449,7 @@ kbd {
   }
 
   .seed-card {
-    padding: 2px 4px 2px 6px;
-    border-width: 1.5px;
+    padding: 2px 4px;
     border-radius: 5px;
   }
 
@@ -1535,311 +1459,8 @@ kbd {
   }
 
   .seed-portrait {
-    width: 32px;
-    height: 32px;
-  }
-
-  .seed-cost {
-    padding: 1px 5px;
-    font-size: 0.66rem;
-    border-width: 1px;
-  }
-
-  .seed-name {
-    font-size: 0.6rem;
-    line-height: 1.05;
-    letter-spacing: -0.015em;
-  }
-
-  .seed-thaana {
-    display: none;
-  }
-
-  .hud-top {
-    top: max(4px, env(safe-area-inset-top, 0px));
-    left: 6px;
-    right: max(6px, env(safe-area-inset-right, 0px));
-    gap: 5px;
-  }
-
-  .hud-top-left,
-  .hud-top-right {
-    gap: 4px;
-  }
-
-  .iru-bank {
-    min-height: 34px;
-    min-width: 74px;
-    padding: 2px 8px 2px 5px;
-    gap: 5px;
-    border-radius: 8px;
-  }
-
-  .hud-pixel-icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .iru-label {
-    font-size: 0.56rem;
-  }
-
-  .thaana-micro {
-    display: none;
-  }
-
-  .iru-value {
-    font-size: 0.96rem;
-  }
-
-  .hud-tools {
-    padding: 2px;
-    gap: 4px;
-    border-radius: 8px;
-  }
-
-  .yard-tool-btn {
-    min-height: 30px;
-    padding: 2px 7px 2px 5px;
-    gap: 4px;
-    border-width: 1.5px;
-  }
-
-  .tool-pixel-icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .yard-tool-name {
-    font-size: 0.66rem;
-  }
-
-  .yard-tool-sub {
-    font-size: 0.55rem;
-  }
-
-  .icon-pill-btn {
-    min-width: 34px;
-    min-height: 34px;
-    padding: 4px 8px;
-    font-size: 0.7rem;
-    border-radius: 8px;
-  }
-
-  .ui-svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .stage-quick-chips {
-    top: calc(max(4px, env(safe-area-inset-top, 0px)) + 40px);
-    right: max(6px, env(safe-area-inset-right, 0px));
-    gap: 5px;
-  }
-
-  .chip-btn {
-    min-height: 28px;
-    padding: 3px 9px;
-    font-size: 0.68rem;
-  }
-
-  .hud-bottom {
-    bottom: max(4px, env(safe-area-inset-bottom, 0px));
-    left: 6px;
-    right: max(6px, env(safe-area-inset-right, 0px));
-    gap: 6px;
-  }
-
-  .gaadiyaa-pill {
-    min-height: 30px;
-    padding: 2px 7px 2px 4px;
-    gap: 4px;
-    border-radius: 8px;
-  }
-
-  .gaadiyaa-hud-icon {
-    width: 34px;
-    height: 24px;
-  }
-
-  .gaadiyaa-pill-label {
-    font-size: 0.56rem;
-  }
-
-  .gaadiyaa-pill-tag {
-    font-size: 0.5rem;
-  }
-
-  .gaadiyaa-pill-count {
-    font-size: 0.74rem;
-  }
-
-  .feedback-bar {
-    padding: 4px 9px;
-    font-size: 0.68rem;
-    max-width: 280px;
-  }
-
-  .wave-meter {
-    width: 196px;
-    padding: 4px 8px 5px;
-    border-radius: 8px;
-  }
-
-  .wave-meter-top {
-    margin-bottom: 6px;
-    gap: 6px;
-  }
-
-  .wave-num {
-    font-size: 0.68rem;
-  }
-
-  .wave-stage {
-    font-size: 0.6rem;
-  }
-
-  .wave-track {
-    height: 8px;
-  }
-
-  .wave-head-marker {
-    width: 15px;
-    height: 15px;
-  }
-
-  #icon-wave-spirit {
-    width: 13px;
-    height: 13px;
-  }
-
-  /* Compact non-scrolling overlays for 375px / 390px tall landscape viewports */
-  .stage-overlay {
-    padding: 8px;
-  }
-
-  .overlay-card {
-    padding: 13px 16px 12px;
-    max-width: 500px;
-  }
-
-  .overlay-kicker {
-    font-size: 0.63rem;
-    margin-bottom: 2px;
-  }
-
-  .overlay-heading {
-    font-size: 1.2rem;
-    margin-bottom: 5px;
-  }
-
-  .title-thaana {
-    font-size: 0.86rem;
-  }
-
-  .overlay-copy {
-    font-size: 0.75rem;
-    line-height: 1.36;
-    margin-bottom: 8px;
-  }
-
-  .gaadiyaa-callout {
-    margin-bottom: 9px;
-    padding: 5px 8px;
-    gap: 8px;
-  }
-
-  .gaadiyaa-callout-icon {
-    width: 48px;
-    height: 34px;
-    flex-basis: 48px;
-  }
-
-  .gaadiyaa-callout-copy {
-    font-size: 0.69rem;
-    line-height: 1.3;
-  }
-
-  .primary-btn,
-  .secondary-btn {
-    min-height: 36px;
-    padding: 6px 13px;
-    font-size: 0.78rem;
-  }
-
-  .menu-chip-btn {
-    min-height: 32px;
-    padding: 4px 10px;
-    font-size: 0.72rem;
-  }
-
-  .overlay-subactions {
-    margin-top: 7px;
-    padding-top: 7px;
-  }
-
-  .result-stats {
-    margin-bottom: 8px;
-    padding: 6px 8px;
-    gap: 4px 8px;
-  }
-
-  /* Compact modals for 375px/390px landscape */
-  .modal-backdrop {
-    padding: 6px;
-  }
-
-  .modal-header {
-    padding: 7px 12px;
-  }
-
-  .modal-title {
-    font-size: 1.02rem;
-  }
-
-  .modal-close {
-    flex-basis: 32px;
-    width: 32px;
-    height: 32px;
-    font-size: 1.15rem;
-  }
-
-  .foth-tabs {
-    padding: 5px 12px;
-    gap: 5px;
-  }
-
-  .foth-tab {
-    min-height: 30px;
-    padding: 3px 9px;
-    font-size: 0.74rem;
-  }
-
-  .modal-body {
-    padding: 9px 12px;
-    gap: 8px;
-  }
-
-  .modal-footer {
-    padding: 6px 12px;
-  }
-}
-
-/* Extra-compact phone landscape (e.g. 667x375 iPhone SE / 8) */
-@media (max-width: 740px) and (max-height: 460px) and (orientation: landscape) {
-  .seed-dock {
-    flex: 0 0 82px;
-    width: 82px;
-    padding: 3px 5px 3px 4px;
-  }
-
-  .seed-card {
-    padding: 2px 3px 2px 5px;
-  }
-
-  .seed-portrait {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
 
   .seed-cost {
@@ -1848,41 +1469,233 @@ kbd {
   }
 
   .seed-name {
-    font-size: 0.56rem;
-    letter-spacing: -0.025em;
+    font-size: 0.58rem;
+    line-height: 1.05;
+  }
+
+  .play-stage {
+    flex: 1 1 auto;
+    width: auto;
+    background: var(--lacquer-deep);
+  }
+
+  /* On compact landscape fill the viewport beyond the seed rail. Input uses the canvas rect. */
+  #game-canvas { width: 100cqw; height: 100cqh; }
+  .field-viewport {
+    justify-content: flex-start;
+  }
+
+  .hud-top {
+    top: max(4px, env(safe-area-inset-top, 0px));
+    left: 6px;
+    right: max(6px, env(safe-area-inset-right, 0px));
+    gap: 4px;
+  }
+
+  .hud-top-right {
+    gap: 4px;
   }
 
   .iru-bank {
-    min-width: 68px;
+    min-height: 32px;
+    min-width: 74px;
+    padding: 2px 9px 2px 6px;
+    gap: 5px;
+  }
+
+  .hud-pixel-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .iru-label {
+    font-size: 0.5rem;
+  }
+
+  .iru-value {
+    font-size: 0.92rem;
+  }
+
+  .hud-tools {
+    padding: 2px;
+    gap: 3px;
+    border-radius: 7px;
+  }
+
+  .yard-tool-btn {
+    min-height: 30px;
     padding: 2px 7px 2px 5px;
+    gap: 4px;
   }
 
-  .almanac-btn .icon-btn-label {
-    display: none;
+  .tool-pixel-icon {
+    width: 20px;
+    height: 20px;
   }
 
-  .almanac-btn {
-    padding: 4px 7px;
+  .yard-tool-name {
+    font-size: 0.62rem;
+  }
+
+  .yard-tool-sub {
+    font-size: 0.52rem;
+  }
+
+  .icon-pill-btn {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 3px 8px;
+    font-size: 0.68rem;
+  }
+
+  .ui-svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .stage-quick-chips {
+    top: calc(max(4px, env(safe-area-inset-top, 0px)) + 36px);
+    right: max(6px, env(safe-area-inset-right, 0px));
+    gap: 4px;
+  }
+
+  .chip-btn {
+    min-height: 26px;
+    padding: 2px 9px;
+    font-size: 0.66rem;
+  }
+
+  .hud-bottom {
+    bottom: max(4px, env(safe-area-inset-bottom, 0px));
+    left: 6px;
+    right: max(6px, env(safe-area-inset-right, 0px));
+    gap: 5px;
+  }
+
+  .gaadiyaa-pill {
+    min-height: 30px;
+    padding: 2px 7px 2px 5px;
+    gap: 4px;
+  }
+
+  .gaadiyaa-hud-icon {
+    width: 30px;
+    height: 20px;
+  }
+
+  .gaadiyaa-pill-label {
+    font-size: 0.54rem;
   }
 
   .gaadiyaa-pill-tag {
     display: none;
   }
 
+  .gaadiyaa-pill-count {
+    font-size: 0.72rem;
+  }
+
   .feedback-bar {
-    flex: 1 1 auto;
-    max-width: 265px;
-    font-size: 0.65rem;
+    padding: 4px 8px;
+    font-size: 0.64rem;
+    max-width: 250px;
   }
 
   .wave-meter {
     width: 174px;
+    padding: 3px 10px 5px;
+    border-radius: 14px;
+  }
+
+  .wave-meter-top {
+    margin-bottom: 3px;
+    gap: 4px;
+  }
+
+  .wave-num {
+    font-size: 0.64rem;
+  }
+
+  .wave-stage {
+    font-size: 0.55rem;
+  }
+
+  .wave-track {
+    height: 8px;
+  }
+
+  .wave-head-marker {
+    width: 14px;
+    height: 14px;
+  }
+
+  #icon-wave-spirit {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Compact non-scrolling overlays for 390px tall landscape */
+  .stage-overlay {
+    padding: 8px;
+  }
+
+  .overlay-card {
+    padding: 13px 15px 11px;
+    max-width: 490px;
+  }
+
+  .overlay-kicker {
+    font-size: 0.6rem;
+  }
+
+  .overlay-heading {
+    font-size: 1.18rem;
+    margin-bottom: 4px;
+  }
+
+  .title-thaana {
+    font-size: 0.84rem;
+  }
+
+  .overlay-copy {
+    font-size: 0.72rem;
+    line-height: 1.35;
+    margin-bottom: 8px;
+  }
+
+  .gaadiyaa-callout {
+    margin-bottom: 8px;
+    padding: 5px 8px;
+    gap: 8px;
+  }
+
+  .gaadiyaa-callout-icon {
+    width: 46px;
+    height: 32px;
+    flex-basis: 46px;
+  }
+
+  .gaadiyaa-callout-copy {
+    font-size: 0.67rem;
+    line-height: 1.28;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    min-height: 34px;
+    padding: 5px 13px;
+    font-size: 0.76rem;
+  }
+
+  .menu-chip-btn {
+    min-height: 30px;
+    padding: 3px 9px;
+    font-size: 0.7rem;
   }
 }
 
 /* ==========================================================================
-   Portrait Layout Adaptation (390x844, 375x667, Portrait Tablets)
-   Top HUD -> Full-Width 16:9 Playfield -> Wave & Status Bar -> 4x2 Seed Tray
+   Portrait Layout Adaptation (390x844, 375x667)
    ========================================================================== */
 @media (orientation: portrait) and (max-width: 900px) {
   .app-shell {
@@ -1895,7 +1708,7 @@ kbd {
     min-height: 0;
     width: 100%;
     height: auto;
-    background: var(--bg-deep);
+    background: var(--lacquer-deep);
   }
 
   .hud-top {
@@ -1904,46 +1717,36 @@ kbd {
     left: auto;
     right: auto;
     flex: 0 0 auto;
-    padding:
-      max(6px, env(safe-area-inset-top, 0px))
-      8px
-      6px
-      8px;
-    background: linear-gradient(180deg, var(--teak-mid) 0%, var(--teak-dark) 100%);
-    border-bottom: 2px solid var(--teak-deep);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    padding: max(6px, env(safe-area-inset-top, 0px)) 8px 6px 8px;
+    background: var(--lacquer);
+    border-bottom: 1.5px solid var(--vermilion);
     pointer-events: auto;
     align-items: center;
     gap: 5px;
   }
 
-  .hud-top-left,
   .hud-top-right {
-    gap: 5px;
+    gap: 4px;
   }
 
   .iru-bank {
-    min-height: 36px;
-    min-width: 64px;
-    padding: 2px 7px 2px 5px;
+    min-height: 34px;
+    min-width: 66px;
+    padding: 2px 9px 2px 5px;
     gap: 4px;
   }
 
   .hud-pixel-icon {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
   }
 
   .iru-label {
-    font-size: 0.56rem;
-  }
-
-  .thaana-micro {
-    display: none;
+    font-size: 0.5rem;
   }
 
   .iru-value {
-    font-size: 0.96rem;
+    font-size: 0.92rem;
   }
 
   .hud-tools {
@@ -1952,7 +1755,7 @@ kbd {
   }
 
   .yard-tool-btn {
-    min-height: 34px;
+    min-height: 32px;
     padding: 2px 5px 2px 4px;
     gap: 3px;
   }
@@ -1962,22 +1765,22 @@ kbd {
   }
 
   .tool-pixel-icon {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
   }
 
   .yard-tool-name {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
   }
 
   .yard-tool-sub {
-    font-size: 0.53rem;
+    font-size: 0.5rem;
   }
 
   .icon-pill-btn {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 5px 7px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 4px 6px;
   }
 
   .almanac-btn .icon-btn-label,
@@ -1988,15 +1791,12 @@ kbd {
   .field-viewport {
     flex: 1 1 auto;
     min-height: 195px;
-    background: linear-gradient(
-      180deg,
-      var(--pal-sky-top) 0% 50%,
-      var(--pal-sand-dark) 50% 100%
-    );
+    justify-content: center;
+    background: var(--lacquer-deep);
   }
 
   .stage-quick-chips {
-    top: calc(max(6px, env(safe-area-inset-top, 0px)) + 54px);
+    top: calc(max(6px, env(safe-area-inset-top, 0px)) + 52px);
     right: 8px;
   }
 
@@ -2010,8 +1810,8 @@ kbd {
     align-items: stretch;
     gap: 5px;
     padding: 6px 8px;
-    background: linear-gradient(180deg, #16333e 0%, #10262f 100%);
-    border-top: 2px solid #285b6a;
+    background: var(--lacquer);
+    border-top: 1px solid var(--lacquer-line);
     pointer-events: auto;
   }
 
@@ -2020,7 +1820,6 @@ kbd {
     order: 2;
   }
 
-  /* In portrait, Gaadiyaa moves into the clean 8th slot of the 4x2 seed tray */
   .gaadiyaa-pill {
     display: none;
   }
@@ -2030,68 +1829,43 @@ kbd {
     max-width: none;
     border-radius: var(--radius-sm);
     padding: 4px 8px;
-    font-size: 0.72rem;
-    background: rgba(10, 24, 30, 0.55);
+    font-size: 0.7rem;
   }
 
   .wave-meter {
     order: 1;
     width: 100%;
-    padding: 5px 9px 6px;
+    padding: 5px 10px 7px;
   }
 
-  /* Bottom Thumb-Zone 4x2 Seed Bank Tray */
   .seed-dock {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
     order: 2;
     flex: 0 0 auto;
     width: 100%;
     height: auto;
-    padding:
-      8px
-      8px
-      max(8px, env(safe-area-inset-bottom, 0px))
-      8px;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)) 8px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
-    border-right: 0;
-    border-top: 2px solid var(--teak-deep);
-    box-shadow: 0 -4px 16px rgba(6, 16, 22, 0.45);
+    border-radius: 0;
+    border-width: 1.5px 0 0 0;
+    border-color: var(--vermilion);
+    outline: 1px solid var(--turmeric);
+    outline-offset: -3px;
   }
 
-  .seed-dock-accent {
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    width: auto;
-    height: 3px;
-    background: repeating-linear-gradient(
-      90deg,
-      var(--lacquer-red) 0 14px,
-      var(--lacquer-gold) 14px 19px,
-      var(--teak-deep) 19px 24px,
-      var(--lacquer-gold) 24px 29px
-    );
-  }
-
-  /* Flatten shelf-plants into the 4-col seed-dock grid so the 8th Gaadiyaa card sits flush */
   .shelf-plants {
     display: contents;
   }
 
   .seed-card {
-    min-height: 68px;
-    padding: 4px 5px 4px 6px;
+    min-height: 66px;
+    padding: 4px 5px;
     text-align: center;
-  }
-
-  .seed-card:hover {
-    transform: translateY(-1px);
-  }
-
-  .seed-card.is-selected {
-    transform: translateY(-2px);
   }
 
   .seed-card .hotkey-tag {
@@ -2104,13 +1878,13 @@ kbd {
   }
 
   .seed-portrait {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
   .seed-cost {
     padding: 1px 5px;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
   }
 
   .seed-info {
@@ -2118,40 +1892,35 @@ kbd {
   }
 
   .seed-name {
-    font-size: 0.65rem;
+    font-size: 0.63rem;
     text-align: center;
   }
 
-  .seed-thaana {
-    display: none;
-  }
-
-  .gaadiyaa-slot-card {
-    --plant-accent: #ba3b29;
+  .seed-card.gaadiyaa-slot-card {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(180deg, #f9f2e2 0%, #e7d6b4 100%);
-    border-color: var(--lacquer-red-dark);
+    background: var(--vellum);
+    border-color: var(--vermilion-dark);
   }
 
   .gaadiyaa-slot-badge {
     position: absolute;
     top: 3px;
     right: 4px;
-    padding: 0 4px;
-    font-size: 0.54rem;
-    font-weight: 800;
-    color: var(--lacquer-gold-soft);
-    background: var(--lacquer-red-dark);
+    padding: 0 3px;
+    font-size: 0.52rem;
+    font-weight: 700;
+    color: var(--turmeric);
+    background: var(--lacquer);
     border-radius: 3px;
     z-index: 2;
   }
 
   .gaadiyaa-slot-portrait {
-    width: 48px;
-    height: 34px;
+    width: 46px;
+    height: 32px;
     margin-top: 2px;
   }
 
@@ -2164,12 +1933,12 @@ kbd {
 
   .gaadiyaa-slot-card .seed-name {
     width: auto;
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     text-align: left;
   }
 
   .gaadiyaa-slot-count {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     padding: 1px 4px;
   }
 
@@ -2187,41 +1956,6 @@ kbd {
     flex-direction: column;
     text-align: left;
     align-items: flex-start;
-  }
-}
-
-/* Tight short portrait phones (e.g. 375x667 iPhone SE) */
-@media (orientation: portrait) and (max-height: 700px) and (max-width: 500px) {
-  .hud-top {
-    padding: 4px 6px;
-  }
-
-  .yard-tool-meta {
-    display: none;
-  }
-
-  .yard-tool-btn {
-    padding: 3px 6px;
-  }
-
-  .seed-dock {
-    padding: 6px 6px max(6px, env(safe-area-inset-bottom, 0px)) 6px;
-    gap: 4px;
-  }
-
-  .seed-card {
-    min-height: 60px;
-    padding: 3px 4px 3px 5px;
-  }
-
-  .seed-portrait {
-    width: 32px;
-    height: 32px;
-  }
-
-  .gaadiyaa-slot-portrait {
-    width: 44px;
-    height: 30px;
   }
 }
 

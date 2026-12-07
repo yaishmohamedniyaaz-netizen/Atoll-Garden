@@ -1,0 +1,3 @@
+# Atoll Garden full painted proof
+The five remaining plant sprites are separate transparent edits of the original Atoll Garden concept sheet. The two painted fruit sprites remain unchanged. The game bakes the original set of 23 pose slots at startup and uses the previous sprite geometry, ground anchors, timing, controls, and scenery. Dhunburi keeps an amber fuse cue on its painted surface.
+Open index.html to play locally. Run node opus-test/check-roster.mjs to verify image frames, phone and desktop placements, and sprite scope. Nothing has been pushed or published.

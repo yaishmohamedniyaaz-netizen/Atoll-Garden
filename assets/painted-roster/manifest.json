@@ -1,0 +1,67 @@
+{
+  "mirihi": {
+    "file": "mirihi.png",
+    "rect": [
+      170,
+      66,
+      1001,
+      1071
+    ],
+    "dims": [
+      1312,
+      1199
+    ]
+  },
+  "ruh": {
+    "file": "ruh.png",
+    "rect": [
+      70,
+      54,
+      1172,
+      1096
+    ],
+    "dims": [
+      1312,
+      1199
+    ]
+  },
+  "bilamagu": {
+    "file": "bilamagu.png",
+    "rect": [
+      61,
+      30,
+      1056,
+      1264
+    ],
+    "dims": [
+      1159,
+      1358
+    ]
+  },
+  "banbukeyo": {
+    "file": "banbukeyo.png",
+    "rect": [
+      118,
+      77,
+      1114,
+      1039
+    ],
+    "dims": [
+      1312,
+      1199
+    ]
+  },
+  "dhunburi": {
+    "file": "dhunburi.png",
+    "rect": [
+      135,
+      73,
+      962,
+      1143
+    ],
+    "dims": [
+      1199,
+      1312
+    ]
+  }
+}

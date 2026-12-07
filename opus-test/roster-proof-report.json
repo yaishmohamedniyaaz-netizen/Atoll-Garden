@@ -1,0 +1,651 @@
+{
+  "frames": {
+    "mirihi": [
+      {
+        "opaque": 1200,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          24,
+          47
+        ],
+        "size": [
+          49,
+          52
+        ]
+      },
+      {
+        "opaque": 1207,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          24,
+          47
+        ],
+        "size": [
+          49,
+          52
+        ]
+      },
+      {
+        "opaque": 1298,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          24,
+          47
+        ],
+        "size": [
+          49,
+          52
+        ]
+      }
+    ],
+    "ruh": [
+      {
+        "opaque": 2591,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          37,
+          78
+        ],
+        "size": [
+          78,
+          84
+        ]
+      },
+      {
+        "opaque": 2642,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          37,
+          78
+        ],
+        "size": [
+          78,
+          84
+        ]
+      },
+      {
+        "opaque": 2501,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          37,
+          78
+        ],
+        "size": [
+          78,
+          84
+        ]
+      },
+      {
+        "opaque": 2729,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          37,
+          78
+        ],
+        "size": [
+          78,
+          84
+        ]
+      }
+    ],
+    "kashikeyo": [
+      {
+        "opaque": 1452,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          57
+        ],
+        "size": [
+          62,
+          62
+        ]
+      },
+      {
+        "opaque": 1513,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          57
+        ],
+        "size": [
+          62,
+          62
+        ]
+      },
+      {
+        "opaque": 1426,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          57
+        ],
+        "size": [
+          62,
+          62
+        ]
+      },
+      {
+        "opaque": 1533,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          57
+        ],
+        "size": [
+          62,
+          62
+        ]
+      }
+    ],
+    "bilamagu": [
+      {
+        "opaque": 1303,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          27,
+          58
+        ],
+        "size": [
+          54,
+          63
+        ]
+      },
+      {
+        "opaque": 1282,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          27,
+          58
+        ],
+        "size": [
+          54,
+          63
+        ]
+      },
+      {
+        "opaque": 1329,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          27,
+          58
+        ],
+        "size": [
+          54,
+          63
+        ]
+      }
+    ],
+    "mirus": [
+      {
+        "opaque": 1623,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          53
+        ],
+        "size": [
+          64,
+          57
+        ]
+      },
+      {
+        "opaque": 1615,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          53
+        ],
+        "size": [
+          64,
+          57
+        ]
+      },
+      {
+        "opaque": 1577,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          31,
+          53
+        ],
+        "size": [
+          64,
+          57
+        ]
+      }
+    ],
+    "banbukeyo": [
+      {
+        "opaque": 2368,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          33,
+          71
+        ],
+        "size": [
+          69,
+          77
+        ]
+      },
+      {
+        "opaque": 2398,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          33,
+          71
+        ],
+        "size": [
+          69,
+          77
+        ]
+      },
+      {
+        "opaque": 2532,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          33,
+          71
+        ],
+        "size": [
+          69,
+          77
+        ]
+      }
+    ],
+    "dhunburi": [
+      {
+        "opaque": 1075,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          27,
+          49
+        ],
+        "size": [
+          55,
+          54
+        ]
+      },
+      {
+        "opaque": 1086,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          27,
+          49
+        ],
+        "size": [
+          55,
+          54
+        ]
+      },
+      {
+        "opaque": 1088,
+        "tintPreservesSilhouette": true,
+        "clipped": false,
+        "edge": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          27,
+          49
+        ],
+        "size": [
+          55,
+          54
+        ]
+      }
+    ]
+  },
+  "gameplay": [
+    {
+      "label": "desktop",
+      "still": "opus-test/roster-desktop-live.png",
+      "outcomes": [
+        {
+          "id": "mirihi",
+          "cost": 50,
+          "plant": {
+            "id": "mirihi",
+            "row": 1,
+            "col": 1,
+            "wx": 1.5,
+            "wz": 1.875,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "ruh",
+          "cost": 100,
+          "plant": {
+            "id": "ruh",
+            "row": 2,
+            "col": 3,
+            "wx": 3.5,
+            "wz": 3.125,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "kashikeyo",
+          "cost": 50,
+          "plant": {
+            "id": "kashikeyo",
+            "row": 2,
+            "col": 5,
+            "wx": 5.5,
+            "wz": 3.125,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "bilamagu",
+          "cost": 125,
+          "plant": {
+            "id": "bilamagu",
+            "row": 4,
+            "col": 4,
+            "wx": 4.5,
+            "wz": 5.625,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "mirus",
+          "cost": 150,
+          "plant": {
+            "id": "mirus",
+            "row": 1,
+            "col": 4,
+            "wx": 4.5,
+            "wz": 1.875,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "banbukeyo",
+          "cost": 175,
+          "plant": {
+            "id": "banbukeyo",
+            "row": 3,
+            "col": 1,
+            "wx": 1.5,
+            "wz": 4.375,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "dhunburi",
+          "cost": 125,
+          "plant": {
+            "id": "dhunburi",
+            "row": 3,
+            "col": 6,
+            "wx": 6.5,
+            "wz": 4.375,
+            "fuse": 0.8334000000000004
+          }
+        }
+      ],
+      "expired": true,
+      "shots": {
+        "banbukeyo": 2,
+        "kurumba": 2
+      },
+      "errors": []
+    },
+    {
+      "label": "phone",
+      "still": "opus-test/roster-phone-live.png",
+      "outcomes": [
+        {
+          "id": "mirihi",
+          "cost": 50,
+          "plant": {
+            "id": "mirihi",
+            "row": 1,
+            "col": 1,
+            "wx": 1.5,
+            "wz": 1.875,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "ruh",
+          "cost": 100,
+          "plant": {
+            "id": "ruh",
+            "row": 2,
+            "col": 3,
+            "wx": 3.5,
+            "wz": 3.125,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "kashikeyo",
+          "cost": 50,
+          "plant": {
+            "id": "kashikeyo",
+            "row": 2,
+            "col": 5,
+            "wx": 5.5,
+            "wz": 3.125,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "bilamagu",
+          "cost": 125,
+          "plant": {
+            "id": "bilamagu",
+            "row": 4,
+            "col": 4,
+            "wx": 4.5,
+            "wz": 5.625,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "mirus",
+          "cost": 150,
+          "plant": {
+            "id": "mirus",
+            "row": 1,
+            "col": 4,
+            "wx": 4.5,
+            "wz": 1.875,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "banbukeyo",
+          "cost": 175,
+          "plant": {
+            "id": "banbukeyo",
+            "row": 3,
+            "col": 1,
+            "wx": 1.5,
+            "wz": 4.375,
+            "fuse": 0
+          }
+        },
+        {
+          "id": "dhunburi",
+          "cost": 125,
+          "plant": {
+            "id": "dhunburi",
+            "row": 3,
+            "col": 6,
+            "wx": 6.5,
+            "wz": 4.375,
+            "fuse": 0.8166999999999996
+          }
+        }
+      ],
+      "expired": true,
+      "shots": {
+        "banbukeyo": 2,
+        "kurumba": 2
+      },
+      "errors": []
+    }
+  ],
+  "nonplantsMatch": true,
+  "checkpoint": false
+}
