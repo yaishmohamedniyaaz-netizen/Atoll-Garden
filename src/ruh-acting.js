@@ -6,12 +6,12 @@
   const def = AG.PLANT_DEFS.ruh;
   const rig = AG.RIGS.ruh;
   const lowerNuts = [
-    { x: 15.2, y: -23.8, size: 0.74, angle: -0.04 },
-    { x: 21.3, y: -30.6, size: 0.77, angle: 1.24 },
-    { x: 13.3, y: -34.1, size: 0.79, angle: -0.12 },
-    { x: 20.3, y: -40.5, size: 0.82, angle: 1.12 }
+    { x: 13.1, y: -24.5, size: 0.93, angle: -0.22 },
+    { x: 23.8, y: -29.8, size: 0.97, angle: 1.35 },
+    { x: 14.6, y: -34.1, size: 1.00, angle: 0.05 },
+    { x: 25.1, y: -39.1, size: 0.99, angle: 1.22 }
   ];
-  const top = { x: 14.8, y: -46.1, size: 0.80, angle: 0.79 };
+  const top = { x: 21.3, y: -47.3, size: 0.96, angle: 0.85 };
   const heavyFilter = "hue-rotate(-30deg) saturate(0.70) brightness(0.76)";
 
   function drawFruit(ctx, x, y, size, angle, heavy, hit) {
@@ -32,7 +32,7 @@
     if (count > 0 || growth > 0) {
       ctx.beginPath();
       ctx.moveTo(11.4, -43.8);
-      ctx.bezierCurveTo(21.4, -43.2, 22.0, -34.3, 15.2, -23.8);
+      ctx.bezierCurveTo(25.4, -47.0, 25.6, -32.5, 13.1, -24.5);
       ctx.lineWidth = 1.3;
       ctx.strokeStyle = tint("#553415", paintedTint);
       ctx.stroke();
@@ -92,6 +92,7 @@
       hiddenParts: { "painted-stack": true },
       parts: {
         head: { angle: head },
+        face: { sx: 0.19, sy: 0.16 },
         "left-low": { angle: frond(0) + sweep },
         "left-wide": { angle: frond(1) + sweep * 0.8 },
         "left-up": { angle: frond(2) + sweep * 0.75 },
