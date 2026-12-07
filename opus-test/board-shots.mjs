@@ -31,6 +31,14 @@ try {
       s.spirits=P.map(([type,row,wx,extra],i)=>Object.assign({id:900+i,type,row,wx,wz:(row+0.5)*CFG.CELL_Z,hp:9999,maxHp:9999,armor:0,maxArmor:0,speed:0,attackTimer:99,attackAnim:0,hitFlash:0,slowTimer:0,burnTimer:0,burnDps:0,stunTimer:0,panicTimer:0,hasVaulted:true,vaultTimer:0,dashCooldown:99,dashTimer:0,tetherCooldown:99,tetherTimer:0,tetherTargetX:null,summonCooldown:99,summonsLeft:0,summonAnim:0,animSeed:i*1.7},extra));
       window.__pin=function(s){window.__hold(s);s.spirits.forEach((e,i)=>{e.wx=P[i][2];e.hp=9999;e.attackAnim=P[i][3].attackAnim||0;});};})()`);
     await sleep(500);
+  } else if (mode === "throw") {
+    // A stationary target in Ruh's lane; capture the frame where Ruh is mid-throw.
+    await c.evaluate(`(function(){const s=window.__s;const CFG=AtollGarden.CONFIG;
+      s.spirits=[["kuda_fureytha",2,6.6],["santhi_mariyambu",1,7.6],["kashi_handi",3,7.2],["vigani",4,8.0]].map(([type,row,wx],i)=>({id:900+i,type,row,wx,wz:(row+0.5)*CFG.CELL_Z,hp:9999,maxHp:9999,armor:0,maxArmor:0,speed:0,attackTimer:99,attackAnim:0,hitFlash:0,slowTimer:0,burnTimer:0,burnDps:0,stunTimer:0,panicTimer:0,hasVaulted:true,vaultTimer:0,dashCooldown:99,dashTimer:0,tetherCooldown:99,tetherTimer:0,tetherTargetX:null,summonCooldown:99,summonsLeft:0,summonAnim:0,animSeed:i*1.7}));
+      window.__pin=function(s){window.__hold(s);s.spirits.forEach(e=>{e.hp=9999;e.speed=0;});};})()`);
+    let hit = false;
+    for (let i = 0; i < 400 && !hit; i++) { await sleep(25); hit = await c.evaluate("window.__s.plants.some(p=>p.type==='ruh'&&p.animState==='throw'&&p.animTimer>0.1)"); }
+    console.log("mid-throw", hit);
   } else if (mode === "wave") {
     await c.tapEl("#btn-send-wave");
     await sleep(Number(process.argv[4] || 9000));
