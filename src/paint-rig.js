@@ -75,6 +75,7 @@
       py: (layer.pivot[1] - ground[1]) * scale
     }));
     const detached = new Map(layers.filter(layer => layer.detached).map(layer => [layer.id, layer]));
+    const paintOrder = [...layers.keys()].sort((a, b) => Number(Boolean(layers[b].behind)) - Number(Boolean(layers[a].behind)));
     const actionPose = action ? { [action.timer]: action.duration * (action.mode === "countdown" ? 0.12 : 0.60) } : {};
     const demo = [
       { label: "idle", pose: {}, t: 0.6 },
@@ -125,7 +126,8 @@
           ctx.translate(-layer.px, -layer.py);
         }
       }
-      for (const [i, layer] of layers.entries()) {
+      for (const i of paintOrder) {
+        const layer = layers[i];
         if (hidden[i]) continue;
         const tile = layer.tile ||= cacheLayer(layer, scale, ground);
         ctx.save();
@@ -162,7 +164,7 @@
     }
 
     if (kind === "spirit") {
-      registerSpirit(id, name, height, box, paint);
+      registerSpirit(id, name, height, box, paint, layers, scale, ground);
       return;
     }
 
@@ -211,8 +213,9 @@
   /* Spirits (the "zombies") share the painted runtime. Their motion comes from game state
      through AG.SPIRIT_DRIVERS[id] (src/spirits.js); they live apart from the plant registry. */
   const spiritTints = ["flash", "burn", "chill"];
-  function registerSpirit(id, name, height, box, paint) {
+  function registerSpirit(id, name, height, box, paint, layers, scale, ground) {
     const AG = global.AtollGarden;
+    const hasEyes = layers.some(layer => layer.blink);
     (AG.SPIRIT_RIGS ||= {})[id] = {
       name: name || id,
       height,
@@ -222,10 +225,28 @@
         const driver = AG.SPIRIT_DRIVERS?.[id];
         const motion = driver ? driver.pose(e, t, quiet) : { body: {}, parts: {} };
         const tint = tintKind || (e.hitFlash > 0 ? "flash" : e.burnTimer > 0 && (Math.floor(t * 10) & 1) ? "burn" : e.slowTimer > 0 ? "chill" : null);
+        const open = hasEyes && !e.paintRest ? blink(t + (e.animSeed || 0) * 0.37, e, 3.9, quiet) : 1;
         paint(ctx, x, y, size, {
-          idle: !quiet, phase: motion.phase ?? t * 3, amount: 1, motion, t, tint: spiritTints.includes(tint) ? tint : null,
-          swayGain: motion.swayGain ?? 1, hide: motion.hide, alpha: motion.alpha ?? 1
+          idle: !quiet, phase: motion.phase ?? t * 3, open, amount: 1, motion, t, tint: spiritTints.includes(tint) ? tint : null,
+          swayGain: motion.swayGain ?? 1, hide: AG.hiddenSpiritArmor(id, e), alpha: motion.alpha ?? 1
         });
+      },
+      drawFallenPart(ctx, x, y, size, drop, progress) {
+        const layer = layers.find(layer => layer.id === drop.part);
+        if (!layer) return;
+        const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        const fall = Math.min(1, progress / 0.78);
+        const landing = -tile.h * 0.36;
+        const travelY = (landing - layer.py) * fall ** 2 - 4 * Math.sin(Math.PI * fall);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size, size);
+        ctx.translate(layer.px + drop.drift * fall, layer.py + travelY);
+        ctx.rotate(drop.spin * fall);
+        ctx.globalAlpha *= 1 - clamp01((progress - 0.46) / 0.54);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(tile.canvas, tile.x - layer.px, tile.y - layer.py, tile.w, tile.h);
+        ctx.restore();
       }
     };
   }

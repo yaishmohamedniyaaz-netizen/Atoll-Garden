@@ -1,6 +1,6 @@
 /* Painted spirit motion. Spirits are drawn from AG.SPIRIT_RIGS (traced by paint2rig) and driven by the
    game's own spirit state: walking, attackAnim, hitFlash, vault/dash/tether/summon timers and armor.
-   Each driver returns { body, parts, hide, alpha, phase, swayGain } for the shared painted runtime.
+   Each driver returns { body, parts, alpha, phase, swayGain } for the shared painted runtime.
    Body values are changes from rest in game px or radians. Spirits face left, so a negative angle leans forward. */
 (function (global) {
   "use strict";
@@ -19,7 +19,7 @@
      extra(e, t, m, ctx) may adjust the pose for the spirit's special states. */
   function makePose(spec, extra) {
     return function pose(e, t, quiet) {
-      const m = { body: {}, parts: {}, hide: null, alpha: 1, swayGain: spec.sway ?? 2.2 };
+      const m = { body: {}, parts: {}, alpha: 1, swayGain: spec.sway ?? 2.2 };
       if (quiet || e.paintRest) { m.swayGain = 0; return m; }
       const stunned = e.stunTimer > 0;
       const ph = (t * (e.slowTimer > 0 ? 2.4 : 4.6) + (e.animSeed || 0)) * PI;
@@ -82,8 +82,6 @@
   (e, t, m, c) => {
     stride(e, m, c, "foot-left", "foot-right", 1.6);
     part(m, "knot", { angle: 0.12 * Math.sin(c.ph * 0.5 + 1) });
-    // Sack burst: once her armor is gone the sack slumps.
-    if (e.maxArmor > 0 && e.armor <= 0) part(m, "sack", { sy: -0.14, sx: 0.05, y: 0.6, angle: 0.07 });
   }, [{ label: "Sack burst", pose: { maxArmor: 95, armor: 0 }, t: 1 }]);
 
   /* Kashi-Handi: a runner. Legs scissor, the scarf streams, and the vault tucks her into a leap. */
@@ -163,7 +161,7 @@
     }
   }, [{ label: "Summon", pose: { summonAnim: 0.35 }, t: 1 }]);
 
-  /* Bodu Fureytha: the reef giant. Coral armor cracks in stages as e.armor falls (shoulder at half, loincloth at zero). */
+  /* Bodu Fureytha: the reef giant. The dhoni beam swings with his attacks. */
   def("bodu_fureytha", { bob: 1.0, tilt: 0.02, sway: 1.8, lean: 0.1, lunge: 2.2,
     atk: { club: { angle: 0.2, x: -1.2, y: 0.8 }, "arm-right": { angle: -0.14 } } },
   (e, t, m, c) => {
@@ -172,13 +170,36 @@
     part(m, "leg-back", { angle: -0.07 * s });
     part(m, "club", { angle: -0.03 * s });
     part(m, "arm-right", { angle: 0.05 * s });
-    if (e.maxArmor > 0) {
-      const f = Math.max(0, e.armor) / e.maxArmor;
-      // Cracked, not removed: a hidden plate would leave an unpainted hole in the body.
-      if (f < 0.5) part(m, "armor-shoulder", { angle: 0.28, y: 1.6, sy: -0.3, sx: -0.08 });
-      if (f <= 0) part(m, "armor-loin", { y: 2.2, sy: -0.34, angle: 0.06 });
-    }
   }, [{ label: "Half armor", pose: { maxArmor: 220, armor: 100 }, t: 1 }, { label: "No armor", pose: { maxArmor: 220, armor: 0 }, t: 1 }]);
+
+  const armorParts = {
+    santhi_mariyambu: [{ part: "sack", threshold: 0, drift: -26, spin: -1.15 }],
+    bodu_fureytha: [
+      { part: "armor-shoulder", threshold: 0.5, drift: 34, spin: 1.35 },
+      { part: "armor-front", threshold: 0, drift: -22, spin: -1.3 },
+      { part: "armor-side", threshold: 0, drift: 19, spin: 1.75 },
+      { part: "club", threshold: 0, drift: -19, spin: 1.42 }
+    ]
+  };
+  const hasFallen = (piece, armor, maxArmor) => armor <= 0 || armor / maxArmor < piece.threshold;
+
+  AG.SPIRIT_ARMOR_FALL_TIME = 0.68;
+  AG.hiddenSpiritArmor = function (id, e) {
+    if (!armorParts[id] || !(e.maxArmor > 0) || e.paintRest) return null;
+    const hidden = {};
+    for (const piece of armorParts[id]) {
+      if (hasFallen(piece, e.armor, e.maxArmor)) hidden[piece.part] = true;
+    }
+    return hidden;
+  };
+  AG.recordSpiritArmorLoss = function (drops, e, previousArmor, time) {
+    if (!armorParts[e.type] || !(e.maxArmor > 0) || e.armor >= previousArmor) return;
+    for (const piece of armorParts[e.type]) {
+      if (hasFallen(piece, e.armor, e.maxArmor) && !hasFallen(piece, previousArmor, e.maxArmor)) {
+        drops.push({ ...piece, type: e.type, wx: e.wx, wz: e.wz, at: time });
+      }
+    }
+  };
 
   AG.SPIRIT_DRIVERS = DRIVERS;
 

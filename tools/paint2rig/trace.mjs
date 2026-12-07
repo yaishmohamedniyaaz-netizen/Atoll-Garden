@@ -1,5 +1,6 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { ColorMode, Hierarchical, PathSimplifyMode, vectorizeRawSync } from "@neplex/vectorizer";
+import { resolve } from "node:path";
 
 const INK = [51, 26, 12, 255];
 const INK_WIDTH = 1.5;
@@ -105,7 +106,7 @@ function traceLayer(pixels, width, bounds, trace) {
   return paths;
 }
 
-export async function compile(png, config) {
+export async function compile(png, config, imageDir) {
   const image = await loadImage(png);
   const ratio = Math.min(1, (config.trace?.resolution ?? 500) / Math.max(image.width, image.height));
   const gutter = 24;
@@ -145,7 +146,26 @@ export async function compile(png, config) {
     else pixels.fill(0, i * 4, i * 4 + 4);
   }
   ctx.putImageData(rgba, 0, 0);
-  const [, top] = bounds(original, width);
+  const separate = new Map(await Promise.all((config.parts || []).filter(part => part.image).map(async part => {
+    const overlay = createCanvas(width, height);
+    const layerCtx = overlay.getContext("2d");
+    const [x, y, w, h] = part.rect;
+    const [left, top] = point([x, y]);
+    const [right, bottom] = point([x + w, y + h]);
+    layerCtx.imageSmoothingQuality = "high";
+    layerCtx.drawImage(await loadImage(resolve(imageDir, part.image)), left, top, right - left, bottom - top);
+    const data = layerCtx.getImageData(0, 0, width, height).data;
+    const mask = new Uint8Array(width * height);
+    for (let i = 0; i < mask.length; i++) {
+      const k = i * 4;
+      mask[i] = Number(data[k + 3] >= 128);
+      data[k + 3] = mask[i] * 255;
+    }
+    const limits = bounds(mask, width);
+    if (!Number.isFinite(limits[1])) throw Error(`Part "${part.id}" image is empty`);
+    return [part.id, { overlay, limits, data: Buffer.from(data) }];
+  })));
+  const top = Math.min(bounds(original, width)[1], ...Array.from(separate.values(), layer => layer.limits[1]));
   if (!Number.isFinite(top)) throw Error("The PNG contains no foreground");
   if (ground[1] <= top) throw Error("ground must sit below the top of the painting");
   const ink = config.inkWidth ?? INK_WIDTH;
@@ -157,6 +177,7 @@ export async function compile(png, config) {
     const parent = parts.findIndex(other => other.id === (part.parent ?? "body"));
     const depth = parts[parent].depth + 1;
     parts.push({ ...part, parent, depth });
+    if (part.image) continue;
     const polygon = part.points?.map(point);
     const colors = part.colors?.map(hex => Array.from(Buffer.from(hex.slice(1), "hex")));
     const selected = original.map((present, i) => {
@@ -179,6 +200,14 @@ export async function compile(png, config) {
 
   const exterior = spread(original, width, height, Math.round(ink / 2 / scale), () => true);
   const layers = parts.map((part, layerIndex) => {
+    const { id, parent, depth, blink, hideBelow, glow, detached, behind } = part;
+    const meta = { id, parent, depth, blink, hideBelow, glow, detached, behind,
+      sway: part.sway ?? (blink ? 0 : 0.031), pivot: point(part.pivot) };
+    const separatePart = separate.get(id);
+    if (separatePart) {
+      const { limits, data } = separatePart;
+      return { ...meta, bounds: limits, paths: traceLayer(data, width, limits, config.trace || {}) };
+    }
     const output = Buffer.alloc(pixels.length);
     const own = original.map((present, i) => Number(present && owner[i] === layerIndex));
     const under = spread(own, width, height, Math.ceil((part.underlap ?? 0.65) / scale),
@@ -201,10 +230,13 @@ export async function compile(png, config) {
     });
     const limits = bounds(occupied, width);
     if (!Number.isFinite(limits[1])) throw Error(`Part "${part.id}" didn't select any pixels`);
-    const { id, parent, depth, blink, hideBelow, glow, detached } = part;
-    return { id, parent, depth, blink, hideBelow, glow, detached, sway: part.sway ?? (blink ? 0 : 0.031),
-      pivot: point(part.pivot), bounds: limits, paths: traceLayer(output, width, limits, config.trace || {}) };
+    return { ...meta, bounds: limits, paths: traceLayer(output, width, limits, config.trace || {}) };
   });
+  for (const part of parts) {
+    if (!part.image || part.detached) continue;
+    ctx.globalCompositeOperation = part.behind ? "destination-over" : "source-over";
+    ctx.drawImage(separate.get(part.id).overlay, 0, 0);
+  }
 
   const mounted = layers.filter(layer => !layer.detached);
   const left = Math.floor((Math.min(...mounted.map(p => p.bounds[0])) - ground[0]) * scale) - 7;

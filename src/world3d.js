@@ -1682,6 +1682,22 @@
       });
     }
 
+    /* 6D3. Armor follows its own fall from the point of impact. */
+    if (!quiet) for (const drop of state.spiritArmorDrops || []) {
+      drawList.push({
+        wz: drop.wz,
+        prio: 5,
+        draw: function () {
+          const rig = AG.SPIRIT_RIGS?.[drop.type];
+          if (!rig) return;
+          const def = AG.SPIRIT_DEFS[drop.type];
+          const p = project(drop.wx, 0, drop.wz);
+          const sc = (p.scale / CAM.refScale) * def.scale * 0.94;
+          rig.drawFallenPart(ctx, p.x, p.y, sc, drop, (t - drop.at) / AG.SPIRIT_ARMOR_FALL_TIME);
+        }
+      });
+    }
+
     /* 6E. True 3D Projectiles (untouched sprites) */
     for (let i = 0; i < state.projectiles.length; i++) {
       const pr = state.projectiles[i];

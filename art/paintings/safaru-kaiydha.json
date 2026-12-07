@@ -13,8 +13,14 @@
     {"id": "knot", "pivot": [930, 330],
      "points": [[900,170],[1200,170],[1200,610],[1000,610],[900,400]], "sway": 0.06},
     {"id": "ladle", "pivot": [480, 760],
-     "points": [[20,570],[500,570],[500,830],[20,830]], "sway": 0.03}
-  ],
+     "points": [[20,570],[500,570],[500,830],[20,830]], "sway": 0.03},
+    {"id":"eye-near","pivot":[523,420],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
+      "points": [[502,403],[547,403],[547,448],[502,448]],
+      "colors": ["#3d1c0a","#fff5de"]},
+    {"id":"eye-far","pivot":[448,422],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
+      "points": [[429,406],[471,406],[471,450],[429,450]],
+      "colors": ["#3d1c0a","#fff5de"]}
+ ],
   "inkWidth": 0.5,
   "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}
 }

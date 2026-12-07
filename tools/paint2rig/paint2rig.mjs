@@ -28,10 +28,13 @@ function validate(config) {
     if (!slug.test(part.id ?? "") || parts.has(part.id) || !isPoint(part.pivot) || !parts.has(part.parent ?? "body")) {
       throw Error(`Part "${part.id}" requires a unique id, a pivot and an earlier parent`);
     }
-    if ((!part.points && !part.colors) ||
+    const separateImage = part.image && Array.isArray(part.rect) && part.rect.length === 4 &&
+      part.rect.every(Number.isFinite) && part.rect[2] > 0 && part.rect[3] > 0;
+    if ((part.image && !separateImage) ||
+        (!separateImage && !part.points && !part.colors) ||
         (part.points && !(part.points.length >= 3 && part.points.every(isPoint))) ||
         (part.colors && !(part.colors.length && part.colors.every(hex => /^#[\da-f]{6}$/i.test(hex))))) {
-      throw Error(`Part "${part.id}" requires polygon points or hex colors`);
+      throw Error(`Part "${part.id}" requires polygon points, hex colors or an image with a placement rectangle`);
     }
     if ((part.hideBelow !== undefined && !inRange(part.hideBelow, 0, 1)) ||
         (part.expand !== undefined && !inRange(part.expand, 0, 80)) ||
@@ -76,7 +79,7 @@ async function main() {
   validate(config);
   const png = await readFile(painting);
   if (!png.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) throw Error("Input must be a PNG");
-  const { art, source } = await compile(png, config);
+  const { art, source } = await compile(png, config, dirname(resolve(json)));
   const { id, name, height, action, kind } = config;
   const data = art.layers.map(layer => {
     const { paths, ...meta } = layer;

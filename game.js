@@ -440,6 +440,7 @@
     plants: [],
     spirits: [],
     spiritGhosts: [],
+    spiritArmorDrops: [],
     projectiles: [],
     irus: [],
     broomWaves: [],
@@ -674,6 +675,7 @@
     }
     state.spirits = [];
     state.spiritGhosts = [];
+    state.spiritArmorDrops = [];
     state.projectiles = [];
     state.broomWaves = [];
 
@@ -963,6 +965,7 @@
     e.hitFlash = 0.13;
 
     if (e.armor > 0 && !opts.bypassArmor) {
+      const previousArmor = e.armor;
       const armorDmg = opts.armorDamage !== undefined ? opts.armorDamage : dmg;
       if (e.armor >= armorDmg) {
         e.armor -= armorDmg;
@@ -978,6 +981,7 @@
         );
         addFloatText(e.wx, 1.35, e.wz, e.type === "santhi_mariyambu" ? "SACK BURST!" : "CRUST CRACKED!", "#fff6d6");
       }
+      AG.recordSpiritArmorLoss?.(state.spiritArmorDrops, e, previousArmor, state.time);
     } else {
       e.hp -= dmg;
     }
@@ -1592,6 +1596,9 @@
     for (let g = state.spiritGhosts.length - 1; g >= 0; g--) {
       state.spiritGhosts[g].dying += dt / 0.45;
       if (state.spiritGhosts[g].dying >= 1) state.spiritGhosts.splice(g, 1);
+    }
+    for (let i = state.spiritArmorDrops.length - 1; i >= 0; i--) {
+      if (state.time - state.spiritArmorDrops[i].at >= AG.SPIRIT_ARMOR_FALL_TIME) state.spiritArmorDrops.splice(i, 1);
     }
 
     /* Update Maldivian Folklore Spirits */

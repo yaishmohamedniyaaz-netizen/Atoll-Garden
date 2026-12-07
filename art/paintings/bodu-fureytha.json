@@ -1,239 +1,33 @@
 {
- "id": "bodu_fureytha",
- "name": "Bodu Fureytha",
- "kind": "spirit",
- "height": 68,
- "ground": [
-  620,
-  1238
- ],
- "bodyUnderlap": 3,
- "parts": [
-  {
-   "id": "club",
-   "pivot": [
-    250,
-    430
-   ],
-   "points": [
-    [
-     20,
-     320
-    ],
-    [
-     330,
-     300
-    ],
-    [
-     560,
-     250
-    ],
-    [
-     790,
-     180
-    ],
-    [
-     830,
-     40
-    ],
-    [
-     1235,
-     5
-    ],
-    [
-     1235,
-     350
-    ],
-    [
-     1030,
-     380
-    ],
-    [
-     800,
-     400
-    ],
-    [
-     600,
-     420
-    ],
-    [
-     420,
-     470
-    ],
-    [
-     330,
-     540
-    ],
-    [
-     130,
-     590
-    ],
-    [
-     20,
-     590
-    ]
-   ],
-   "sway": 0.02
+  "id": "bodu_fureytha",
+  "name": "Bodu Fureytha",
+  "kind": "spirit",
+  "height": 68,
+  "ground": [
+    620,
+    1238
+  ],
+  "bodyUnderlap": 3,
+  "inkWidth": 0.5,
+  "trace": {
+    "resolution": 640,
+    "layerDifference": 9,
+    "filterSpeckle": 6,
+    "colorPrecision": 7
   },
-  {
-   "id": "arm-right",
-   "pivot": [
-    880,
-    620
-   ],
-   "points": [
-    [
-     790,
-     540
-    ],
-    [
-     1235,
-     540
-    ],
-    [
-     1235,
-     1060
-    ],
-    [
-     790,
-     1060
-    ]
-   ],
-   "sway": 0.03
-  },
-  {
-   "id": "leg-front",
-   "pivot": [
-    380,
-    960
-   ],
-   "points": [
-    [
-     40,
-     930
-    ],
-    [
-     460,
-     930
-    ],
-    [
-     460,
-     1250
-    ],
-    [
-     40,
-     1250
-    ]
-   ],
-   "sway": 0.02
-  },
-  {
-   "id": "leg-back",
-   "pivot": [
-    700,
-    1000
-   ],
-   "points": [
-    [
-     480,
-     980
-    ],
-    [
-     1000,
-     980
-    ],
-    [
-     1000,
-     1250
-    ],
-    [
-     480,
-     1250
-    ]
-   ],
-   "sway": 0.02
-  },
-  {
-   "id": "armor-loin",
-   "pivot": [
-    600,
-    800
-   ],
-   "points": [
-    [
-     240,
-     700
-    ],
-    [
-     840,
-     700
-    ],
-    [
-     840,
-     1040
-    ],
-    [
-     240,
-     1040
-    ]
-   ],
-   "colors": [
-    "#f5a090",
-    "#ffd0b0",
-    "#e05a5a",
-    "#ffe0c8",
-    "#fbb8a0",
-    "#d84a4a",
-    "#e8b030",
-    "#c88a20",
-    "#f0c060"
-   ],
-   "tolerance": 50,
-   "expand": 7,
-   "sway": 0.015
-  },
-  {
-   "id": "armor-shoulder",
-   "pivot": [
-    850,
-    600
-   ],
-   "points": [
-    [
-     610,
-     320
-    ],
-    [
-     1080,
-     320
-    ],
-    [
-     1080,
-     690
-    ],
-    [
-     610,
-     690
-    ]
-   ],
-   "colors": [
-    "#f5a090",
-    "#ffd0b0",
-    "#e05a5a",
-    "#ffe0c8",
-    "#fbb8a0",
-    "#d84a4a"
-   ],
-   "tolerance": 50,
-   "expand": 7,
-   "sway": 0.02
-  }
- ],
- "inkWidth": 0.5,
- "trace": {
-  "resolution": 640,
-  "layerDifference": 9,
-  "filterSpeckle": 6,
-  "colorPrecision": 7
- }
+  "parts": [
+    {"id":"club","image":"bodu-dhoni-beam.png","rect":[24,12,1180,550],"pivot":[600,330],"sway":0.012,"behind":true},
+    {"id":"arm-right","pivot":[880,620],"sway":0.03,
+      "points": [[790,540],[1235,540],[1235,1060],[790,1060]]},
+    {"id":"leg-front","pivot":[380,960],"sway":0.02,
+      "points": [[25,918],[269,917],[326,929],[386,963],[437,1008],[460,1060],[467,1260],[22,1260]]},
+    {"id":"leg-back","pivot":[700,1000],"sway":0.02,
+      "points": [[583,992],[669,955],[738,925],[815,930],[919,995],[1015,1075],[1015,1255],[578,1255]]},
+    {"id":"armor-shoulder","image":"bodu-coral-shoulder.png","rect":[612,329,452,326],"pivot":[825,510],"sway":0.018},
+    {"id":"armor-front","image":"bodu-coral-front.png","rect":[242,751,416,288],"pivot":[445,891],"sway":0.018},
+    {"id":"armor-side","image":"bodu-coral-side.png","rect":[580,753,252,245],"pivot":[710,872],"sway":0.018},
+    {"id":"eye","pivot":[526,374],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
+      "points": [[493,378],[502,353],[532,346],[552,351],[558,383],[542,404],[505,397]],
+      "colors": ["#3d1c0a","#fff5de"]}
+  ]
 }
