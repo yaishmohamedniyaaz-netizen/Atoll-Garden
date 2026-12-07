@@ -1551,6 +1551,11 @@ kbd {
     font-size: 0.68rem;
   }
 
+  /* Icon-only Foth chip: keeps the top-right cluster clear of the painted sun and moon (x ~590-625). */
+  .almanac-btn .icon-btn-label {
+    display: none;
+  }
+
   .ui-svg {
     width: 14px;
     height: 14px;
