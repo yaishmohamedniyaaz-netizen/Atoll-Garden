@@ -1,39 +1,42 @@
-# Atoll Garden
+# Atoll Garden — Maldivian Goathi Defense
 
-Open `index.html` in a modern browser. The game runs locally without a server, build step or external libraries. Keep `index.html`, `style.css`, `game.js` and the `assets` folder together.
+Open `index.html` in any modern browser. The game runs locally with zero build step, server, or external network dependencies. Keep `index.html`, `style.css`, `game.js`, `manifest.webmanifest`, `src/`, and `assets/` together.
 
-Protect the gate of a fictional home garden inspired by Feydhoo in Addu Atoll, Maldives. Place plants in five garden lanes, collect rain for seeds and use a rechargeable Palm Fan to push back salt sprites across five waves.
+Defend a 3D-projected, HD pixel-art **Feydhoo coral-stone *goathi*** (inspired by *Bidheysi Ge* in Addu Atoll, Maldives) across five escalating waves — from golden *Hendhunu* lagoon morning through *Mendhuru* noon, *Hulhangu* monsoon squalls, crimson *Maghrib* dusk, and *Handhuvaru* full-moon night (plus **Endless *Handhuvaru*** mode after victory).
 
-## Tools
+## Maldivian Plant Characters & Traditional Tools
 
-| Key | Tool | Action |
-| --- | --- | --- |
-| `1` | Papaya | Fires seed bursts along one lane. |
-| `2` | Taro | Slows sprites in its lane. |
-| `3` | Coconut Husk | Blocks and pushes nearby sprites. |
-| `4` | Breadfruit | Lobs fruit into its lane or an adjacent lane. |
-| `5` | Rain Tank | Collects rainwater for extra seeds. |
-| `Q` | Palm Fan | Pushes sprites back and stalls them in the selected lane. |
-| `X` | Spade | Clears a plot and returns half the seed cost. |
+| Key | Defender | Thaana | Role |
+| --- | --- | --- | --- |
+| `1` | **Mirihi** | `މިރިހި` | Coastal beach daisy that pops golden **Iru** (+25) sun orbs. |
+| `2` | **Dhivehi Ruh** | `ދިވެހި ރުއް` | Flagship living coconut palm! Slings green *kurumba* down its lane, hurls heavy russet *kaashi* every 4th shot, and stands tall to block leaping *Kashi-Handi*. |
+| `3` | **Kashikeyo** | `ކަށިކެޔޮ` | Stilt-rooted screwpine wall that absorbs heavy hits, shoves spirits back with saw-toothed fronds, and stuns charging *Vigani*. |
+| `4` | **Bilamagu** | `ބިލަމަގު` | Cauliflorous sour bilimbi tree that splashes tart juice to halve spirit speed. |
+| `5` | **Githeyo Mirus** | `ގިތެޔޮ މިރުސް` | Fiery Maldivian Scotch bonnet chili firing twin burning bursts — deals bonus damage and sends *Foolhu Dhigu Handi* scrambling backward! |
+| `6` | **Banbukeyo** | `ބަނބުކެޔޮ` | Addu breadfruit matriarch (with a perched white *Dhon Dheeni* tern) lobbing heavy 3D parabolic mortars across 3 lanes to crack coral armor. |
+| `7` | **Dhunburi** | `ދުނބުރި` | Instant crackling coastal leaf ward that detonates in a 3×3 ember blast — extra effective against *Safaru Kaiydha*! |
+| `Q` | **Iloshi Fathi** | `އިލޮށިފަތި` | Coconut-midrib yard broom that sweeps an entire lane back in a wave of coral sand. |
+| `X` | **Udhali** | `އުދަލި` | Gardening hoe that clears a plot and refunds 50% of its *Iru* cost. |
 
-Choose a plant or tool, then click or tap a plot. On a narrow screen, swipe the board sideways to reach the far plots. With the keyboard, move with arrow keys or `WASD` and use the selected tool with `Enter`. Press `C` to collect rain, `G` to start the next wave early, `Space` to pause or resume, `M` to toggle sound and `Esc` to cancel the tool or close a dialog.
+Five coconut-laden wooden **Gaadiyaa** handcarts guard the *fenda* porch apron as one-time last-line lane savers.
 
-## Setting and sources
+## Maldivian Folklore Spirits
 
-The Island notebook links to the references behind the setting. The garden layout, salt sprites, crop powers and seed economy are fictional. Historic masonry is a reference for the illustrated setting.
+- **Kuda Fureytha (`ކުޑަ ފުރޭތަ`)** — Nimble reef-edge imps marching ashore from the lagoon.
+- **Santhi Mariyambu (`ސަންތި މަރިޔަނބު`)** — Hunched island legend carrying her bursting pearly *dhaiygoani* tooth-sack, hushing close defenders.
+- **Kashi-Handi (`ކަށި ހަންޑި`)** — Swift crimson-shawled sea spirit whose clicking heel-spurs announce her arrival before she vaults over the first low plant.
+- **Vigani (`ވިގަނި`)** — Shadowy straight-line charger crowned with an amber *avahtehi* flame.
+- **Foolhu Dhigu Handi (`ފޫޅުދިގު ހަންޑި`)** — Long-reaching spirit wielding a coiled glowing tether across two tiles; vulnerable to spicy *Githeyo Mirus*.
+- **Safaru Kaiydha (`ސަފަރު ކަތްދަ`)** — Sea-mist matriarch rattling a coconut-shell *dhaani* dipper, summoning mischievous shore attendants and chilling nearby *Mirihi*; startled by crackling *Dhunburi* pops.
+- **Bodu Fureytha (`ބޮޑު ފުރޭތަ`)** — One-eyed reef giant clad in pale *hirigaa* coral-stone armor hefting a weathered *dhoni* beam.
 
-- The Feydhoo restoration documents the compound’s coral-rock walls, pebble yard, house plants and roof rainwater storage plans. [Maldives Heritage Association](https://maldivesheritage.org/heritage-work/restoration-of-bidheysi-ge-feydhoo-island-addu-city/)
-- Addu Atoll’s low-lying islands surround a semi-enclosed lagoon with reefs and wetlands. [UNESCO Biosphere Reserve](https://www.unesco.org/en/mab/addu-atoll)
-- Household rainwater collection and storage are part of the city’s water plan. [Addu City Council](https://adducityplan.mv/en/goals/water-security)
-- Twisting coconut-husk fibres into coir rope is the craft of _roanuveshun_. [Handicraft in Maldives](https://www.nhc.gov.mv/pdf/handicraft%20in%20maldives.pdf#page=10)
+## Controls
 
-## Artwork and type
+- **Mouse / Touch**: Tap a seed card, then tap any swept *kashiveli* courtyard tile. Tap or hover over golden **Iru** orbs to collect them.
+- **Keyboard**: `1`–`7` plants, `Q` *Iloshi Fathi*, `X` *Udhali*, `Arrow` keys or `WASD` + `Enter` to plant, `C` collect all *Iru*, `G` start wave early, `Space` pause, `M` mute, `F` open *Rashuge Foth* Almanac, `Esc` cancel tool or close modal.
 
-The background illustration at `assets/addu-garden.webp` is a fictional island composite generated with the built-in ImageGen tool. Thaana text uses a bundled copy of [Noto Sans Thaana](https://notofonts.github.io/thaana/) under the [SIL Open Font License](assets/noto-sans-thaana-OFL.txt).
+## Setting, Folklore & Attribution
 
-<details>
-<summary>Background art prompt</summary>
+Open **Rashuge Foth (`ރަށުގެ ފޮތް`)** inside the game for plant botany notes, documented Maldivian folklore references (Hasan Ahmed Manik's *Maldivian Myths*, Xavier Romero-Frias's *Folk Tales of the Maldives* & *The Maldive Islanders*, Aishath Naazneen's oral accounts, *Dhauru*, *Maldives Heritage Association*'s Bidheysi Ge restoration, and contemporary Dhivehi picturebook research), and clear distinctions between documented oral tradition and playful game adaptation.
 
-Use case: stylized-concept. Generate a single landscape 3:2 hand-painted gouache game battlefield for ATOLL GARDEN, an original lane-defense game set in a fictional inhabited island garden inspired by traditional domestic compounds on Feydhoo in Addu Atoll, Maldives. No text. Illustrated tabletop terrain, sumptuous pigment texture, restrained natural color, cool light just after a tropical downpour. This is a real-world-inspired Maldivian residential garden, built for ordinary island life. Very low flat coral island with no hills. In the UPPER THIRD only: an Indian Ocean lagoon, turquoise shallows fading to darker reef and a narrow distant flat palm-covered island on the horizon. At the LEFT EDGE, a cropped modest traditional Maldivian domestic house with pale weathered historic coral-stone masonry wall and a simple low woven coconut frond roof, timber door and weathered posts, loose pale kashiveli pebbles in the yard. At RIGHT EDGE, a coconut palm and foliage of breadfruit and banana backed by a curved shore. Leave the CENTER and BOTTOM TWO THIRDS a broad open flat quiet sandy kitchen garden surface, lightly worked pale tan soil, a few subtle gardening furrows and earthen texture fitting underwater-blue shadows. An interactive game grid and sprites will overlay this bare field. Elevated oblique angle. Use ivory sand, varied turquoise, rich rainy greens and coir brown. Documented geographic visual details, fictional layout. No cliffs, hills, mainland landforms, mountains, overwater bungalows, hotel/resort furniture, prayer architecture, flags, religious decoration, text, vehicles, people, spectacle or game HUD.
-
-</details>
+All 3D scenery, character animations, and pixel-art sprites are generated cleanly at runtime via integer pixel-art rasterization (`src/pixel.js`, `src/sprites.js`, `src/world3d.js`) with bundled [Noto Sans Thaana](assets/noto-sans-thaana.ttf) under the [SIL Open Font License](assets/noto-sans-thaana-OFL.txt).

@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Atoll Garden — a kashiveli and sea-glass palette for the Addu setting
+   Atoll Garden — Full-Viewport Maldivian Liyelaa Jehun & Coral-Stone Game UI
+   Landscape-first PvZ mobile functional hierarchy + full portrait adaptation
    ========================================================================== */
 
 @font-face {
@@ -10,32 +11,43 @@
 }
 
 :root {
-  --sand: #f4efe1;
-  --sand-light: #fffcf3;
-  --sand-shade: #e8dfcc;
-  --ink: #163637;
-  --ink-soft: #365554;
-  --rule: #16363730;
-  --rule-strong: #16363762;
+  --bg-deep: #0e222b;
+  --teak-deep: #1e110a;
+  --teak-dark: #2c190f;
+  --teak: #4a2d1b;
+  --teak-mid: #684027;
+  --teak-light: #96633d;
+  --lacquer-red: #ba3b29;
+  --lacquer-red-dark: #7d2217;
+  --lacquer-gold: #ebb73f;
+  --lacquer-gold-soft: #ffe89e;
 
-  --warning: #9e442e;
-  --warning-dark: #79311f;
-  --warning-soft: #f5ded2;
+  --sand: #f4ecda;
+  --sand-light: #fffbf0;
+  --sand-shade: #e3d5ba;
+  --ink: #1a292b;
+  --ink-soft: #3d5557;
+  --lagoon: #157785;
+  --lagoon-dark: #0d4f5c;
+  --lagoon-bright: #34c4be;
+  --palm: #2d7a42;
+  --palm-dark: #1b522a;
 
-  --palm: #28634c;
-  --palm-dark: #164a37;
-  --lagoon: #106370;
-  --lagoon-dark: #0c4651;
-  --lagoon-soft: #dceee9;
-  --sea-glass: #edf7f2;
-  --coir: #b89056;
-  --shadow-soft: 0 3px 10px #16363714;
-  --shadow-card: 0 10px 28px #1136384d;
+  /* Dynamic wave-matched stage bleed palette (updated by game.js) */
+  --pal-sky-top: #4f98d4;
+  --pal-sky-mid: #89c5e8;
+  --pal-sky-low: #f7cfa0;
+  --pal-kandu: #1a4a7a;
+  --pal-falhu-mid: #39cbc4;
+  --pal-falhu-shore: #9ef0e4;
+  --pal-sand-light: #ecdcc0;
+  --pal-sand-dark: #dfcba9;
 
-  --font-serif: Georgia, Cambria, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
-  --font-sans: "Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-serif;
-  --radius-sm: 4px;
-  --radius-md: 7px;
+  --font-display: Georgia, Cambria, "Palatino Linotype", serif;
+  --font-ui: "Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+  --font-thaana: "Noto Sans Thaana", "MV Boli", sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 10px;
 }
 
 *,
@@ -44,590 +56,629 @@
   box-sizing: border-box;
 }
 
-html {
-  background-color: var(--sand);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-text-size-adjust: 100%;
-}
-
+html,
 body {
   margin: 0;
-  min-height: 100vh;
-  color: var(--ink);
-  background: linear-gradient(180deg, var(--sea-glass), var(--sand) 15rem);
-}
-
-.thaana,
-[lang|="dv"] {
-  font-family: "Noto Sans Thaana", "MV Boli", sans-serif;
-  line-height: 1.55;
-}
-
-.app-shell {
+  padding: 0;
   width: 100%;
-  max-width: min(1320px, max(1060px, calc((100svh - 190px) * 1120 / 580 + 36px)));
-  margin: 0 auto;
-  padding: 10px 18px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--sand-light);
+  font-family: var(--font-ui);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Focus visibility for accessible keyboard navigation */
+[lang|="dv"],
+.title-thaana,
+.seed-thaana,
+.thaana-inline,
+.thaana-micro {
+  font-family: var(--font-thaana);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 button:focus-visible,
 a:focus-visible,
-summary:focus-visible,
-#board-scroll:focus-visible,
 #game-canvas:focus-visible {
-  outline: 2px solid var(--lagoon-dark);
+  outline: 2px solid var(--lacquer-gold);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px #10637035;
-}
-
-#board-scroll:focus-visible,
-#game-canvas:focus-visible {
-  outline-offset: -3px;
 }
 
 kbd {
   display: inline-block;
   padding: 1px 5px;
-  font-family: var(--font-sans);
   font-size: 0.78em;
   font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink);
+  color: var(--teak-dark);
   background: var(--sand-light);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid #967b56;
   border-bottom-width: 2px;
   border-radius: 3px;
 }
 
-/* --------------------------------------------------------------------------
-   Top Header & Compact HUD
-   -------------------------------------------------------------------------- */
-.top-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.brand-block {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.game-title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.8rem;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-}
-
-.place-subtitle {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-}
-
-.hud-cluster {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 0 auto;
-  justify-content: center;
-}
-
-.hud-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 11px;
-  background: var(--sea-glass);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  min-height: 40px;
-}
-
-.hud-seeds {
-  min-width: 92px;
-  transition: background-color 180ms ease, border-color 180ms ease;
-}
-
-.hud-seeds.is-gain {
-  background: var(--lagoon-soft);
-  border-color: var(--palm);
-}
-
-.hud-seeds.is-warn {
-  background: var(--warning-soft);
-  border-color: var(--warning);
-}
-
-.hud-gate.is-danger {
-  background: var(--warning-soft);
-  border-color: var(--warning);
-}
-
-.hud-icon {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-}
-
-.hud-meta {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.hud-label {
-  font-size: 0.72rem;
-  color: var(--ink-soft);
-  letter-spacing: 0.02em;
-}
-
-.hud-value {
-  font-size: 1.08rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.hud-value-sm {
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.hud-wave {
-  min-width: 168px;
-}
-
-.hud-gate {
-  min-width: 138px;
-}
-
-.hud-wave-meta,
-.hud-gate-meta {
+/* ==========================================================================
+   Full-Viewport Game Shell (Landscape Default: Left Seed Dock + Dominant Field)
+   ========================================================================== */
+.app-shell {
+  position: fixed;
+  inset: 0;
   width: 100%;
-  gap: 4px;
-}
-
-.hud-wave-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.hud-stage-name {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 0.76rem;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-.progress-track {
-  width: 100%;
-  height: 6px;
-  background: var(--lagoon-soft);
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.progress-fill {
   height: 100%;
-  transition: width 220ms ease;
-}
-
-.wave-fill {
-  background: var(--lagoon);
-}
-
-.gate-fill {
-  background: var(--palm);
-}
-
-.gate-fill.is-mid {
-  background: var(--coir);
-}
-
-.gate-fill.is-low {
-  background: var(--warning);
-}
-
-.header-actions {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+  flex-direction: row;
+  overflow: hidden;
+  background: var(--teak-deep);
 }
 
-.tool-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 5px 10px;
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--sea-glass);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color 140ms ease, border-color 140ms ease;
+/* --------------------------------------------------------------------------
+   Edge-Hugging Carved-Teak Seed Bank Dock (Left Rail in Landscape)
+   -------------------------------------------------------------------------- */
+.seed-dock {
+  position: relative;
+  z-index: 12;
+  flex: 0 0 124px;
+  width: 124px;
+  height: 100%;
+  padding:
+    max(6px, env(safe-area-inset-top, 0px))
+    7px
+    max(6px, env(safe-area-inset-bottom, 0px))
+    max(6px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 224, 160, 0.03) 0 14px,
+      rgba(0, 0, 0, 0.06) 14px 28px
+    ),
+    linear-gradient(90deg, var(--teak-dark) 0%, var(--teak) 42%, var(--teak-mid) 100%);
+  border-right: 2px solid var(--teak-deep);
+  box-shadow: 3px 0 16px rgba(6, 16, 22, 0.45);
 }
 
-.tool-btn:hover {
-  background: var(--lagoon-soft);
+/* Vertical Liyelaa Jehun lacquer accent edge along playfield seam */
+.seed-dock-accent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 3px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--lacquer-red) 0 14px,
+    var(--lacquer-gold) 14px 19px,
+    var(--teak-deep) 19px 24px,
+    var(--lacquer-gold) 24px 29px
+  );
+  opacity: 0.92;
 }
 
-.tool-btn[aria-pressed="true"] {
-  background: var(--lagoon-soft);
-  border-color: var(--lagoon);
-  color: var(--lagoon-dark);
+.shelf-plants {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  height: 100%;
+  min-height: 0;
 }
 
-.btn-icon {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
+@media (min-height: 760px) and (orientation: landscape) {
+  .shelf-plants {
+    grid-template-rows: repeat(7, 92px);
+    align-content: center;
+  }
 }
 
-.btn-icon[hidden] {
+/* Portrait-only 8th slot card for Gaadiyaa (hidden in landscape where bottom badge shows) */
+.gaadiyaa-slot-card {
   display: none;
 }
 
-.header-divider {
-  width: 1px;
-  height: 22px;
-  background: var(--rule);
-  margin: 0 2px;
-}
-
-.link-btn {
-  padding: 6px 7px;
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: #10637070;
-  text-underline-offset: 3px;
-  touch-action: manipulation;
-}
-
-.link-btn:hover {
-  color: var(--lagoon-dark);
-  text-decoration-color: var(--lagoon);
-}
-
-/* Original two-tone interlace inspired by Maldivian palm weaving and coir.
-   The repeating strokes evoke material texture without depicting a specific pattern. */
-.scoarta-border,
-.weave-border {
-  height: 7px;
-  width: 100%;
-  border-block: 1px solid #765a364a;
-  background-color: #e5d5b5;
-  background-repeat: repeat-x;
-  background-position: center;
-  background-size: 16px 6px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 6'%3E%3Cpath d='M-2 5 5 1l8 4 7-4' fill='none' stroke='%23b08a53' stroke-width='1.2'/%3E%3Cpath d='M-3 1 5 5l8-4 9 4' fill='none' stroke='%23f7edcf' stroke-width='1'/%3E%3C/svg%3E");
-}
-
-/* --------------------------------------------------------------------------
-   Main Interactive Illustrated Field
-   -------------------------------------------------------------------------- */
-.main-stage {
+/* Collectible Botanical Seed Packet Card */
+.seed-card {
+  --plant-accent: #e6b830;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-}
-
-.field-frame {
-  position: relative;
+  justify-content: space-between;
+  align-items: stretch;
   min-width: 0;
-  background: var(--sea-glass);
-  border: 1px solid var(--lagoon);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
+  min-height: 0;
+  padding: 4px 5px 4px 7px;
+  font-family: var(--font-ui);
+  text-align: left;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, #fffdf4 0%, #f5ecd7 68%, #e9dab9 100%);
+  border: 2px solid #6e4a2b;
+  border-radius: var(--radius-sm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 3px 0 0 var(--plant-accent),
+    0 2px 4px rgba(15, 10, 6, 0.34);
+  cursor: pointer;
   overflow: hidden;
+  touch-action: manipulation;
+  transition: transform 100ms ease, border-color 110ms ease, box-shadow 110ms ease, filter 120ms ease;
 }
 
-.board-scroll {
-  width: 100%;
-  overflow-x: hidden;
-  overflow-y: hidden;
-  display: flex;
-  justify-content: center;
-  background: var(--lagoon-soft);
+.seed-card:hover {
+  border-color: var(--lacquer-gold);
+  transform: translateX(2px);
 }
 
-.canvas-wrap {
-  width: 100%;
+.seed-card.is-selected {
+  background: linear-gradient(180deg, #fffff7 0%, #faf0c4 100%);
+  border-color: var(--lacquer-gold);
+  box-shadow:
+    inset 3px 0 0 var(--plant-accent),
+    inset 0 0 0 1px var(--lacquer-red),
+    0 0 0 2px rgba(235, 183, 63, 0.72),
+    0 3px 10px rgba(0, 0, 0, 0.42);
+  transform: translateX(3px);
+  z-index: 2;
+}
+
+.seed-card.is-unaffordable {
+  filter: saturate(0.45) brightness(0.84);
+}
+
+.seed-card.is-unaffordable .seed-cost {
+  color: var(--sand-light);
+  background: var(--lacquer-red);
+  border-color: var(--lacquer-red-dark);
+}
+
+.seed-card.is-recharging {
+  cursor: default;
+}
+
+.seed-cd-curtain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0%;
+  background: rgba(16, 20, 26, 0.62);
+  border-bottom: 1.5px solid rgba(255, 232, 158, 0.7);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.seed-cd-curtain[style*="height: 0%"],
+.seed-cd-curtain[style*="height: 0.0%"] {
+  border-bottom: 0;
+}
+
+.hotkey-tag {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  z-index: 5;
+  padding: 0 4px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--sand-light);
+  background: rgba(34, 20, 12, 0.88);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.hotkey-ochre {
+  background: var(--lacquer-red);
+}
+
+.seed-top-row {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 0;
+  flex: 1 1 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.seed-portrait {
+  width: 42px;
+  height: 42px;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex: 0 0 auto;
+}
+
+.seed-cost {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--teak-deep);
+  background: linear-gradient(180deg, #fff1a8, var(--lacquer-gold));
+  border: 1.5px solid #966417;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.seed-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.seed-name {
+  display: block;
+  width: 100%;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.12;
+  color: var(--teak-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seed-thaana {
+  display: block;
+  font-size: 0.64rem;
+  line-height: 1.15;
+  color: var(--lagoon-dark);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Main Playfield Stage (Dominates Screen with Seamless Sky-Lagoon-Sand Bleed)
+   ========================================================================== */
+.play-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--pal-sky-top) 0%,
+    var(--pal-sky-top) 7.5%,
+    var(--pal-sky-mid) 12.5%,
+    var(--pal-sky-low) 20.5%,
+    var(--pal-kandu) 21.2%,
+    var(--pal-falhu-mid) 28.5%,
+    var(--pal-falhu-shore) 33.8%,
+    var(--pal-sand-light) 34.1%,
+    var(--pal-sand-dark) 44%,
+    var(--pal-sand-dark) 100%
+  );
+}
+
+.field-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  container-type: size;
+  overflow: hidden;
 }
 
 #game-canvas {
   display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1120 / 580;
-  cursor: pointer;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: crosshair;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: pan-x pan-y;
+  touch-action: manipulation;
 }
 
-.mobile-scroll-hint {
-  display: none;
-  margin: 0;
-  padding: 4px 10px;
-  font-size: 0.72rem;
-  text-align: center;
-  color: var(--ink-soft);
-  background: var(--sea-glass);
-  border-top: 1px solid var(--rule);
-}
-
-.stage-overlay {
+/* ==========================================================================
+   Top Floating HUD: Resources (Iru), Yard Tools & Far-Edge Menu/Pause
+   ========================================================================== */
+.hud-top {
   position: absolute;
-  inset: 0;
+  top: max(6px, env(safe-area-inset-top, 0px));
+  left: 8px;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-top-left,
+.hud-top-right {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: #0e383e4d;
+  gap: 6px;
   pointer-events: auto;
-  z-index: 4;
 }
 
-.stage-overlay[hidden] {
-  display: none;
-}
-
-.overlay-card {
-  width: 100%;
-  max-width: 470px;
-  max-height: calc(100% - 10px);
-  overflow-y: auto;
-  padding: 20px 22px;
-  background: var(--sand-light);
-  border: 1px solid var(--rule-strong);
+/* Carved Teak & Gold Iru Sun Bank */
+.iru-bank {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 96px;
+  padding: 4px 11px 4px 7px;
+  background: linear-gradient(180deg, #4b2d1b 0%, #2a180e 100%);
+  border: 2px solid var(--lacquer-gold);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 175, 0.35),
+    0 3px 10px rgba(6, 18, 24, 0.42);
+  transition: background-color 150ms ease, transform 140ms ease;
 }
 
-.stage-overlay:has(.overlay-title:not([hidden])) {
-  align-items: flex-end;
-  padding-bottom: clamp(12px, 5vw, 66px);
-  background: linear-gradient(0deg, #0e383e70, #0e383e16 51%, transparent 74%);
+.iru-bank.is-gain {
+  background: linear-gradient(180deg, #2d6634 0%, #1c3f21 100%);
+  transform: scale(1.03);
 }
 
-.overlay-title {
-  max-width: 390px;
-  text-align: left;
+.iru-bank.is-warn {
+  background: linear-gradient(180deg, #8a2319 0%, #54140e 100%);
 }
 
-.overlay-title .overlay-actions {
-  justify-content: flex-start;
+.hud-pixel-icon {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex: 0 0 auto;
 }
 
-.overlay-win {
-  border-color: var(--palm);
-}
-
-.overlay-lose {
-  border-color: var(--warning);
-}
-
-.overlay-kicker {
-  margin: 0 0 4px;
-  font-size: 0.73rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--lagoon-dark);
-}
-
-.overlay-win .overlay-kicker {
-  color: var(--palm-dark);
-}
-
-.overlay-lose .overlay-kicker {
-  color: var(--warning-dark);
-}
-
-.overlay-heading {
-  margin: 0 0 8px;
-  font-family: var(--font-serif);
-  font-size: 1.48rem;
-  line-height: 1.15;
-  color: var(--ink);
-}
-
-.overlay-copy {
-  margin: 0 0 12px;
-  font-size: 0.89rem;
-  line-height: 1.48;
-  color: var(--ink-soft);
-}
-
-.overlay-actions {
+.iru-meta {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  flex-direction: column;
+  line-height: 1.05;
 }
 
-.primary-btn {
-  min-height: 44px;
-  padding: 8px 20px;
-  font-family: var(--font-sans);
-  font-size: 0.92rem;
+.iru-label {
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--sand-light);
-  background: var(--lagoon);
-  border: 1px solid var(--lagoon-dark);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 2px 0 var(--lagoon-dark);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color 140ms ease, transform 120ms ease;
+  color: #e4cfab;
+  letter-spacing: 0.02em;
 }
 
-.primary-btn:hover {
-  background: var(--lagoon-dark);
+.thaana-micro {
+  font-size: 0.7rem;
+  color: var(--lacquer-gold);
+  margin-left: 2px;
 }
 
-.primary-btn:active {
-  transform: translateY(1px);
-}
-
-.secondary-btn {
-  min-height: 44px;
-  padding: 8px 16px;
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--sand);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.secondary-btn:hover {
-  background: var(--sand-shade);
-}
-
-.result-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  background: var(--sand);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  text-align: left;
-}
-
-.result-stat-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 0.82rem;
-}
-
-.result-stat-item dt {
-  color: var(--ink-soft);
-}
-
-.result-stat-item dd {
-  margin: 0;
-  font-weight: 700;
+.iru-value {
+  font-size: 1.15rem;
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--sand-light);
+  text-shadow: 0 1px 0 var(--teak-deep);
 }
 
-/* --------------------------------------------------------------------------
-   Live Status & Prep Strip
-   -------------------------------------------------------------------------- */
-.status-strip {
-  display: flex;
+/* Yard Tool Bank (Iloshi Fathi Broom + Udhali Hoe — PvZ Shovel Dock equivalent) */
+.hud-tools {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 32px;
-  padding: 4px 10px;
-  background: var(--sea-glass);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  gap: 5px;
+  padding: 3px;
+  background: rgba(36, 21, 13, 0.82);
+  border: 1.5px solid rgba(150, 99, 61, 0.9);
+  border-radius: var(--radius-md);
+  box-shadow: 0 3px 10px rgba(6, 18, 24, 0.36);
 }
 
-.feedback-bar {
-  font-size: 0.82rem;
-  line-height: 1.3;
-  color: var(--ink-soft);
-  min-width: 0;
-}
-
-.feedback-bar.is-error {
-  color: var(--warning-dark);
-  font-weight: 700;
-}
-
-.feedback-bar.is-good {
-  color: var(--palm);
-  font-weight: 600;
-}
-
-.feedback-bar.is-info {
-  color: var(--lagoon-dark);
-  font-weight: 600;
-}
-
-.status-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.chip-btn {
+.yard-tool-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
-  padding: 3px 10px;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
+  min-height: 38px;
+  padding: 3px 9px 3px 6px;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: linear-gradient(180deg, #eef9f7 0%, #d4ebe7 100%);
+  border: 2px solid var(--lagoon);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+  transition: transform 100ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.yard-tool-btn:hover {
+  border-color: var(--lacquer-gold);
+  transform: translateY(-1px);
+}
+
+.yard-tool-btn.is-selected {
+  background: linear-gradient(180deg, #fffdf0 0%, #f5eab8 100%);
+  border-color: var(--lacquer-gold);
+  box-shadow: 0 0 0 2px rgba(235, 183, 63, 0.8), inset 0 0 0 1px var(--lacquer-red);
+}
+
+.broom-card.is-ready {
+  border-color: var(--lagoon-bright);
+}
+
+.broom-card.is-cooling {
+  border-style: dashed;
+  filter: saturate(0.75);
+}
+
+.tool-cooldown-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: rgba(21, 119, 133, 0.22);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tool-pixel-icon {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+.yard-tool-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.08;
+  position: relative;
+  z-index: 1;
+}
+
+.yard-tool-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--teak-deep);
+}
+
+.yard-tool-sub {
+  font-size: 0.62rem;
   font-weight: 700;
+  color: var(--lagoon-dark);
+  white-space: nowrap;
+}
+
+.yard-tool-btn .hotkey-tag {
+  top: 1px;
+  left: 2px;
+}
+
+/* Far Top-Right Menu, Almanac & Sound Buttons */
+.icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px 10px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--sand-light);
+  background: linear-gradient(180deg, var(--teak-mid) 0%, var(--teak-dark) 100%);
+  border: 2px solid var(--teak-light);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 150, 0.22),
+    0 3px 10px rgba(6, 18, 24, 0.42);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 100ms ease, border-color 120ms ease;
+}
+
+.icon-pill-btn:hover {
+  border-color: var(--lacquer-gold);
+  filter: brightness(1.08);
+}
+
+.almanac-btn {
+  color: var(--lacquer-gold-soft);
+  background: linear-gradient(180deg, var(--lacquer-red) 0%, var(--lacquer-red-dark) 100%);
+  border-color: #df6d52;
+}
+
+.pause-btn {
+  border-color: var(--lacquer-gold);
+  color: var(--lacquer-gold-soft);
+}
+
+.pause-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, #2d944d 0%, var(--palm-dark) 100%);
+  border-color: #8ee07b;
+  color: var(--sand-light);
+}
+
+.mute-btn {
+  padding: 5px 8px;
+}
+
+.mute-btn[aria-pressed="false"] {
+  opacity: 0.8;
+  border-color: #7d5b42;
+}
+
+.ui-svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.mute-btn[aria-pressed="true"] .icon-sound-off,
+.mute-btn[aria-pressed="false"] .icon-sound-on,
+.pause-btn[aria-pressed="false"] .icon-play,
+.pause-btn[aria-pressed="true"] .icon-pause {
+  display: none;
+}
+
+/* Contextual Floating Quick Chips (Collect Iru & Start Wave) */
+.stage-quick-chips {
+  position: absolute;
+  top: calc(max(6px, env(safe-area-inset-top, 0px)) + 50px);
+  right: max(8px, env(safe-area-inset-right, 0px));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.chip-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 11px;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 800;
   border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(6, 18, 24, 0.38);
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
@@ -637,240 +688,555 @@ kbd {
   display: none;
 }
 
+.chip-gold {
+  color: var(--teak-deep);
+  background: linear-gradient(180deg, #ffe578, var(--lacquer-gold));
+  border: 1.5px solid #8a5612;
+}
+
 .chip-green {
   color: var(--sand-light);
-  background: var(--palm);
-  border: 1px solid var(--palm-dark);
-}
-
-.chip-green:hover {
-  background: var(--palm-dark);
-}
-
-.chip-blue {
-  color: var(--sand-light);
-  background: var(--lagoon);
-  border: 1px solid var(--lagoon-dark);
-}
-
-.chip-blue:hover {
-  background: var(--lagoon-dark);
+  background: linear-gradient(180deg, #2e9c50, var(--palm-dark));
+  border: 1.5px solid #a0e88e;
 }
 
 .chip-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 0.72rem;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.18);
+  font-variant-numeric: tabular-nums;
 }
 
-/* --------------------------------------------------------------------------
-   Unified Seed Shelf & Tools
-   -------------------------------------------------------------------------- */
-.seed-shelf {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) 1px minmax(0, 2fr);
-  gap: 7px;
-  padding: 6px 7px;
-  background: var(--sand-light);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
-}
-
-.shelf-group {
-  display: grid;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.shelf-plants {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  min-width: 0;
-}
-
-.shelf-special {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-width: 0;
-}
-
-.shelf-divider {
-  width: 1px;
-  background: var(--rule);
-  margin: 4px 0;
-}
-
-.seed-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 60px;
-  padding: 6px;
-  font-family: var(--font-sans);
-  text-align: left;
-  color: var(--ink);
-  background: var(--sand);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  overflow: hidden;
-  touch-action: manipulation;
-  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
-}
-
-.seed-card:hover {
-  background: var(--sea-glass);
-  border-color: var(--lagoon);
-}
-
-.seed-card.is-selected {
-  background: var(--lagoon-soft);
-  border-color: var(--lagoon);
-  box-shadow: inset 0 0 0 1px var(--lagoon);
-}
-
-.seed-card.is-unaffordable {
-  color: var(--ink-soft);
-  background: var(--sand-light);
-}
-
-.seed-card.is-unaffordable .seed-cost {
-  color: var(--warning-dark);
-  background: var(--warning-soft);
-  border-color: #9e442e65;
-}
-
-.seed-card:disabled,
-.tool-btn:disabled,
-.chip-btn:disabled {
-  cursor: default;
-  opacity: 0.65;
-}
-
-.seed-economy {
-  border-color: #10637070;
-}
-
-.hotkey-tag {
+/* ==========================================================================
+   Bottom Floating HUD: Gaadiyaa Lane-Defense Pill, Toast & Far-Edge Wave Meter
+   ========================================================================== */
+.hud-bottom {
   position: absolute;
-  top: 3px;
-  left: 4px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1;
-  padding: 2px 4px;
-  color: var(--ink-soft);
-  background: var(--sand-light);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  z-index: 2;
-}
-
-.hotkey-clay {
-  color: var(--lagoon-dark);
-  border-color: #10637065;
-}
-
-.seed-svg {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  position: relative;
-  z-index: 1;
-}
-
-.seed-info {
+  bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  left: 8px;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  z-index: 10;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-bottom-left {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
   min-width: 0;
   flex: 1 1 auto;
-  position: relative;
-  z-index: 1;
 }
 
-.seed-meta-row {
+/* Interactive Gaadiyaa Lane-Defense Wagon Pill */
+.gaadiyaa-pill {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 3px 9px 3px 5px;
+  font-family: var(--font-ui);
+  color: var(--sand-light);
+  background: rgba(34, 20, 12, 0.88);
+  border: 1.5px solid var(--teak-light);
+  border-radius: var(--radius-md);
+  box-shadow: 0 3px 10px rgba(6, 18, 24, 0.42);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.gaadiyaa-pill:hover {
+  border-color: var(--lacquer-gold);
+  background: rgba(54, 32, 19, 0.94);
+}
+
+.gaadiyaa-hud-icon {
+  width: 40px;
+  height: 28px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex: 0 0 auto;
+}
+
+.gaadiyaa-pill-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.06;
+}
+
+.gaadiyaa-pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #e4cfab;
+  white-space: nowrap;
+}
+
+.gaadiyaa-pill-tag {
+  padding: 0 4px;
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--lacquer-gold-soft);
+  background: var(--lacquer-red-dark);
+  border: 1px solid var(--lacquer-red);
+  border-radius: 3px;
+}
+
+.gaadiyaa-pill-count {
+  font-size: 0.84rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--sand-light);
+}
+
+/* Sleek Non-Blocking Tactical Status Toast */
+.feedback-bar {
+  pointer-events: none;
+  min-width: 0;
+  max-width: 440px;
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #e8f5f4;
+  background: rgba(14, 35, 43, 0.82);
+  border: 1px solid rgba(72, 152, 166, 0.55);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(4, 14, 20, 0.34);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feedback-bar.is-error {
+  color: #ffd0c2;
+  background: rgba(88, 22, 18, 0.9);
+  border-color: rgba(232, 92, 68, 0.8);
+  font-weight: 700;
+}
+
+.feedback-bar.is-good {
+  color: #c7ffc2;
+  background: rgba(20, 62, 34, 0.88);
+  border-color: rgba(102, 214, 120, 0.75);
+  font-weight: 700;
+}
+
+.feedback-bar.is-info {
+  color: var(--lacquer-gold-soft);
+  border-color: rgba(235, 183, 63, 0.55);
+}
+
+/* PvZ-Style Carved-Teak Atoll Wave Progress Meter (Far Bottom-Right Edge) */
+.wave-meter {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  width: 242px;
+  padding: 6px 10px 7px;
+  background: linear-gradient(180deg, rgba(72, 43, 25, 0.94) 0%, rgba(36, 20, 12, 0.96) 100%);
+  border: 2px solid var(--teak-light);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 156, 0.24),
+    0 3px 12px rgba(5, 14, 20, 0.5);
+}
+
+.wave-meter.is-surge {
+  border-color: var(--lacquer-gold);
+  box-shadow:
+    0 0 0 1px var(--lacquer-red),
+    0 3px 14px rgba(186, 59, 41, 0.55);
+}
+
+.wave-meter-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  line-height: 1.05;
+}
+
+.wave-num {
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: var(--lacquer-gold-soft);
+  white-space: nowrap;
+}
+
+.wave-stage {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #bfe8e4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wave-track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  background: #170e09;
+  border: 1.5px solid #8a603b;
+  border-radius: 5px;
+  overflow: visible;
+}
+
+.wave-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #1ea39c 0%, #44c97e 65%, #a7ea62 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: width 220ms ease;
+}
+
+.wave-flag-marker {
+  position: absolute;
+  top: -5px;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 200ms ease;
+}
+
+.wave-flag-pole {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 2px;
+  height: 14px;
+  background: var(--lacquer-gold-soft);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.wave-flag-cloth {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 8px;
+  height: 5px;
+  background: var(--lacquer-red);
+  border-top: 1px solid var(--lacquer-gold);
+  border-bottom: 1px solid var(--lacquer-gold);
+  clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%);
+}
+
+.wave-meter.is-surge .wave-flag-marker {
+  transform: translateX(-50%) translateY(-2px) scale(1.14);
+}
+
+.wave-head-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #132833;
+  border: 1.5px solid var(--lacquer-gold);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  min-width: 0;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 3;
+  transition: left 220ms ease;
 }
 
-.seed-name {
-  font-size: 0.84rem;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--ink);
-  overflow-wrap: anywhere;
+#icon-wave-spirit {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-.seed-role {
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: var(--ink-soft);
-  overflow-wrap: anywhere;
-  min-width: 0;
+/* ==========================================================================
+   Full-Screen Game Overlays (Title, Pause Menu, Victory, Defeat)
+   ========================================================================== */
+.stage-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(8, 20, 28, 0.56);
+  backdrop-filter: blur(2px);
 }
 
-.seed-cost {
-  flex: 0 0 auto;
-  padding: 1px 4px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.stage-overlay[hidden] {
+  display: none;
+}
+
+.app-shell.is-title-phase .stage-overlay {
+  background: linear-gradient(
+    0deg,
+    rgba(8, 20, 28, 0.72) 0%,
+    rgba(8, 20, 28, 0.34) 65%,
+    rgba(8, 20, 28, 0.2) 100%
+  );
+  backdrop-filter: none;
+}
+
+.overlay-card {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 18px 20px 16px;
   color: var(--ink);
   background: var(--sand-light);
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  position: relative;
-  z-index: 1;
+  border: 3px solid var(--teak);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 2px var(--lacquer-gold),
+    0 16px 40px rgba(0, 0, 0, 0.58);
+  text-align: center;
 }
 
-.whistle-card {
-  border-color: #10637070;
-  background: var(--sea-glass);
-}
-
-.whistle-card.is-ready {
-  border-color: var(--lagoon);
-}
-
-.whistle-card.is-cooling {
-  border-style: dashed;
-}
-
-.whistle-cooldown-fill {
+.overlay-lacquer-bar {
   position: absolute;
-  left: 0;
   top: 0;
-  bottom: 0;
-  width: 100%;
-  background: #10637022;
-  pointer-events: none;
-  transform-origin: left center;
-  transition: width 150ms linear;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--lacquer-red) 0 18px,
+    var(--lacquer-gold) 18px 24px,
+    var(--teak-dark) 24px 30px,
+    var(--lacquer-gold) 30px 36px
+  );
 }
 
-/* --------------------------------------------------------------------------
-   Help and field notes
-   -------------------------------------------------------------------------- */
+.overlay-title {
+  max-width: 530px;
+  text-align: left;
+}
+
+.overlay-title .overlay-actions {
+  justify-content: flex-start;
+}
+
+.overlay-pause {
+  max-width: 420px;
+}
+
+.overlay-win {
+  border-color: var(--palm-dark);
+}
+
+.overlay-lose {
+  border-color: var(--lacquer-red-dark);
+}
+
+.overlay-kicker {
+  margin: 2px 0 3px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lacquer-red);
+}
+
+.overlay-heading {
+  margin: 0 0 7px;
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  line-height: 1.12;
+  color: var(--teak-dark);
+}
+
+.overlay-title-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.title-thaana {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--lagoon-dark);
+}
+
+.overlay-copy {
+  margin: 0 0 11px;
+  font-size: 0.84rem;
+  line-height: 1.44;
+  color: var(--ink-soft);
+}
+
+.pause-summary-pill {
+  padding: 6px 10px;
+  background: var(--sand);
+  border: 1.5px solid #ccb690;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  color: var(--teak-dark);
+}
+
+/* Title Screen Visual Gaadiyaa Callout */
+.gaadiyaa-callout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 7px 10px;
+  background: var(--sand);
+  border: 1.5px solid #c9b28a;
+  border-left: 4px solid var(--lacquer-red);
+  border-radius: var(--radius-sm);
+}
+
+.gaadiyaa-callout-icon {
+  width: 56px;
+  height: 40px;
+  flex: 0 0 56px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: rgba(15, 36, 44, 0.08);
+  border-radius: 4px;
+}
+
+.gaadiyaa-callout-copy {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--ink);
+}
+
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.overlay-subactions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid #d8c7a8;
+}
+
+.primary-btn {
+  min-height: 42px;
+  padding: 8px 18px;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--sand-light);
+  background: linear-gradient(180deg, #2b984f, var(--palm-dark));
+  border: 2px solid #133b1e;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 0 #102e18;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.08);
+}
+
+.secondary-btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--teak-dark);
+  background: var(--sand);
+  border: 2px solid var(--teak-light);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.secondary-btn:hover {
+  background: var(--sand-shade);
+}
+
+.menu-chip-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--teak-dark);
+  background: var(--sand);
+  border: 1.5px solid #b5976c;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.menu-chip-btn:hover {
+  background: var(--sand-shade);
+  border-color: var(--teak);
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 10px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: var(--sand);
+  border: 1.5px solid #c9b48e;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.result-stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.76rem;
+}
+
+.result-stat-item dt {
+  color: var(--ink-soft);
+  font-size: 0.69rem;
+}
+
+.result-stat-item dd {
+  margin: 0;
+  font-weight: 800;
+  color: var(--teak-dark);
+}
+
+/* ==========================================================================
+   Modals (How to Play & Rashuge Foth Almanac)
+   ========================================================================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: #0e383e89;
+  padding: 12px;
+  background: rgba(8, 19, 26, 0.78);
 }
 
 .modal-backdrop[hidden] {
@@ -879,160 +1245,251 @@ kbd {
 
 .modal-panel {
   width: 100%;
-  max-width: 640px;
-  max-height: min(88vh, 760px);
+  max-width: 700px;
+  max-height: calc(100% - 4px);
   display: flex;
   flex-direction: column;
+  color: var(--ink);
   background: var(--sand-light);
-  border: 1.5px solid var(--rule-strong);
+  border: 3px solid var(--teak);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 0 0 2px var(--lacquer-gold), 0 18px 44px rgba(0, 0, 0, 0.62);
   overflow: hidden;
 }
 
 .modal-panel-wide {
-  max-width: 760px;
+  max-width: 840px;
 }
 
 .modal-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 15px 18px 12px;
-  background: var(--sea-glass);
-  border-bottom: 1px solid var(--rule);
+  gap: 10px;
+  padding: 11px 16px;
+  color: var(--sand-light);
+  background: linear-gradient(180deg, var(--teak-mid), var(--teak));
+  border-bottom: 2px solid var(--lacquer-gold);
 }
 
 .modal-kicker {
   margin: 0 0 2px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--lagoon-dark);
+  color: var(--lacquer-gold-soft);
 }
 
 .modal-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.35rem;
-  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  color: var(--sand-light);
 }
 
 .modal-close {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  font-size: 1.4rem;
-  line-height: 1;
-  color: var(--ink-soft);
-  background: var(--sand-light);
-  border: 1px solid var(--rule-strong);
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  font-size: 1.35rem;
+  color: var(--sand-light);
+  background: var(--teak-dark);
+  border: 1.5px solid var(--teak-light);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .modal-close:hover {
-  color: var(--warning-dark);
-  border-color: var(--warning);
+  background: var(--lacquer-red);
+}
+
+.foth-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--sand-shade);
+  border-bottom: 1.5px solid #c9b48e;
+  flex-wrap: wrap;
+}
+
+.foth-tab {
+  min-height: 34px;
+  padding: 4px 11px;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--teak-dark);
+  background: var(--sand-light);
+  border: 1.5px solid #b59b74;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.foth-tab.is-active {
+  color: var(--sand-light);
+  background: var(--lagoon-dark);
+  border-color: var(--lagoon);
 }
 
 .modal-body {
-  padding: 14px 18px;
+  padding: 12px 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .modal-footer {
-  padding: 11px 18px;
+  padding: 8px 16px;
   display: flex;
   justify-content: flex-end;
   background: var(--sand);
-  border-top: 1px solid var(--rule);
+  border-top: 1.5px solid #ccb997;
 }
 
 .help-grid,
-.culture-grid {
+.culture-grid,
+.foth-grid-inner {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .info-card,
-.fact-card {
-  padding: 11px 13px;
+.fact-card,
+.foth-card {
+  padding: 10px 12px;
   background: var(--sand);
-  border: 1px solid var(--rule);
+  border: 1.5px solid #cbb693;
   border-radius: var(--radius-sm);
+}
+
+.gaadiyaa-help-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 4px solid var(--lacquer-red);
+  background: #f8f0dc;
+}
+
+.gaadiyaa-help-portrait {
+  width: 70px;
+  height: 50px;
+  flex: 0 0 70px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: rgba(15, 36, 44, 0.08);
+  border: 1.5px solid rgba(35, 55, 62, 0.22);
+  border-radius: var(--radius-sm);
+}
+
+.gaadiyaa-help-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.46;
+  color: var(--ink-soft);
+}
+
+.foth-card-spirit {
+  background: #eff4f6;
+  border-color: #9bb5be;
+}
+
+.foth-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.foth-portrait {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: rgba(15, 36, 44, 0.1);
+  border: 1.5px solid rgba(35, 55, 62, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.foth-portrait-wide {
+  width: 68px;
+  height: 50px;
+  flex: 0 0 68px;
+}
+
+.foth-titles h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--teak-dark);
+}
+
+.thaana-inline {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--lagoon-dark);
+  margin-left: 4px;
+}
+
+.foth-sub {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.foth-notes p,
+.fact-card p {
+  margin: 0 0 6px;
+  font-size: 0.79rem;
+  line-height: 1.44;
+  color: var(--ink-soft);
+}
+
+.foth-notes p:last-child {
+  margin-bottom: 0;
 }
 
 .info-card h3,
 .fact-card h3 {
   margin: 0 0 6px;
-  font-family: var(--font-serif);
-  font-size: 0.98rem;
-  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  color: var(--teak-dark);
 }
 
 .info-card ul {
   margin: 0;
   padding-left: 17px;
-  font-size: 0.84rem;
-  line-height: 1.46;
+  font-size: 0.8rem;
+  line-height: 1.44;
   color: var(--ink-soft);
 }
 
 .info-card li + li {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 .keys-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 12px;
-  font-size: 0.81rem;
+  font-size: 0.78rem;
   color: var(--ink-soft);
-}
-
-.en-help {
-  padding: 9px 12px;
-  background: var(--sea-glass);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius-sm);
-  font-size: 0.82rem;
-  color: var(--ink-soft);
-}
-
-.en-help summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--lagoon-dark);
-}
-
-.en-help p {
-  margin: 7px 0 0;
-  line-height: 1.48;
 }
 
 .culture-disclaimer {
-  margin: 0;
-  padding: 10px 12px;
-  font-size: 0.84rem;
-  line-height: 1.45;
+  margin: 0 0 8px;
+  padding: 8px 11px;
+  font-size: 0.8rem;
+  line-height: 1.42;
   color: var(--ink);
-  background: var(--sea-glass);
+  background: #e2f2ef;
   border-left: 3px solid var(--lagoon);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.fact-card p {
-  margin: 0 0 8px;
-  font-size: 0.83rem;
-  line-height: 1.47;
-  color: var(--ink-soft);
 }
 
 .fact-links {
@@ -1042,251 +1499,732 @@ kbd {
 }
 
 .fact-links a {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.77rem;
+  font-weight: 700;
   color: var(--lagoon-dark);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
-.fact-links a:hover {
-  color: var(--warning-dark);
-}
-
-/* --------------------------------------------------------------------------
-   Responsive Breakpoints (Tablet & 390px Mobile Width)
-   -------------------------------------------------------------------------- */
-@media (max-width: 1020px) {
-  .seed-shelf {
-    grid-template-columns: 1fr;
-  }
-
-  .shelf-divider {
-    display: none;
-  }
-}
-
-@media (min-width: 1021px) and (max-height: 800px) {
-  .app-shell {
-    max-width: min(1320px, max(986px, calc((100svh - 228px) * 1120 / 580 + 36px)));
-  }
-
-  .top-header {
-    gap: 8px;
-  }
-
-  .game-title {
-    font-size: 1.65rem;
-  }
-
-  .hud-cluster,
-  .header-actions {
-    gap: 4px;
-  }
-
-  .hud-pill {
-    padding-inline: 7px;
-  }
-
-  .hud-seeds {
-    min-width: 76px;
-  }
-
-  .hud-gate {
-    min-width: 125px;
-  }
-
-  .hud-wave {
-    min-width: 98px;
-  }
-
-  .hud-stage-name {
-    display: none;
-  }
-
-  .tool-btn,
-  .link-btn {
-    padding-inline: 6px;
-  }
-
-  .seed-card {
-    gap: 5px;
-  }
-
-  .seed-svg {
-    width: 29px;
-    height: 29px;
-    flex-basis: 29px;
-  }
-}
-
-@media (max-width: 720px) {
-  .app-shell {
-    padding: 8px 10px 14px;
-    gap: 7px;
-    max-width: 100%;
-  }
-
-  .top-header {
-    gap: 7px;
-  }
-
-  .brand-block {
-    flex: 1 1 auto;
-  }
-
-  .game-title {
-    font-size: 1.55rem;
-  }
-
-  .place-subtitle {
-    font-size: 0.68rem;
-  }
-
-  .header-actions {
-    width: 100%;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .tool-btn {
-    min-height: 44px;
-    padding: 5px 6px;
-    font-size: 0.76rem;
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-
-  .header-divider {
-    display: none;
-  }
-
-  .link-btn {
-    min-height: 44px;
-    padding-inline: 5px;
-    font-size: 0.76rem;
-  }
-
-  .hud-cluster {
-    width: 100%;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .hud-pill {
-    min-width: 0;
-    padding: 5px 8px;
-    gap: 6px;
-  }
-
-  .hud-stage-name {
-    display: none;
-  }
-
-  .hud-value {
-    font-size: 0.96rem;
-  }
-
-  /* Contained horizontal scroll for playable 5x7 board at 390px, zero page overflow */
-  .board-scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-    justify-content: flex-start;
-    overscroll-behavior-x: contain;
-  }
-
-  .canvas-wrap {
-    flex: 0 0 700px;
-    width: 700px;
-    justify-content: flex-start;
-  }
-
-  #game-canvas {
-    width: 100%;
-  }
-
-  .mobile-scroll-hint {
-    display: block;
-    min-height: 25px;
-    line-height: 16px;
-  }
-
-  /* Keep overlay controls clear of the scroll instruction in the bottom strip. */
-  .stage-overlay,
-  .stage-overlay:has(.overlay-title:not([hidden])) {
-    padding: 10px;
-    bottom: 25px;
-  }
-
-  .overlay-card {
-    padding: 14px 14px;
-    max-width: 100%;
-  }
-
-  .overlay-heading {
-    font-size: 1.22rem;
-  }
-
-  .overlay-copy {
-    font-size: 0.82rem;
-    margin-bottom: 10px;
-  }
-
-  .status-strip {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    padding: 6px 8px;
-  }
-
-  .status-controls {
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
-
-  .chip-btn {
-    min-height: 44px;
+/* ==========================================================================
+   Compact Landscape Breakpoint (Mobile Phones: 844x390, 667x375, etc.)
+   Zero page scroll · Every plant, tool, wave meter & pause instantly reachable
+   ========================================================================== */
+@media (max-height: 540px) and (orientation: landscape) {
+  .seed-dock {
+    flex: 0 0 92px;
+    width: 92px;
+    padding:
+      max(3px, env(safe-area-inset-top, 0px))
+      6px
+      max(3px, env(safe-area-inset-bottom, 0px))
+      max(4px, env(safe-area-inset-left, 0px));
   }
 
   .shelf-plants {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .shelf-special {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 3px;
   }
 
   .seed-card {
-    min-width: 0;
-    min-height: 54px;
-    padding: 6px 7px;
+    padding: 2px 4px 2px 6px;
+    border-width: 1.5px;
+    border-radius: 5px;
   }
 
-  .seed-economy {
-    grid-column: 1 / -1;
+  .seed-card .hotkey-tag,
+  .yard-tool-btn .hotkey-tag {
+    display: none;
   }
 
-  .seed-svg {
+  .seed-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  .seed-cost {
+    padding: 1px 5px;
+    font-size: 0.66rem;
+    border-width: 1px;
+  }
+
+  .seed-name {
+    font-size: 0.6rem;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .seed-thaana {
+    display: none;
+  }
+
+  .hud-top {
+    top: max(4px, env(safe-area-inset-top, 0px));
+    left: 6px;
+    right: max(6px, env(safe-area-inset-right, 0px));
+    gap: 5px;
+  }
+
+  .hud-top-left,
+  .hud-top-right {
+    gap: 4px;
+  }
+
+  .iru-bank {
+    min-height: 34px;
+    min-width: 74px;
+    padding: 2px 8px 2px 5px;
+    gap: 5px;
+    border-radius: 8px;
+  }
+
+  .hud-pixel-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .iru-label {
+    font-size: 0.56rem;
+  }
+
+  .thaana-micro {
+    display: none;
+  }
+
+  .iru-value {
+    font-size: 0.96rem;
+  }
+
+  .hud-tools {
+    padding: 2px;
+    gap: 4px;
+    border-radius: 8px;
+  }
+
+  .yard-tool-btn {
+    min-height: 30px;
+    padding: 2px 7px 2px 5px;
+    gap: 4px;
+    border-width: 1.5px;
+  }
+
+  .tool-pixel-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .yard-tool-name {
+    font-size: 0.66rem;
+  }
+
+  .yard-tool-sub {
+    font-size: 0.55rem;
+  }
+
+  .icon-pill-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    border-radius: 8px;
+  }
+
+  .ui-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .stage-quick-chips {
+    top: calc(max(4px, env(safe-area-inset-top, 0px)) + 40px);
+    right: max(6px, env(safe-area-inset-right, 0px));
+    gap: 5px;
+  }
+
+  .chip-btn {
+    min-height: 28px;
+    padding: 3px 9px;
+    font-size: 0.68rem;
+  }
+
+  .hud-bottom {
+    bottom: max(4px, env(safe-area-inset-bottom, 0px));
+    left: 6px;
+    right: max(6px, env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+
+  .gaadiyaa-pill {
+    min-height: 30px;
+    padding: 2px 7px 2px 4px;
+    gap: 4px;
+    border-radius: 8px;
+  }
+
+  .gaadiyaa-hud-icon {
     width: 34px;
-    height: 34px;
-    flex-basis: 34px;
+    height: 24px;
   }
 
-  .help-grid,
-  .culture-grid {
-    grid-template-columns: 1fr;
+  .gaadiyaa-pill-label {
+    font-size: 0.56rem;
+  }
+
+  .gaadiyaa-pill-tag {
+    font-size: 0.5rem;
+  }
+
+  .gaadiyaa-pill-count {
+    font-size: 0.74rem;
+  }
+
+  .feedback-bar {
+    padding: 4px 9px;
+    font-size: 0.68rem;
+    max-width: 280px;
+  }
+
+  .wave-meter {
+    width: 196px;
+    padding: 4px 8px 5px;
+    border-radius: 8px;
+  }
+
+  .wave-meter-top {
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+
+  .wave-num {
+    font-size: 0.68rem;
+  }
+
+  .wave-stage {
+    font-size: 0.6rem;
+  }
+
+  .wave-track {
+    height: 8px;
+  }
+
+  .wave-head-marker {
+    width: 15px;
+    height: 15px;
+  }
+
+  #icon-wave-spirit {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Compact non-scrolling overlays for 375px / 390px tall landscape viewports */
+  .stage-overlay {
+    padding: 8px;
+  }
+
+  .overlay-card {
+    padding: 13px 16px 12px;
+    max-width: 500px;
+  }
+
+  .overlay-kicker {
+    font-size: 0.63rem;
+    margin-bottom: 2px;
+  }
+
+  .overlay-heading {
+    font-size: 1.2rem;
+    margin-bottom: 5px;
+  }
+
+  .title-thaana {
+    font-size: 0.86rem;
+  }
+
+  .overlay-copy {
+    font-size: 0.75rem;
+    line-height: 1.36;
+    margin-bottom: 8px;
+  }
+
+  .gaadiyaa-callout {
+    margin-bottom: 9px;
+    padding: 5px 8px;
+    gap: 8px;
+  }
+
+  .gaadiyaa-callout-icon {
+    width: 48px;
+    height: 34px;
+    flex-basis: 48px;
+  }
+
+  .gaadiyaa-callout-copy {
+    font-size: 0.69rem;
+    line-height: 1.3;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    min-height: 36px;
+    padding: 6px 13px;
+    font-size: 0.78rem;
+  }
+
+  .menu-chip-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+  }
+
+  .overlay-subactions {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+
+  .result-stats {
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    gap: 4px 8px;
+  }
+
+  /* Compact modals for 375px/390px landscape */
+  .modal-backdrop {
+    padding: 6px;
+  }
+
+  .modal-header {
+    padding: 7px 12px;
+  }
+
+  .modal-title {
+    font-size: 1.02rem;
+  }
+
+  .modal-close {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    font-size: 1.15rem;
+  }
+
+  .foth-tabs {
+    padding: 5px 12px;
+    gap: 5px;
+  }
+
+  .foth-tab {
+    min-height: 30px;
+    padding: 3px 9px;
+    font-size: 0.74rem;
+  }
+
+  .modal-body {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .modal-footer {
+    padding: 6px 12px;
   }
 }
 
-/* --------------------------------------------------------------------------
-   Reduced Motion Support
-   -------------------------------------------------------------------------- */
+/* Extra-compact phone landscape (e.g. 667x375 iPhone SE / 8) */
+@media (max-width: 740px) and (max-height: 460px) and (orientation: landscape) {
+  .seed-dock {
+    flex: 0 0 82px;
+    width: 82px;
+    padding: 3px 5px 3px 4px;
+  }
+
+  .seed-card {
+    padding: 2px 3px 2px 5px;
+  }
+
+  .seed-portrait {
+    width: 28px;
+    height: 28px;
+  }
+
+  .seed-cost {
+    padding: 1px 4px;
+    font-size: 0.62rem;
+  }
+
+  .seed-name {
+    font-size: 0.56rem;
+    letter-spacing: -0.025em;
+  }
+
+  .iru-bank {
+    min-width: 68px;
+    padding: 2px 7px 2px 5px;
+  }
+
+  .almanac-btn .icon-btn-label {
+    display: none;
+  }
+
+  .almanac-btn {
+    padding: 4px 7px;
+  }
+
+  .gaadiyaa-pill-tag {
+    display: none;
+  }
+
+  .feedback-bar {
+    flex: 1 1 auto;
+    max-width: 265px;
+    font-size: 0.65rem;
+  }
+
+  .wave-meter {
+    width: 174px;
+  }
+}
+
+/* ==========================================================================
+   Portrait Layout Adaptation (390x844, 375x667, Portrait Tablets)
+   Top HUD -> Full-Width 16:9 Playfield -> Wave & Status Bar -> 4x2 Seed Tray
+   ========================================================================== */
+@media (orientation: portrait) and (max-width: 900px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .play-stage {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+    background: var(--bg-deep);
+  }
+
+  .hud-top {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    flex: 0 0 auto;
+    padding:
+      max(6px, env(safe-area-inset-top, 0px))
+      8px
+      6px
+      8px;
+    background: linear-gradient(180deg, var(--teak-mid) 0%, var(--teak-dark) 100%);
+    border-bottom: 2px solid var(--teak-deep);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .hud-top-left,
+  .hud-top-right {
+    gap: 5px;
+  }
+
+  .iru-bank {
+    min-height: 36px;
+    min-width: 64px;
+    padding: 2px 7px 2px 5px;
+    gap: 4px;
+  }
+
+  .hud-pixel-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .iru-label {
+    font-size: 0.56rem;
+  }
+
+  .thaana-micro {
+    display: none;
+  }
+
+  .iru-value {
+    font-size: 0.96rem;
+  }
+
+  .hud-tools {
+    padding: 2px;
+    gap: 3px;
+  }
+
+  .yard-tool-btn {
+    min-height: 34px;
+    padding: 2px 5px 2px 4px;
+    gap: 3px;
+  }
+
+  .yard-tool-btn .hotkey-tag {
+    display: none;
+  }
+
+  .tool-pixel-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .yard-tool-name {
+    font-size: 0.62rem;
+  }
+
+  .yard-tool-sub {
+    font-size: 0.53rem;
+  }
+
+  .icon-pill-btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 5px 7px;
+  }
+
+  .almanac-btn .icon-btn-label,
+  .pause-btn .icon-btn-label {
+    display: none;
+  }
+
+  .field-viewport {
+    flex: 1 1 auto;
+    min-height: 195px;
+    background: linear-gradient(
+      180deg,
+      var(--pal-sky-top) 0% 50%,
+      var(--pal-sand-dark) 50% 100%
+    );
+  }
+
+  .stage-quick-chips {
+    top: calc(max(6px, env(safe-area-inset-top, 0px)) + 54px);
+    right: 8px;
+  }
+
+  .hud-bottom {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px 8px;
+    background: linear-gradient(180deg, #16333e 0%, #10262f 100%);
+    border-top: 2px solid #285b6a;
+    pointer-events: auto;
+  }
+
+  .hud-bottom-left {
+    width: 100%;
+    order: 2;
+  }
+
+  /* In portrait, Gaadiyaa moves into the clean 8th slot of the 4x2 seed tray */
+  .gaadiyaa-pill {
+    display: none;
+  }
+
+  .feedback-bar {
+    width: 100%;
+    max-width: none;
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    background: rgba(10, 24, 30, 0.55);
+  }
+
+  .wave-meter {
+    order: 1;
+    width: 100%;
+    padding: 5px 9px 6px;
+  }
+
+  /* Bottom Thumb-Zone 4x2 Seed Bank Tray */
+  .seed-dock {
+    order: 2;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    padding:
+      8px
+      8px
+      max(8px, env(safe-area-inset-bottom, 0px))
+      8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    border-right: 0;
+    border-top: 2px solid var(--teak-deep);
+    box-shadow: 0 -4px 16px rgba(6, 16, 22, 0.45);
+  }
+
+  .seed-dock-accent {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: auto;
+    height: 3px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--lacquer-red) 0 14px,
+      var(--lacquer-gold) 14px 19px,
+      var(--teak-deep) 19px 24px,
+      var(--lacquer-gold) 24px 29px
+    );
+  }
+
+  /* Flatten shelf-plants into the 4-col seed-dock grid so the 8th Gaadiyaa card sits flush */
+  .shelf-plants {
+    display: contents;
+  }
+
+  .seed-card {
+    min-height: 68px;
+    padding: 4px 5px 4px 6px;
+    text-align: center;
+  }
+
+  .seed-card:hover {
+    transform: translateY(-1px);
+  }
+
+  .seed-card.is-selected {
+    transform: translateY(-2px);
+  }
+
+  .seed-card .hotkey-tag {
+    display: none;
+  }
+
+  .seed-top-row {
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .seed-portrait {
+    width: 36px;
+    height: 36px;
+  }
+
+  .seed-cost {
+    padding: 1px 5px;
+    font-size: 0.68rem;
+  }
+
+  .seed-info {
+    align-items: center;
+  }
+
+  .seed-name {
+    font-size: 0.65rem;
+    text-align: center;
+  }
+
+  .seed-thaana {
+    display: none;
+  }
+
+  .gaadiyaa-slot-card {
+    --plant-accent: #ba3b29;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(180deg, #f9f2e2 0%, #e7d6b4 100%);
+    border-color: var(--lacquer-red-dark);
+  }
+
+  .gaadiyaa-slot-badge {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    padding: 0 4px;
+    font-size: 0.54rem;
+    font-weight: 800;
+    color: var(--lacquer-gold-soft);
+    background: var(--lacquer-red-dark);
+    border-radius: 3px;
+    z-index: 2;
+  }
+
+  .gaadiyaa-slot-portrait {
+    width: 48px;
+    height: 34px;
+    margin-top: 2px;
+  }
+
+  .gaadiyaa-slot-card .seed-info {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .gaadiyaa-slot-card .seed-name {
+    width: auto;
+    font-size: 0.62rem;
+    text-align: left;
+  }
+
+  .gaadiyaa-slot-count {
+    font-size: 0.64rem;
+    padding: 1px 4px;
+  }
+
+  .help-grid,
+  .culture-grid,
+  .foth-grid-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .result-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gaadiyaa-help-card {
+    flex-direction: column;
+    text-align: left;
+    align-items: flex-start;
+  }
+}
+
+/* Tight short portrait phones (e.g. 375x667 iPhone SE) */
+@media (orientation: portrait) and (max-height: 700px) and (max-width: 500px) {
+  .hud-top {
+    padding: 4px 6px;
+  }
+
+  .yard-tool-meta {
+    display: none;
+  }
+
+  .yard-tool-btn {
+    padding: 3px 6px;
+  }
+
+  .seed-dock {
+    padding: 6px 6px max(6px, env(safe-area-inset-bottom, 0px)) 6px;
+    gap: 4px;
+  }
+
+  .seed-card {
+    min-height: 60px;
+    padding: 3px 4px 3px 5px;
+  }
+
+  .seed-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  .gaadiyaa-slot-portrait {
+    width: 44px;
+    height: 30px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1294,6 +2232,5 @@ kbd {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

@@ -1,0 +1,4 @@
+# Old experiment copies stay on disk but out of git
+lacquer-*/
+node_modules/
+*.zip

@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Atoll Garden",
+  "short_name": "Atoll Garden",
+  "description": "Defend a 3D pixel-art Feydhoo coral-stone goathi with Maldivian palms and plants against classic island folklore spirits.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11242b",
+  "theme_color": "#0c4651",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

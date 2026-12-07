@@ -1,0 +1,680 @@
+/* ==========================================================================
+   Atoll Garden — Authentic Maldivian Roster, Folklore, Waves & Palettes
+   Feydhoo-inspired coral-stone goathi (Addu Atoll, Maldives)
+   ========================================================================== */
+
+(function (global) {
+  "use strict";
+
+  const AG = (global.AtollGarden = global.AtollGarden || {});
+
+  AG.CONFIG = {
+    PIXEL_W: 640,
+    PIXEL_H: 360,
+    ROWS: 5,
+    COLS: 8,
+    CELL_X: 1.0,
+    CELL_Z: 1.25,
+    STARTING_IRU: 150,
+    PASSIVE_IRU_INTERVAL: 9.5,
+    PASSIVE_IRU_VALUE: 25,
+    BROOM_COOLDOWN: 20,
+    WELL_DROP_INTERVAL: 24,
+    HOUSE_BREACH_X: -0.62,
+    GAADIYAA_X: -0.44,
+    SPAWN_X: 9.25
+  };
+
+  /* ------------------------------------------------------------------------
+     Authentic Maldivian Plant Characters (All Expressive Living Defenders)
+     Verified Dhivehi Latin + Thaana spellings (Dhivehi Radheef / Addu lore)
+     ------------------------------------------------------------------------ */
+  AG.PLANT_ORDER = [
+    "mirihi",
+    "ruh",
+    "kashikeyo",
+    "bilamagu",
+    "mirus",
+    "banbukeyo",
+    "dhunburi"
+  ];
+
+  AG.PLANT_DEFS = {
+    mirihi: {
+      id: "mirihi",
+      hotkey: "1",
+      name: "Mirihi",
+      thaana: "މިރިހި",
+      english: "Coastal Beach Daisy",
+      role: "Produces Iru",
+      cost: 50,
+      recharge: 5.5,
+      hp: 100,
+      cooldown: 9.2,
+      initialCooldown: 4.5,
+      iruValue: 25,
+      tagColor: "#e6b830",
+      hint: "Mirihi (50 Iru) — sunny island beach daisy that pops golden Iru (+25) onto the sand.",
+      loreFact: "Native golden coastal daisy (Wollastonia biflora) that thrives in bright sun and salt spray along Maldivian island shores.",
+      loreAdapt: "Reimagined as a beaming sun-gathering character that tosses warm Iru orbs to fund your garden."
+    },
+    ruh: {
+      id: "ruh",
+      hotkey: "2",
+      name: "Dhivehi Ruh",
+      thaana: "ދިވެހި ރުއް",
+      english: "Coconut Palm",
+      role: "Coconut striker",
+      cost: 100,
+      recharge: 5.5,
+      hp: 135,
+      cooldown: 1.55,
+      damage: 22,
+      kaashiEvery: 4,
+      kaashiDamage: 46,
+      kaashiKnockback: 0.28,
+      tallBlock: true,
+      tagColor: "#3e8b48",
+      hint: "Dhivehi Ruh (100 Iru) — flagship coconut palm! Slings green kurumba down its lane; every 4th shot hurls a heavy russet kaashi.",
+      loreFact: "Cocos nucifera — national tree of the Maldives. Its nuts progress from young drinking kurumba (ކުރުނބާ) to heavy mature kaashi (ކާށި), while fann fronds weave roofs and coir makes roanu rope.",
+      loreAdapt: "Brought to life as the proud hero of the goathi: arches its frond crown back like a catapult and stands tall enough to block leaping Kashi-Handi."
+    },
+    kashikeyo: {
+      id: "kashikeyo",
+      hotkey: "3",
+      name: "Kashikeyo",
+      thaana: "ކަށިކެޔޮ",
+      english: "Screwpine Shield",
+      role: "Spiky wall",
+      cost: 50,
+      recharge: 14.0,
+      hp: 520,
+      cooldown: 2.2,
+      thumpRange: 1.05,
+      thumpDamage: 18,
+      thumpKnockback: 0.24,
+      tagColor: "#df762a",
+      hint: "Kashikeyo (50 Iru) — stilt-rooted screwpine wall with saw-toothed fronds that absorb heavy hits and shove close spirits back.",
+      loreFact: "Coastal screwpine (Pandanus tectorius) propped on aerial stilt roots, bearing saw-edged sword leaves and glowing sunset-orange segmented fruit wedges chewed sweet or pressed into fani.",
+      loreAdapt: "Stubborn frontline bouncer that digs its stilt roots into the kashiveli sand, stops charging Vigani cold, and bats spirits back with prickly leaves."
+    },
+    bilamagu: {
+      id: "bilamagu",
+      hotkey: "4",
+      name: "Bilamagu",
+      thaana: "ބިލަމަގު",
+      english: "Sour Bilimbi",
+      role: "Sour slow",
+      cost: 125,
+      recharge: 7.0,
+      hp: 115,
+      cooldown: 1.75,
+      damage: 18,
+      slowFactor: 0.5,
+      slowDuration: 3.8,
+      splashRadius: 0.55,
+      tagColor: "#8eb936",
+      hint: "Bilamagu (125 Iru) — flings lip-puckering sour bilimbi from its trunk that splash and slow spirits by half.",
+      loreFact: "Averrhoa bilimbi — beloved yard tree whose crimson star blossoms and glossy chartreuse sour fruits sprout straight off its bare bark for asaara pickles and satani.",
+      loreAdapt: "Cheeky sour prankster that shakes waxy bilimbi darts straight off its bark to make fast spirits pucker up and crawl."
+    },
+    mirus: {
+      id: "mirus",
+      hotkey: "5",
+      name: "Githeyo Mirus",
+      thaana: "ގިތެޔޮ މިރުސް",
+      english: "Scotch Bonnet Chili",
+      role: "Fiery burst",
+      cost: 150,
+      recharge: 8.5,
+      hp: 115,
+      cooldown: 1.6,
+      burstCount: 2,
+      burstGap: 0.16,
+      damage: 20,
+      burnDps: 8,
+      burnDuration: 2.6,
+      handiBonus: 1.65,
+      tagColor: "#d93b2b",
+      hint: "Githeyo Mirus (150 Iru) — blasts twin blazing chili bursts that burn spirits. Extra effective against Foolhu Dhigu Handi!",
+      loreFact: "Fiery Maldivian Scotch bonnet chili (Capsicum chinense), essential to mashuni, garudhiya, and the spicy lonumirus paste Amina Bi used in folklore to drive away Foolhu Dhigu Handi.",
+      loreAdapt: "Hot-headed chili firecracker that puffs steam and spits blazing twin embers, sending Foolhu Dhigu Handi reeling back."
+    },
+    banbukeyo: {
+      id: "banbukeyo",
+      hotkey: "6",
+      name: "Banbukeyo",
+      thaana: "ބަނބުކެޔޮ",
+      english: "Breadfruit Mortar",
+      role: "3-lane lobber",
+      cost: 175,
+      recharge: 10.0,
+      hp: 125,
+      cooldown: 2.45,
+      damage: 44,
+      armorDamage: 68,
+      splashDamage: 22,
+      splashRadius: 0.85,
+      tagColor: "#538d46",
+      hint: "Banbukeyo (175 Iru) — Addu breadfruit matriarch lobbing heavy fruit in 3D arcs across 3 lanes; shatters Bodu Fureytha armor.",
+      loreFact: "Artocarpus altilis — foundational Maldivian food tree recorded in Feydhoo's Bidheysi Ge yard. Addu's emblem bird, the pure-white Dhon Dheeni (ދޮންދީނި) tern, famously perches on its bare branches.",
+      loreAdapt: "Steady 3-lane mortar guardian with a fluttering Dhon Dheeni companion; lobs heavy pebbled breadfruits high over shields to smash armored reef brutes."
+    },
+    dhunburi: {
+      id: "dhunburi",
+      hotkey: "7",
+      name: "Dhunburi",
+      thaana: "ދުނބުރި",
+      english: "Crackling Ward",
+      role: "3x3 ember pop",
+      cost: 125,
+      recharge: 24.0,
+      hp: 300,
+      fuseTime: 0.95,
+      blastDamage: 260,
+      blastRadiusX: 1.65,
+      blastRadiusZ: 1.55,
+      safaruBonus: 1.7,
+      instant: true,
+      tagColor: "#ef7e28",
+      hint: "Dhunburi (125 Iru) — instant crackling ember ward! Detonates in a 3×3 popping shockwave that startles Safaru Kaiydha.",
+      loreFact: "Ochrosia oppositifolia — broad-leaved coastal tree whose leaves crackle and pop loudly in twilight yard fires, traditionally burned outside Maldivian homes to scare away Safaru Kaiydha.",
+      loreAdapt: "Instant-use popping ember bundle (PvZ explosive role) that flares with bright sparks, blasting a 3×3 patch and scattering Safaru Kaiydha's procession."
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     Authentic Maldivian Folklore Spirits
+     Every entry distinguishes verified oral tradition from game adaptation.
+     ------------------------------------------------------------------------ */
+  AG.SPIRIT_ORDER = [
+    "kuda_fureytha",
+    "santhi_mariyambu",
+    "kashi_handi",
+    "vigani",
+    "foolhu_dhigu_handi",
+    "safaru_kaiydha",
+    "bodu_fureytha"
+  ];
+
+  AG.SPIRIT_DEFS = {
+    kuda_fureytha: {
+      id: "kuda_fureytha",
+      name: "Kuda Fureytha",
+      thaana: "ކުޑަ ފުރޭތަ",
+      subtitle: "Reef-Edge Imp",
+      hp: 105,
+      armor: 0,
+      speed: 0.44,
+      damage: 18,
+      attackRate: 0.95,
+      width: 0.46,
+      height: 1.15,
+      scale: 0.96,
+      iruDropChance: 0.14,
+      threat: "Steady marcher",
+      loreFact: "Fureytha (ފުރޭތަ, cognate with Sanskrit preta) is the broad Dhivehi name for supernatural reef and sea spirits appearing in myriad forms across atoll folklore.",
+      loreAdapt: "Nimble little kelp-haired reef scamps that patter ashore first to test your goathi defenses."
+    },
+    santhi_mariyambu: {
+      id: "santhi_mariyambu",
+      name: "Santhi Mariyambu",
+      thaana: "ސަންތި މަރިޔަނބު",
+      subtitle: "Keeper of the Tooth-Sack",
+      hp: 165,
+      armor: 95,
+      armorName: "Dhaiygoani Sack",
+      speed: 0.36,
+      damage: 20,
+      attackRate: 1.0,
+      hushDuration: 2.2,
+      width: 0.52,
+      height: 1.25,
+      scale: 1.05,
+      iruDropChance: 0.28,
+      threat: "Tough sack · Hushes plants",
+      loreFact: "Documented in Hasan Ahmed Manik's Maldivian Myths and Dhivehi children's fables (like Angagadha Mithuraai Angamadu Mithuru): a hunched old woman carrying a woven goani sack of teeth who visits on moonlit nights and exchanges teeth for those who stay silent.",
+      loreAdapt: "Her bursting pearly dhaiygoani sack shields her like armor, and her stern shushing rattle momentarily slows the attack tempo of any plant she tussles with."
+    },
+    kashi_handi: {
+      id: "kashi_handi",
+      name: "Kashi-Handi",
+      thaana: "ކަށި ހަންޑި",
+      subtitle: "Clicking-Spur Sea Spirit",
+      hp: 135,
+      armor: 0,
+      speed: 0.78,
+      postVaultSpeed: 0.48,
+      damage: 18,
+      attackRate: 0.85,
+      canVault: true,
+      width: 0.46,
+      height: 1.32,
+      scale: 1.02,
+      iruDropChance: 0.25,
+      threat: "Fast · Vaults first low plant",
+      loreFact: "Recorded in Hasan Ahmed Manik's Maldivian Myths as a swift sea-handi distinguished by sharp spurs on her heels that click audibly as she walks along dark shores.",
+      loreAdapt: "Glides rapidly in a crimson shawl with an audible clack-clack cue and vaults clean over the first low plant she encounters — unless blocked by a tall Dhivehi Ruh palm!"
+    },
+    vigani: {
+      id: "vigani",
+      name: "Vigani",
+      thaana: "ވިގަނި",
+      subtitle: "Straight-Line Phantom",
+      hp: 140,
+      armor: 0,
+      speed: 0.66,
+      dashSpeed: 1.45,
+      dashEvery: 3.4,
+      dashDuration: 0.72,
+      damage: 22,
+      attackRate: 0.82,
+      width: 0.48,
+      height: 1.28,
+      scale: 1.02,
+      iruDropChance: 0.22,
+      threat: "Straight-line charger",
+      loreFact: "Shadowy primordial spirit documented by Xavier Romero-Frias (The Maldive Islanders) and Manik, linked with eerie amber lights (avahtehi). Traditional island paths were built winding because vigani are believed to travel only in straight lines.",
+      loreAdapt: "Crowned with a flickering amber wisp, surges forward in sudden straight-line lunges — slamming straight into a Kashikeyo shield dizzies it briefly!"
+    },
+    foolhu_dhigu_handi: {
+      id: "foolhu_dhigu_handi",
+      name: "Foolhu Dhigu Handi",
+      thaana: "ފޫޅުދިގު ހަންޑި",
+      subtitle: "The Long-Cord Handi",
+      hp: 175,
+      armor: 0,
+      speed: 0.40,
+      damage: 16,
+      attackRate: 1.55,
+      reachRange: 2.05,
+      reachCooldown: 2.35,
+      width: 0.50,
+      height: 1.38,
+      scale: 1.06,
+      iruDropChance: 0.30,
+      threat: "Reaches 2 tiles · Fears chili",
+      loreFact: "Famous female spirit from the Amina Bi & Hassan Thakuru tale (Xavier Romero-Frias; Aishath Naazneen oral version; Manik). Associated with an impossibly long umbilical cord thrust through hut walls, finally driven off when Hassan Thakuru cut it and Amina Bi smeared spicy chili-salt paste (lonumirus) on it.",
+      loreAdapt: "Stylized with a glowing coiled indigo sash-tether that whips 2 tiles forward to tap defenders from afar. Spicy Githeyo Mirus shots deal heavy bonus damage and knock her scrambling backward!"
+    },
+    safaru_kaiydha: {
+      id: "safaru_kaiydha",
+      name: "Safaru Kaiydha",
+      thaana: "ސަފަރު ކަތްދަ",
+      subtitle: "Sea-Mist Matriarch",
+      hp: 245,
+      armor: 60,
+      armorName: "Sea-Mist Shroud",
+      speed: 0.32,
+      damage: 20,
+      attackRate: 1.15,
+      summonCooldown: 7.2,
+      maxSummons: 2,
+      chillRadius: 2.1,
+      width: 0.58,
+      height: 1.42,
+      scale: 1.12,
+      iruDropChance: 0.45,
+      threat: "Summons troupe · Chills sun · Fears Dhunburi",
+      loreFact: "Documented in Maldivian Myths, Romero-Frias, and Dhauru as a sea-born spirit arriving in Safar with a procession of children; villagers covered wells (valhu), hid grinding stones (dhai), and burned crackling dhunburi leaves to drive her away, lest fruit fail to ripen.",
+      loreAdapt: "Sweeps ashore rattling a dhaani dipper, calling tiny Kuda Fureytha attendants into neighboring lanes while chilling nearby Mirihi sun blooms. Crackling Dhunburi poppers blast her for bonus damage!"
+    },
+    bodu_fureytha: {
+      id: "bodu_fureytha",
+      name: "Bodu Fureytha",
+      thaana: "ބޮޑު ފުރޭތަ",
+      subtitle: "One-Eyed Reef Giant",
+      hp: 420,
+      armor: 220,
+      armorName: "Hirigaa Coral Crust",
+      speed: 0.24,
+      damage: 46,
+      attackRate: 1.65,
+      heavy: true,
+      width: 0.72,
+      height: 1.72,
+      scale: 1.36,
+      iruDropChance: 0.85,
+      threat: "Armored reef giant · Heavy smash",
+      loreFact: "Towering sea-monster of Maldivian and Addu lore (Addu Fereitha), sometimes described emerging from outer reefs with a single glaring eye or fiery glow, inspiring legends of abandoned islets and reef-stone guardians.",
+      loreAdapt: "The ultimate heavy reef brute clad in pale coral-crust armor that cracks off under Banbukeyo breadfruit mortars and heavy Kaashi coconuts."
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     Authentic Maldivian Time-of-Day Lighting Palettes
+     ------------------------------------------------------------------------ */
+  AG.TIME_PALETTES = {
+    hendhunu: {
+      name: "Hendhunu",
+      label: "Golden Lagoon Morning",
+      skyTop: "#4f98d4",
+      skyMid: "#89c5e8",
+      skyLow: "#f7cfa0",
+      horizonGlow: "#ffe8b8",
+      kandu: "#1a4a7a",
+      falhuDeep: "#1e9cc4",
+      falhuMid: "#39cbc4",
+      falhuShore: "#9ef0e4",
+      surf: "#fff8e8",
+      sandLight: "#ecdcc0",
+      sandDark: "#dfcba9",
+      sandLine: "#ccb590",
+      wallLit: "#f4ead8",
+      wallShade: "#d4c8b2",
+      wallDeep: "#9a958b",
+      shadowAlpha: 0.24,
+      tint: null,
+      lantern: 0.0,
+      stars: 0.0,
+      moon: 0.0,
+      rain: 0.0
+    },
+    mendhuru: {
+      name: "Mendhuru",
+      label: "Bright Reef Noon",
+      skyTop: "#1c78c8",
+      skyMid: "#5ab7ea",
+      skyLow: "#c1eef6",
+      horizonGlow: "#e4f9fb",
+      kandu: "#0e3a73",
+      falhuDeep: "#1796ca",
+      falhuMid: "#26d0c8",
+      falhuShore: "#98f3e9",
+      surf: "#ffffff",
+      sandLight: "#e7dac1",
+      sandDark: "#d8c7a9",
+      sandLine: "#c4b190",
+      wallLit: "#f2ece0",
+      wallShade: "#cec8b8",
+      wallDeep: "#8d959e",
+      shadowAlpha: 0.27,
+      tint: null,
+      lantern: 0.0,
+      stars: 0.0,
+      moon: 0.0,
+      rain: 0.0
+    },
+    hulhangu: {
+      name: "Hulhangu",
+      label: "Monsoon Squall",
+      skyTop: "#2b4d6d",
+      skyMid: "#4d7894",
+      skyLow: "#8fb3be",
+      horizonGlow: "#b4cdd2",
+      kandu: "#143050",
+      falhuDeep: "#1e6e84",
+      falhuMid: "#37999c",
+      falhuShore: "#78c0bc",
+      surf: "#dbeff2",
+      sandLight: "#cfc7b2",
+      sandDark: "#bfb69f",
+      sandLine: "#a79d86",
+      wallLit: "#dcd9ce",
+      wallShade: "#b4b7b2",
+      wallDeep: "#76818a",
+      shadowAlpha: 0.22,
+      tint: "rgba(38, 72, 98, 0.14)",
+      lantern: 0.35,
+      stars: 0.0,
+      moon: 0.0,
+      rain: 0.65
+    },
+    maghrib: {
+      name: "Maghrib",
+      label: "Crimson Island Dusk",
+      skyTop: "#271b48",
+      skyMid: "#823362",
+      skyLow: "#df5842",
+      horizonGlow: "#f8a148",
+      kandu: "#221e46",
+      falhuDeep: "#4b436e",
+      falhuMid: "#7d5874",
+      falhuShore: "#c9856d",
+      surf: "#ffd2a6",
+      sandLight: "#d8baa0",
+      sandDark: "#c7a48a",
+      sandLine: "#ad8970",
+      wallLit: "#e0beaa",
+      wallShade: "#b58f8c",
+      wallDeep: "#71566a",
+      shadowAlpha: 0.28,
+      tint: "rgba(92, 34, 68, 0.15)",
+      lantern: 0.85,
+      stars: 0.3,
+      moon: 0.15,
+      rain: 0.12
+    },
+    handhuvaru: {
+      name: "Handhuvaru",
+      label: "Full-Moon Reef Night",
+      skyTop: "#0a132c",
+      skyMid: "#142c54",
+      skyLow: "#264e78",
+      horizonGlow: "#46769d",
+      kandu: "#081732",
+      falhuDeep: "#123c58",
+      falhuMid: "#1e6378",
+      falhuShore: "#478a98",
+      surf: "#a8dceb",
+      sandLight: "#98adc0",
+      sandDark: "#859bb0",
+      sandLine: "#6d8398",
+      wallLit: "#a6bacb",
+      wallShade: "#7c91a6",
+      wallDeep: "#4a5d74",
+      shadowAlpha: 0.34,
+      tint: "rgba(10, 24, 52, 0.24)",
+      lantern: 1.0,
+      stars: 1.0,
+      moon: 1.0,
+      rain: 0.0
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     Five Hand-Balanced Campaign Waves (+ Endless Handhuvaru Generator)
+     ------------------------------------------------------------------------ */
+  AG.WAVES = [
+    {
+      number: 1,
+      dhivehi: "ހެނދުނު",
+      stage: "Hendhunu · Lagoon Morning",
+      palette: "hendhunu",
+      prepTime: 16,
+      bonus: 50,
+      tip: "Plant Mirihi (1) for Iru sun, then guard active lanes with Dhivehi Ruh (2) palms!",
+      spawns: [
+        { t: 1.5, row: 2, type: "kuda_fureytha" },
+        { t: 7.0, row: 1, type: "kuda_fureytha" },
+        { t: 12.5, row: 3, type: "kuda_fureytha" },
+        { t: 17.5, row: 2, type: "kuda_fureytha" },
+        { t: 22.0, row: 1, type: "santhi_mariyambu", announce: "Santhi Mariyambu arrives with her tooth-sack!" },
+        { t: 26.5, row: 3, type: "kuda_fureytha" },
+        { t: 30.0, row: 2, type: "kuda_fureytha", flag: true },
+        { t: 31.5, row: 1, type: "kuda_fureytha" },
+        { t: 33.5, row: 3, type: "santhi_mariyambu" }
+      ]
+    },
+    {
+      number: 2,
+      dhivehi: "މެންދުރު",
+      stage: "Mendhuru · Bright Reef Noon",
+      palette: "mendhuru",
+      prepTime: 13,
+      bonus: 75,
+      tip: "Kashi-Handi leaps low plants (Dhivehi Ruh blocks her!). Bilamagu (4) slows fast chargers.",
+      spawns: [
+        { t: 1.2, row: 0, type: "kuda_fureytha" },
+        { t: 5.5, row: 4, type: "kuda_fureytha" },
+        { t: 9.5, row: 2, type: "kashi_handi", announce: "Listen — Kashi-Handi's clicking spurs!" },
+        { t: 14.0, row: 1, type: "santhi_mariyambu" },
+        { t: 18.0, row: 3, type: "vigani", announce: "Vigani surges straight down the sand!" },
+        { t: 22.0, row: 0, type: "kashi_handi" },
+        { t: 25.5, row: 4, type: "santhi_mariyambu" },
+        { t: 29.0, row: 2, type: "kuda_fureytha", flag: true },
+        { t: 30.5, row: 1, type: "vigani" },
+        { t: 32.0, row: 3, type: "kashi_handi" },
+        { t: 34.5, row: 0, type: "kuda_fureytha" },
+        { t: 36.0, row: 4, type: "kuda_fureytha" }
+      ]
+    },
+    {
+      number: 3,
+      dhivehi: "ހުޅަނގު",
+      stage: "Hulhangu · Monsoon Squall",
+      palette: "hulhangu",
+      prepTime: 13,
+      bonus: 100,
+      tip: "Foolhu Dhigu Handi reaches 2 tiles! Blast her back with spicy Githeyo Mirus (5).",
+      spawns: [
+        { t: 1.5, row: 1, type: "kuda_fureytha" },
+        { t: 5.0, row: 3, type: "vigani" },
+        { t: 9.0, row: 2, type: "foolhu_dhigu_handi", announce: "Foolhu Dhigu Handi unwinds her long tether!" },
+        { t: 13.5, row: 0, type: "santhi_mariyambu" },
+        { t: 17.0, row: 4, type: "kashi_handi" },
+        { t: 21.0, row: 1, type: "foolhu_dhigu_handi" },
+        { t: 24.5, row: 3, type: "santhi_mariyambu" },
+        { t: 28.0, row: 2, type: "vigani" },
+        { t: 31.5, row: 0, type: "kuda_fureytha", flag: true },
+        { t: 32.8, row: 4, type: "foolhu_dhigu_handi" },
+        { t: 34.5, row: 2, type: "santhi_mariyambu" },
+        { t: 36.2, row: 1, type: "kashi_handi" },
+        { t: 38.0, row: 3, type: "vigani" },
+        { t: 40.0, row: 0, type: "kuda_fureytha" }
+      ]
+    },
+    {
+      number: 4,
+      dhivehi: "މަޣްރިބު",
+      stage: "Maghrib · Crimson Dusk",
+      palette: "maghrib",
+      prepTime: 14,
+      bonus: 125,
+      tip: "Safaru Kaiydha brings her sea-mist troupe! Pop crackling Dhunburi (7) to scatter her.",
+      spawns: [
+        { t: 1.2, row: 2, type: "santhi_mariyambu" },
+        { t: 5.0, row: 0, type: "kashi_handi" },
+        { t: 8.5, row: 3, type: "safaru_kaiydha", announce: "Safaru Kaiydha sweeps ashore with her troupe!" },
+        { t: 13.0, row: 1, type: "foolhu_dhigu_handi" },
+        { t: 16.5, row: 4, type: "vigani" },
+        { t: 20.5, row: 2, type: "kashi_handi" },
+        { t: 24.0, row: 0, type: "foolhu_dhigu_handi" },
+        { t: 27.5, row: 1, type: "safaru_kaiydha" },
+        { t: 31.5, row: 4, type: "santhi_mariyambu" },
+        { t: 34.5, row: 3, type: "vigani", flag: true },
+        { t: 35.8, row: 2, type: "foolhu_dhigu_handi" },
+        { t: 37.5, row: 0, type: "santhi_mariyambu" },
+        { t: 39.2, row: 4, type: "kashi_handi" },
+        { t: 41.0, row: 1, type: "kuda_fureytha" },
+        { t: 42.5, row: 3, type: "safaru_kaiydha" }
+      ]
+    },
+    {
+      number: 5,
+      dhivehi: "ހަނދުވަރު",
+      stage: "Handhuvaru · Full-Moon Night",
+      palette: "handhuvaru",
+      prepTime: 15,
+      bonus: 175,
+      tip: "Final moonlit surge! Banbukeyo (6) cracks Bodu Fureytha's coral armor; save Dhunburi (7) for clusters!",
+      spawns: [
+        { t: 1.5, row: 1, type: "santhi_mariyambu" },
+        { t: 4.5, row: 3, type: "kashi_handi" },
+        { t: 8.0, row: 2, type: "foolhu_dhigu_handi" },
+        { t: 11.5, row: 0, type: "vigani" },
+        { t: 15.0, row: 2, type: "bodu_fureytha", announce: "BODU FUREYTHA rises from the moonlit reef!" },
+        { t: 19.0, row: 4, type: "safaru_kaiydha" },
+        { t: 22.5, row: 1, type: "foolhu_dhigu_handi" },
+        { t: 26.0, row: 3, type: "santhi_mariyambu" },
+        { t: 29.0, row: 0, type: "kashi_handi" },
+        { t: 32.5, row: 4, type: "vigani" },
+        { t: 35.5, row: 1, type: "safaru_kaiydha", flag: true },
+        { t: 37.0, row: 3, type: "bodu_fureytha" },
+        { t: 38.8, row: 0, type: "foolhu_dhigu_handi" },
+        { t: 40.2, row: 2, type: "santhi_mariyambu" },
+        { t: 42.0, row: 4, type: "kashi_handi" },
+        { t: 43.8, row: 1, type: "vigani" },
+        { t: 45.5, row: 2, type: "kuda_fureytha" },
+        { t: 47.0, row: 3, type: "foolhu_dhigu_handi" },
+        { t: 49.0, row: 0, type: "bodu_fureytha" }
+      ]
+    }
+  ];
+
+  AG.buildEndlessWave = function (waveNumber) {
+    const idx = waveNumber - 5;
+    const count = 16 + idx * 4;
+    const pool = [
+      "kuda_fureytha",
+      "santhi_mariyambu",
+      "kashi_handi",
+      "vigani",
+      "foolhu_dhigu_handi",
+      "safaru_kaiydha",
+      "bodu_fureytha"
+    ];
+    const spawns = [];
+    let t = 1.5;
+    for (let i = 0; i < count; i++) {
+      const row = (i * 3 + waveNumber) % 5;
+      const roll = ((i * 37 + waveNumber * 13) % 100) / 100;
+      let type = pool[0];
+      if (roll > 0.84) type = "bodu_fureytha";
+      else if (roll > 0.68) type = "safaru_kaiydha";
+      else if (roll > 0.50) type = "foolhu_dhigu_handi";
+      else if (roll > 0.34) type = "vigani";
+      else if (roll > 0.20) type = "kashi_handi";
+      else if (roll > 0.08) type = "santhi_mariyambu";
+      spawns.push({
+        t: Number(t.toFixed(1)),
+        row: row,
+        type: type,
+        flag: i === Math.floor(count * 0.62)
+      });
+      t += Math.max(1.3, 2.8 - idx * 0.16);
+    }
+    return {
+      number: waveNumber,
+      dhivehi: "ހަނދުވަރު",
+      stage: "Handhuvaru · Endless Night " + idx,
+      palette: waveNumber % 2 === 0 ? "maghrib" : "handhuvaru",
+      prepTime: 12,
+      bonus: 125 + idx * 25,
+      tip: "Endless Handhuvaru! Keep Banbukeyo, Githeyo Mirus, and Dhunburi rotating.",
+      spawns: spawns
+    };
+  };
+
+  /* ------------------------------------------------------------------------
+     Architectural & Cultural Notes for the Rashuge Foth (Island Almanac)
+     ------------------------------------------------------------------------ */
+  AG.CULTURE_NOTES = [
+    {
+      title: "Bidheysi Ge & the Coral-Stone Goathi",
+      thaana: "ހިރިގާ ގެ · ގޯތި",
+      body: "Inspired by Feydhoo's restored Bidheysi Ge in Addu Atoll: whitewashed hirigaa coral-stone walls, a shady fenda veranda hung with an undhoali wooden swing, a pitched woven fann thatch roof, and a medhugoathi front yard carpeted in pale kashiveli pebbles swept clean with an iloshi fathi broom.",
+      links: [
+        { label: "Restoration of Bidheysi Ge (Maldives Heritage)", href: "https://maldivesheritage.org/heritage-work/restoration-of-bidheysi-ge-feydhoo-island-addu-city/" }
+      ]
+    },
+    {
+      title: "Courtyard Props & Everyday Island Craft",
+      thaana: "ވަޅު · ދައި · ގާޑިޔާ",
+      body: "Around the goathi sit an octagonal ahkan valhu coral well with its coconut-shell dhaani dipper (a wink to Handi Ganduvaru Dhonkamana's well), a dark mirusdhai spice-grinding stone, clay gulhi and brass bandhiyaa water pots, a wooden holhuashi bench by the lagoon, and five coconut-laden gaadiyaa island handcarts guarding each lane.",
+      links: [
+        { label: "Xavier Romero-Frias via MNU Saruna", href: "https://saruna.mnu.edu.mv/server/api/core/bitstreams/d096509f-4d5a-4552-aa85-abd9bfe72c2c/content#page=71" }
+      ]
+    },
+    {
+      title: "Folklore Sources & Playful Adaptation",
+      thaana: "ފޯކްލޯރު · ވާހަކަ",
+      body: "Santhi Mariyambu, Foolhu Dhigu Handi, Safaru Kaiydha, Vigani, Kashi-Handi, and Fureytha are rooted in documented Maldivian oral traditions (Hasan Ahmed Manik's Maldivian Myths, Xavier Romero-Frias's Folk Tales of the Maldives, Aishath Naazneen's oral accounts, Dhauru, and contemporary Maldivian children's picturebooks). Game powers, plant personalities, and wave mechanics are playful adaptations inspired by those stories.",
+      links: [
+        { label: "Hasan Ahmed Manik — Maldivian Myths (PDF)", href: "https://static1.squarespace.com/static/525ead10e4b03a9509e1cbf7/t/5396a2e9e4b019e393380cfc/1402381033984/Maldivian%2BMyths%2Bby%2BHasan%2BAhmed%2BManik.pdf" },
+        { label: "Maldivian Picturebooks Study (Tandfonline)", href: "https://www.tandfonline.com/doi/full/10.1080/01434632.2026.2643516" },
+        { label: "Dhauru — Safaru Kaiydha Dhivehi Feature", href: "https://dhauru.com/post/business/33622" }
+      ]
+    }
+  ];
+})(window);
