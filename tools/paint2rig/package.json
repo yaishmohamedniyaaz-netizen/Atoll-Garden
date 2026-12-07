@@ -1,0 +1,10 @@
+{
+  "name": "atoll-garden-paint2rig",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@neplex/vectorizer": "0.1.0"
+  }
+}

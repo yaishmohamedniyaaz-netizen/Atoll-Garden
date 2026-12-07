@@ -1,0 +1,170 @@
+/* Runtime for paint2rig modules. The vector paths are painted once per moving piece. */
+(function (global) {
+  "use strict";
+  const { RigKit } = global.AtollGarden;
+  const { clamp01, blink } = RigKit;
+  const density = 4;
+  const idleDensity = 2;
+  const idleSteps = 36;
+  const circle = Math.PI * 2;
+
+  function cacheLayer(layer, scale, ground) {
+    const [left, top, right, bottom] = layer.bounds;
+    const x = Math.floor((left - ground[0]) * scale * density) - 2;
+    const y = Math.floor((top - ground[1]) * scale * density) - 2;
+    const width = Math.ceil((right - ground[0]) * scale * density) - x + 2;
+    const height = Math.ceil((bottom - ground[1]) * scale * density) - y + 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(scale * density, 0, 0, scale * density,
+      -x - ground[0] * scale * density, -y - ground[1] * scale * density);
+    for (const [color, tx, ty, path] of layer.paths) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.fillStyle = color;
+      ctx.fill(new Path2D(path), "evenodd");
+      ctx.restore();
+    }
+
+    const flash = document.createElement("canvas");
+    flash.width = width;
+    flash.height = height;
+    const fx = flash.getContext("2d");
+    fx.drawImage(canvas, 0, 0);
+    fx.globalCompositeOperation = "source-atop";
+    fx.fillStyle = "rgba(255,255,255," + RigKit.HIT_TINT + ")";
+    fx.fillRect(0, 0, width, height);
+    return { canvas, flash, x: x / density, y: y / density, w: width / density, h: height / density };
+  }
+
+  function actionAmount(action, pl) {
+    if (!action || !(pl[action.timer] > 0) || pl[action.timer] > action.duration) return 0;
+    const p = clamp01(1 - pl[action.timer] / action.duration);
+    if (action.mode === "countdown") return p * p;
+    // Anticipate, snap past rest, and settle to rest at timer expiry.
+    if (p < 0.2) return -0.35 * Math.sin(p / 0.2 * Math.PI / 2);
+    if (p < 0.4) return -0.35 + 1.35 * RigKit.easeOut((p - 0.2) / 0.2);
+    return Math.pow(1 - (p - 0.4) / 0.6, 2) * Math.cos((p - 0.4) * 8);
+  }
+
+  function registerPainting(config, art) {
+    const { id, name, height, action } = config;
+    const { scale, ground, box } = art;
+    const layers = art.layers.map(layer => ({
+      ...layer,
+      px: (layer.pivot[0] - ground[0]) * scale,
+      py: (layer.pivot[1] - ground[1]) * scale
+    }));
+    const actionPose = action ? { [action.timer]: action.duration * (action.mode === "countdown" ? 0.12 : 0.60) } : {};
+    const demo = [
+      { label: "idle", pose: {}, t: 0.6 },
+      { label: "action", pose: actionPose, t: 1.15 },
+      { label: "hit", pose: { hitFlash: 0.1 }, t: 0.6 }
+    ];
+    for (const threshold of new Set(layers.map(layer => layer.hideBelow).filter(Boolean))) {
+      demo.push({ label: "Damage · " + Math.round(threshold * 100) + "% HP", pose: { hp: threshold - 0.01, maxHp: 1 }, t: 0.6 });
+    }
+
+    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0 }) {
+      const body = motion?.body || action?.body || {};
+      const breath = idle ? 0.015 * Math.sin(phase * 2) : 0;
+      const shake = (body.shake || 0) * Math.sin(t * 53) * amount;
+      const tilt = idle ? 0.014 * Math.sin(phase) : 0;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size, size);
+      ctx.imageSmoothingEnabled = true;
+      ctx.translate((body.x || 0) * amount + shake, (body.y || 0) * amount);
+      ctx.rotate(tilt + (body.angle || 0) * amount + shake * 0.035);
+      ctx.scale(1 + breath + (hit ? 0.045 : 0) + (body.sx || 0) * amount,
+        1 - breath - (hit ? 0.06 : 0) + (body.sy || 0) * amount);
+
+      const hidden = [];
+      const transforms = [];
+      for (const [i, layer] of layers.entries()) {
+        hidden[i] = hidden[layer.parent] || hp < (layer.hideBelow || 0);
+        if (hidden[i]) continue;
+        const k = motion?.parts?.[layer.id] || action?.parts?.[layer.id] || {};
+        transforms[i] = {
+          angle: (idle ? layer.sway * Math.sin(phase - layer.depth * 0.53) : 0) + (k.angle || 0) * amount,
+          dx: (k.x || 0) * amount,
+          dy: (k.y || 0) * amount,
+          sx: 1 + (k.sx || 0) * amount,
+          sy: (layer.blink ? open : 1) * (1 + (k.sy || 0) * amount)
+        };
+      }
+      function apply(i) {
+        const layer = layers[i];
+        if (layer.parent >= 0) apply(layer.parent);
+        const { angle, dx, dy, sx, sy } = transforms[i];
+        if (angle || dx || dy || sx !== 1 || sy !== 1) {
+          ctx.translate(layer.px + dx, layer.py + dy);
+          ctx.rotate(angle);
+          ctx.scale(sx, sy);
+          ctx.translate(-layer.px, -layer.py);
+        }
+      }
+      for (const [i, layer] of layers.entries()) {
+        if (hidden[i]) continue;
+        const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        ctx.save();
+        apply(i);
+        ctx.drawImage(hit ? tile.flash : tile.canvas, tile.x, tile.y, tile.w, tile.h);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    let idleFrames;
+    function drawIdle(ctx, x, y, size, phase) {
+      // Keep the common board pose to one blit. Preview zooms and actions still use the individual parts.
+      idleFrames ||= Array.from({ length: idleSteps }, (_, i) => {
+        const frame = document.createElement("canvas");
+        frame.width = box.w * idleDensity;
+        frame.height = box.h * idleDensity;
+        paint(frame.getContext("2d"), box.ax * idleDensity, box.ay * idleDensity, idleDensity,
+          { idle: true, phase: i * circle / idleSteps });
+        return frame;
+      });
+      const step = Math.round(phase * idleSteps / circle);
+      const frame = idleFrames[(step % idleSteps + idleSteps) % idleSteps];
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(frame, x - box.ax * size, y - box.ay * size, box.w * size, box.h * size);
+      ctx.restore();
+    }
+
+    RigKit.register(id, {
+      name: name || id,
+      height,
+      box,
+      demo,
+      action: null,
+      loop(t) {
+        if (action && t >= 1 && t < 1 + action.duration) return { [action.timer]: 1 + action.duration - t };
+        if (t > 2.4 && t < 2.55) return { hitFlash: 0.1 };
+        return {};
+      },
+      draw(ctx, x, y, size, pl, t, quiet, hit) {
+        const rest = pl.paintRest === true;
+        const idle = !quiet && !rest;
+        const phase = t * 1.7 + (pl.bobPhase || 0) * 2.3;
+        const timerAmount = rest ? 0 : actionAmount(action, pl);
+        const motion = !rest && this.action?.(pl, t, quiet, timerAmount);
+        if (motion?.hide) return;
+        const amount = (motion?.amount ?? timerAmount) * (quiet ? 0.38 : 1);
+        const open = idle ? blink(t, pl, 3.9, quiet) : 1;
+        const hp = pl.maxHp > 0 ? pl.hp / pl.maxHp : 1;
+        if (idle && size <= idleDensity && !hit && !amount && !motion && open === 1 && hp >= 1) {
+          drawIdle(ctx, x, y, size, phase);
+          return;
+        }
+        paint(ctx, x, y, size, { idle, phase, hp, open, hit, amount, motion, t });
+      }
+    });
+  }
+
+  RigKit.registerPainting = registerPainting;
+})(window);
