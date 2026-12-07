@@ -1,0 +1,19 @@
+{
+  "id": "foolhu_dhigu_handi",
+  "name": "Foolhu Dhigu Handi",
+  "kind": "spirit",
+  "height": 50,
+  "ground": [700, 1200],
+  "bodyUnderlap": 1.5,
+  "parts": [
+    {"id": "reach", "pivot": [560, 700],
+     "points": [[0,580],[420,660],[560,650],[600,780],[430,830],[250,855],[0,855]], "sway": 0.05},
+    {"id": "hood-tip", "pivot": [960, 220],
+     "points": [[980,55],[1235,55],[1235,425],[1100,425],[980,300],[940,200]], "sway": 0.07},
+    {"id": "cord", "pivot": [800, 880],
+     "points": [[370,660],[1010,660],[1010,1035],[370,1035]],
+     "colors": ["#2fe8f0","#00c0d0","#80ffff","#0a7aa0","#20d0e0","#bfffff"], "tolerance": 52, "expand": 6, "sway": 0.04}
+  ],
+  "inkWidth": 0.5,
+  "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}
+}

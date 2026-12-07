@@ -1612,7 +1612,9 @@
           else if (e.slowTimer > 0) img = sp.chill;
 
           const wobbleY = e.stunTimer > 0 ? Math.sin(t * 28) * 1.2 : 0;
-          blitSprite(ctx, img, sp.ax, sp.ay, pBody.x, pBody.y + wobbleY, sc, 1);
+          const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
+          if (spiritRig) spiritRig.draw(ctx, pBody.x, pBody.y + wobbleY, sc, e, t, quiet);
+          else blitSprite(ctx, img, sp.ax, sp.ay, pBody.x, pBody.y + wobbleY, sc, 1);
 
           if (e.stunTimer > 0) {
             const sy = Math.round(pBody.y - sp.h * sc * 0.95);
@@ -1635,6 +1637,22 @@
               ctx.fillRect(bx, by + 2, Math.round(bw * (e.armor / e.maxArmor)), 2);
             }
           }
+        }
+      });
+    }
+
+    /* 6D2. Painted spirit defeat fades */
+    for (let i = 0; i < (state.spiritGhosts || []).length; i++) {
+      const g = state.spiritGhosts[i];
+      drawList.push({
+        wz: g.wz,
+        prio: 4,
+        draw: function () {
+          const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[g.type];
+          if (!rig) return;
+          const def = AG.SPIRIT_DEFS[g.type];
+          const p = project(g.wx, 0, g.wz);
+          rig.draw(ctx, p.x, p.y, (p.scale / CAM.refScale) * def.scale * 0.94, g, t, quiet);
         }
       });
     }

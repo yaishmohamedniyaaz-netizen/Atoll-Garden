@@ -14,7 +14,7 @@ export async function makeRenderer(root) {
   function run(code, filename) {
     vm.runInContext(code, sandbox, { filename });
   }
-  for (const file of ["src/rig-kit.js", "src/paint-rig.js", "src/rig.js"]) {
+  for (const file of ["src/rig-kit.js", "src/paint-rig.js", "src/rig.js", "src/spirits.js"]) {
     run(await readFile(new URL(file, root), "utf8"), file);
   }
   return { run, AG: window.AtollGarden };
@@ -58,7 +58,8 @@ function sheet(panels, zoom) {
 }
 
 export function renderProof(AG, id, art, source, existing) {
-  const rig = AG.RIGS[id];
+  const spirit = AG.SPIRIT_RIGS?.[id];
+  const rig = spirit || AG.RIGS[id];
   const zoom = 4;
   const width = Math.max(176, (art.box.w + 20) * zoom);
   const height = (art.box.h + 14) * zoom;
@@ -66,7 +67,8 @@ export function renderProof(AG, id, art, source, existing) {
   const y = (art.box.ay + 6) * zoom;
   function draw(label, pose, t, quiet) {
     const canvas = createCanvas(width, height);
-    AG.drawRigPreview(canvas.getContext("2d"), id, x, y, zoom, pose, t, quiet);
+    if (spirit) AG.drawSpiritPreview(canvas.getContext("2d"), id, x, y, zoom, pose, t, quiet);
+    else AG.drawRigPreview(canvas.getContext("2d"), id, x, y, zoom, pose, t, quiet);
     return { canvas, label };
   }
   const sourceCanvas = createCanvas(width, height);
@@ -78,9 +80,9 @@ export function renderProof(AG, id, art, source, existing) {
   const comparison = [{ label: "Source painting", canvas: sourceCanvas }, neutral];
   const metrics = { painting: measure(sourceCanvas, neutral.canvas) };
   const poses = [
-    draw("Idle · left", {}, 0.85),
-    draw("Idle · right", {}, 2.75),
-    ...rig.demo.slice(1).map(({ label, pose, t }) => draw(label, pose, t))
+    draw(spirit ? "Walk · a" : "Idle · left", {}, 0.85),
+    draw(spirit ? "Walk · b" : "Idle · right", {}, spirit ? 1.05 : 2.75),
+    ...(spirit ? AG.SPIRIT_DRIVERS[id].demo : rig.demo.slice(1)).map(({ label, pose, t }) => draw(label, pose, t))
   ];
   if (art.layers.some(layer => layer.blink)) poses.push(draw("Blink", {}, 3.94));
   if (existing) {

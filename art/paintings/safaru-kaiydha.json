@@ -1,0 +1,20 @@
+{
+  "id": "safaru_kaiydha",
+  "name": "Safaru Kaiydha",
+  "kind": "spirit",
+  "height": 54,
+  "ground": [680, 1185],
+  "bodyUnderlap": 1.5,
+  "parts": [
+    {"id": "swirl-right", "pivot": [900, 1000],
+     "points": [[820,900],[1130,900],[1130,1100],[820,1100]], "sway": 0.05},
+    {"id": "swirl-left", "pivot": [440, 1100],
+     "points": [[260,1000],[450,1000],[450,1160],[260,1160]], "sway": 0.05},
+    {"id": "knot", "pivot": [930, 330],
+     "points": [[900,170],[1200,170],[1200,610],[1000,610],[900,400]], "sway": 0.06},
+    {"id": "ladle", "pivot": [480, 760],
+     "points": [[20,570],[500,570],[500,830],[20,830]], "sway": 0.03}
+  ],
+  "inkWidth": 0.5,
+  "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}
+}

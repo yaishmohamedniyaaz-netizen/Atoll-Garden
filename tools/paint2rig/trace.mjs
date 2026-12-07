@@ -149,7 +149,7 @@ export async function compile(png, config) {
   const ink = config.inkWidth ?? INK_WIDTH;
   const scale = (config.height - ink / 2) / (ground[1] - top);
 
-  const parts = [{ id: "body", pivot: config.ground, sway: 0, parent: -1, depth: 0 }];
+  const parts = [{ id: "body", pivot: config.ground, sway: 0, parent: -1, depth: 0, underlap: config.bodyUnderlap }];
   const owner = new Int16Array(original.length);
   for (const part of config.parts || []) {
     const parent = parts.findIndex(other => other.id === (part.parent ?? "body"));
