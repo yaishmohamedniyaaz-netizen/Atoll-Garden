@@ -1190,6 +1190,7 @@
   function renderDepthSortedWorldAndEntities(ctx, state, sprites) {
     const drawList = [];
     const t = state.time;
+    const quiet = Boolean(quietPlants && quietPlants.matches);
 
     /* 6.0 Veranda Timber Posts, Capitals & Warm Coral Pedestals (depth-sorted in same wz list) */
     for (let i = 0; i < GEOM.postZs.length; i++) {
@@ -1458,15 +1459,24 @@
       !state.grid[activeCell.row][activeCell.col]
     ) {
       const pos = cellToWorldCenter(activeCell.row, activeCell.col);
-      const frames = sprites.plants[state.selectedTool];
-      if (frames && frames[0]) {
+      const id = state.selectedTool;
+      const rig = AG.RIGS && AG.RIGS[id];
+      const frame = sprites.plants[id]?.[0];
+      if (rig || frame) {
         drawList.push({
           wz: pos.z + 0.01,
           prio: 2,
           draw: function () {
             const p = project(pos.x, 0, pos.z);
             const sc = (p.scale / CAM.refScale) * 0.96;
-            blitSprite(ctx, frames[0].canvas, frames[0].ax, frames[0].ay, p.x, p.y, sc, 0.52);
+            if (rig) {
+              ctx.save();
+              ctx.globalAlpha *= 0.52;
+              AG.drawRigPreview(ctx, id, p.x, p.y, sc, null, t, quiet);
+              ctx.restore();
+            } else {
+              blitSprite(ctx, frame.canvas, frame.ax, frame.ay, p.x, p.y, sc, 0.52);
+            }
           }
         });
       }
@@ -1483,30 +1493,34 @@
           const sc = (p.scale / CAM.refScale) * 0.96;
           drawGroundShadow(ctx, pl.wx, pl.wz, 0.37, 0.22);
 
-          const frames = sprites.plants[pl.type];
-          let fIdx = (Math.floor(t * 2.2 + pl.bobPhase) & 1);
-          if (pl.type === "mirihi") {
-            if (pl.animTimer > 0) fIdx = 2;
-          } else if (pl.type === "ruh") {
-            if (pl.animState === "windup") fIdx = 2;
-            else if (pl.animState === "throw") fIdx = 3;
-          } else if (pl.type === "kashikeyo") {
-            if (pl.animTimer > 0) fIdx = 3;
-            else if (pl.hp <= pl.maxHp * 0.35) fIdx = 2;
-            else if (pl.hp <= pl.maxHp * 0.68) fIdx = 1;
-            else fIdx = 0;
-          } else if (pl.type === "bilamagu" || pl.type === "mirus" || pl.type === "banbukeyo") {
-            if (pl.animTimer > 0) fIdx = 2;
-          } else if (pl.type === "dhunburi") {
-            const pct = 1 - pl.fuseTimer / AG.PLANT_DEFS.dhunburi.fuseTime;
-            fIdx = pct > 0.68 ? 2 : pct > 0.34 ? 1 : 0;
-          }
-
-          const sp = frames[fIdx] || frames[0];
-          const img = pl.hitFlash > 0 ? sp.flash : sp.canvas;
           const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
-          if (AG.RIGS && AG.RIGS[pl.type]) AG.RIGS[pl.type].draw(ctx, p.x, p.y, sc * popScale, pl, t);
-          else drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
+          const rig = AG.RIGS && AG.RIGS[pl.type];
+          if (rig) {
+            rig.draw(ctx, p.x, p.y, sc * popScale, pl, t, quiet);
+          } else {
+            const frames = sprites.plants[pl.type];
+            let fIdx = (Math.floor(t * 2.2 + pl.bobPhase) & 1);
+            if (pl.type === "mirihi") {
+              if (pl.animTimer > 0) fIdx = 2;
+            } else if (pl.type === "ruh") {
+              if (pl.animState === "windup") fIdx = 2;
+              else if (pl.animState === "throw") fIdx = 3;
+            } else if (pl.type === "kashikeyo") {
+              if (pl.animTimer > 0) fIdx = 3;
+              else if (pl.hp <= pl.maxHp * 0.35) fIdx = 2;
+              else if (pl.hp <= pl.maxHp * 0.68) fIdx = 1;
+              else fIdx = 0;
+            } else if (pl.type === "bilamagu" || pl.type === "mirus" || pl.type === "banbukeyo") {
+              if (pl.animTimer > 0) fIdx = 2;
+            } else if (pl.type === "dhunburi") {
+              const pct = 1 - pl.fuseTimer / AG.PLANT_DEFS.dhunburi.fuseTime;
+              fIdx = pct > 0.68 ? 2 : pct > 0.34 ? 1 : 0;
+            }
+
+            const sp = frames[fIdx] || frames[0];
+            const img = pl.hitFlash > 0 ? sp.flash : sp.canvas;
+            drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
+          }
 
           if (pl.chilledTimer > 0) {
             ctx.fillStyle = "rgba(116, 224, 198, 0.58)";

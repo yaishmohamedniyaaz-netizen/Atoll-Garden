@@ -3,7 +3,7 @@
 (function (global) {
   "use strict";
   const AG = global.AtollGarden;
-  const { PAL, clamp01, easeOut, tint, cubic, cubicD, poly, frond, blade, ellipse, nutBall } = AG.RigKit;
+  const { PAL, clamp01, easeOut, tint, cubic, cubicD, poly, prepareFrond, blade, ellipse, nutBall, blink } = AG.RigKit;
 
   /* ---------------- Dhivehi Ruh (coconut palm, "coconut striker") ---------------- */
   const RUH = {
@@ -24,33 +24,67 @@
     ]
   };
 
-  function ruhPose(pl, t) {
+  function prepareTrunk(T) {
+    const left = [], right = [], mids = [];
+    const segments = 16;
+    for (let i = 0; i <= segments; i++) {
+      const s = i / segments;
+      const p = cubic(T.p0, T.p1, T.p2, T.p3, s), d = cubicD(T.p0, T.p1, T.p2, T.p3, s);
+      const l = Math.hypot(d.x, d.y) || 1, nx = d.y / l, ny = -d.x / l;
+      const w = T.w0 + (T.w1 - T.w0) * s;
+      mids.push({ p, nx, ny, w, tx: d.x / l, ty: d.y / l });
+      left.push({ x: p.x + nx * w, y: p.y + ny * w });
+      right.push({ x: p.x - nx * w, y: p.y - ny * w });
+    }
+    right.reverse();
+    return {
+      outline: left.concat(right),
+      shade: mids.map(m => ({ x: m.p.x - m.nx * m.w * 0.12, y: m.p.y - m.ny * m.w * 0.12 })).concat(right),
+      light: mids.map(m => ({ x: m.p.x + m.nx * m.w * 0.8, y: m.p.y + m.ny * m.w * 0.8 }))
+        .concat(mids.slice().reverse().map(m => ({ x: m.p.x + m.nx * m.w * 0.42, y: m.p.y + m.ny * m.w * 0.42 }))),
+      rings: [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].map(s => {
+        const m = mids[Math.round(s * segments)];
+        return {
+          a: { x: m.p.x - m.nx * m.w * 0.92, y: m.p.y - m.ny * m.w * 0.92 },
+          b: { x: m.p.x + m.nx * m.w * 0.92, y: m.p.y + m.ny * m.w * 0.92 },
+          c: { x: m.p.x - m.tx * 1.3, y: m.p.y - m.ty * 1.3 }
+        };
+      })
+    };
+  }
+
+  const trunk = prepareTrunk(RUH.trunk);
+  const backFronds = RUH.frondsBack.map(prepareFrond);
+  const frontFronds = RUH.frondsFront.map(prepareFrond);
+
+  function ruhPose(pl, t, quiet) {
     const ph = t * 1.5 + (pl.bobPhase || 0) * 2.3;
+    const idle = quiet ? 0 : 1;
+    const action = quiet ? 0.5 : 1;
     const pose = {
-      a1: 0.05 * Math.sin(ph),
-      a2: -0.042 * Math.sin(ph - 0.8),
-      frond: i => 0.085 * Math.sin(ph * 1.3 + i * 1.1),
-      sweep: -0.04 * Math.cos(ph - 0.5),
-      sq: 1 + 0.022 * Math.sin(ph * 2),
+      a1: idle * 0.05 * Math.sin(ph),
+      a2: idle * -0.042 * Math.sin(ph - 0.8),
+      frond: i => idle * 0.085 * Math.sin(ph * 1.3 + i * 1.1),
+      sweep: idle * -0.04 * Math.cos(ph - 0.5),
+      sq: 1 + idle * 0.022 * Math.sin(ph * 2),
       eye: 1, brow: 0
     };
     if (pl.animState === "windup") {
-      const w = easeOut(1 - clamp01((pl.windupTimer || 0) / 0.18));
+      const w = action * easeOut(1 - clamp01((pl.windupTimer || 0) / 0.18));
       pose.a1 -= 0.16 * w; pose.a2 -= 0.13 * w; pose.sq -= 0.07 * w; pose.sweep += 0.2 * w; pose.brow = 1.0 * w;
     } else if (pl.animState === "throw") {
       const u = 1 - clamp01((pl.animTimer || 0) / 0.24);
-      const swing = -Math.cos(Math.min(1, u * 1.15) * Math.PI * 1.55) * Math.exp(-1.25 * u);
+      const swing = action * -Math.cos(Math.min(1, u * 1.15) * Math.PI * 1.55) * Math.exp(-1.25 * u);
       pose.a1 += 0.22 * swing; pose.a2 += 0.2 * swing;
       pose.sweep -= 0.5 * swing; pose.sq += 0.05 * Math.max(0, swing);
-      pose.eye = 0.5; pose.brow = 0.8 * (1 - u);
+      pose.eye = 1 - 0.5 * action; pose.brow = 0.8 * (1 - u) * action;
     }
-    const blink = ((t + (pl.bobPhase || 0) * 5.3) % 3.9);
-    if (blink < 0.11) pose.eye = Math.min(pose.eye, 0.12);
+    pose.eye = Math.min(pose.eye, blink(t, pl, 3.9, quiet));
     return pose;
   }
 
-  function drawRuh(ctx, x, y, scale, pl, t, k) {
-    const P = ruhPose(pl, t);
+  function drawRuh(ctx, x, y, scale, pl, t, quiet, k) {
+    const P = ruhPose(pl, t, quiet);
     const T = RUH.trunk;
     ctx.save();
     ctx.translate(x, y);
@@ -61,42 +95,21 @@
     ellipse(ctx, 0.5, -0.6, 7.4, 2.6); ctx.fillStyle = tint("#b48a63", k); ctx.fill();
     ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 0.9; ctx.stroke();
     RUH.sprouts.forEach((f, i) => {
-      ctx.save(); ctx.translate(i ? 3.2 : -3.0, -1.2); ctx.rotate(0.05 * Math.sin(t * 1.9 + i)); blade(ctx, f, k); ctx.restore();
+      ctx.save(); ctx.translate(i ? 3.2 : -3.0, -1.2); ctx.rotate(quiet ? 0 : 0.05 * Math.sin(t * 1.9 + i)); blade(ctx, f, k); ctx.restore();
     });
 
     // trunk (rotates at the base)
     ctx.save();
     ctx.rotate(P.a1);
-    const sl = [], sr = [], mids = [];
-    const S = 16;
-    for (let i = 0; i <= S; i++) {
-      const s = i / S;
-      const p = cubic(T.p0, T.p1, T.p2, T.p3, s), d = cubicD(T.p0, T.p1, T.p2, T.p3, s);
-      const l = Math.hypot(d.x, d.y) || 1, nx = d.y / l, ny = -d.x / l; // travel is up, so n points to screen-left
-      const w = T.w0 + (T.w1 - T.w0) * s;
-      mids.push({ p, nx, ny, w, tx: d.x / l, ty: d.y / l });
-      sl.push({ x: p.x + nx * w, y: p.y + ny * w });
-      sr.push({ x: p.x - nx * w, y: p.y - ny * w });
-    }
-    const trunkPts = sl.concat(sr.slice().reverse());
-    poly(ctx, trunkPts); ctx.fillStyle = tint(PAL.trunk, k); ctx.fill();
-    // shade on the screen-right side (light comes from the upper left)
-    poly(ctx, mids.map(m => ({ x: m.p.x - m.nx * m.w * 0.12, y: m.p.y - m.ny * m.w * 0.12 })).concat(sr.slice().reverse()));
-    ctx.fillStyle = tint(PAL.trunkShade, k); ctx.fill();
-    // light stripe on the screen-left side
-    poly(ctx, mids.map(m => ({ x: m.p.x + m.nx * m.w * 0.8, y: m.p.y + m.ny * m.w * 0.8 }))
-      .concat(mids.slice().reverse().map(m => ({ x: m.p.x + m.nx * m.w * 0.42, y: m.p.y + m.ny * m.w * 0.42 }))));
-    ctx.fillStyle = tint(PAL.trunkLight, k); ctx.fill();
-    // leaf-scar rings
+    poly(ctx, trunk.outline); ctx.fillStyle = tint(PAL.trunk, k); ctx.fill();
+    poly(ctx, trunk.shade); ctx.fillStyle = tint(PAL.trunkShade, k); ctx.fill();
+    poly(ctx, trunk.light); ctx.fillStyle = tint(PAL.trunkLight, k); ctx.fill();
     ctx.strokeStyle = tint(PAL.ring, k); ctx.lineWidth = 0.7;
-    [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].forEach(s => {
-      const m = mids[Math.round(s * S)];
-      const a = { x: m.p.x - m.nx * m.w * 0.92, y: m.p.y - m.ny * m.w * 0.92 };
-      const b = { x: m.p.x + m.nx * m.w * 0.92, y: m.p.y + m.ny * m.w * 0.92 };
+    for (const { a, b, c } of trunk.rings) {
       ctx.beginPath(); ctx.moveTo(a.x, a.y);
-      ctx.quadraticCurveTo(m.p.x - m.tx * 1.3, m.p.y - m.ty * 1.3, b.x, b.y); ctx.stroke();
-    });
-    poly(ctx, trunkPts); ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.quadraticCurveTo(c.x, c.y, b.x, b.y); ctx.stroke();
+    }
+    poly(ctx, trunk.outline); ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.2; ctx.stroke();
 
     // head (rotates at the trunk top)
     ctx.translate(T.p3.x, T.p3.y);
@@ -105,9 +118,9 @@
     const crown = { x: H.x - 0.6, y: H.y - H.ry - 0.6 };
 
     // back fronds
-    RUH.frondsBack.forEach((f, i) => {
+    backFronds.forEach((draw, i) => {
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i) + P.sweep * 0.8);
-      frond(ctx, f, k, true); ctx.restore();
+      draw(ctx, k, true); ctx.restore();
     });
     // coconut cluster under the crown (the ammo)
     nutBall(ctx, H.x - 7.6, H.y + 4.6, 3.3, k, PAL.nutBack, PAL.nutShade, null);
@@ -132,9 +145,9 @@
     // front fronds and the young spear leaf
     ctx.save(); ctx.translate(crown.x + 0.4, crown.y + 0.4); ctx.rotate(P.frond(5) * 0.6 + P.sweep * 0.5);
     blade(ctx, RUH.spear, k); ctx.restore();
-    RUH.frondsFront.forEach((f, i) => {
+    frontFronds.forEach((draw, i) => {
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i + 2) + P.sweep);
-      frond(ctx, f, k, false); ctx.restore();
+      draw(ctx, k, false); ctx.restore();
     });
 
     ctx.restore(); // trunk frame
@@ -145,7 +158,7 @@
     name: "Dhivehi Ruh",
     height: 75.6,
     box: { w: 72, h: 90, ax: 36, ay: 86 },
-    draw: function (ctx, x, y, scale, pl, t) { drawRuh(ctx, x, y, scale, pl, t, pl.hitFlash > 0 ? 0.55 : 0); },
+    draw: drawRuh,
     demo: [
       { label: "idle", pose: {}, t: 0.4 },
       { label: "wind-up", pose: { animState: "windup", windupTimer: 0 }, t: 0.4 },

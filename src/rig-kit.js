@@ -60,7 +60,7 @@
 
   /* A palm frond: an arching midrib with a fringe of leaflets hanging below it.
      Upper side is lit, the hanging fringe is darker, ink outline around all. */
-  function frond(ctx, f, k, back) {
+  function prepareFrond(f) {
     const th = f.dir * Math.PI / 180;
     const dx = Math.cos(th), dy = -Math.sin(th);
     const L = f.len;
@@ -87,15 +87,24 @@
       fr.push({ x: x - nx * w * tooth + back * w * 0.35, y: y - ny * w * tooth + w * tooth * 0.55 });
     }
     const outline = up.concat(fr.slice().reverse());
-    poly(ctx, outline);
-    ctx.fillStyle = tint(back ? PAL.leafShade : PAL.leaf, k); ctx.fill();
-    // lit band along the top of the frond
-    poly(ctx, up.concat(mid.map((m, i) => ({ x: m.x - (up[i].x - m.x) * 0.9, y: m.y - (up[i].y - m.y) * 0.9 })).reverse()));
-    ctx.fillStyle = tint(back ? PAL.leafBack : PAL.leafLight, k); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, E.x, E.y);
-    ctx.strokeStyle = tint(back ? PAL.leafShade : PAL.rib, k); ctx.lineWidth = 0.6; ctx.stroke();
-    poly(ctx, outline);
-    ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.0; ctx.lineJoin = "round"; ctx.stroke();
+    const light = up.concat(mid.map((m, i) => ({
+      x: m.x - (up[i].x - m.x) * 0.9,
+      y: m.y - (up[i].y - m.y) * 0.9
+    })).reverse());
+    return function drawFrond(ctx, k, back) {
+      poly(ctx, outline);
+      ctx.fillStyle = tint(back ? PAL.leafShade : PAL.leaf, k); ctx.fill();
+      poly(ctx, light);
+      ctx.fillStyle = tint(back ? PAL.leafBack : PAL.leafLight, k); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, E.x, E.y);
+      ctx.strokeStyle = tint(back ? PAL.leafShade : PAL.rib, k); ctx.lineWidth = 0.6; ctx.stroke();
+      poly(ctx, outline);
+      ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.0; ctx.lineJoin = "round"; ctx.stroke();
+    };
+  }
+
+  function frond(ctx, f, k, back) {
+    prepareFrond(f)(ctx, k, back);
   }
 
   /* a simple curved leaf blade (for sprouts and the spear leaf) */
@@ -139,11 +148,22 @@
     ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
   }
   /* Blink: every plant blinks on its own rhythm (bobPhase offsets it). */
-  function blink(t, pl, every) {
-    return ((t + (pl.bobPhase || 0) * 5.3) % (every || 3.9)) < 0.11 ? 0.12 : 1;
+  function blink(t, pl, every, quiet) {
+    return !quiet && ((t + (pl.bobPhase || 0) * 5.3) % (every || 3.9)) < 0.11 ? 0.12 : 1;
+  }
+
+  const HIT_TINT = 0.55;
+
+  function register(id, def) {
+    const draw = def.draw;
+    // All rigs receive the reduced-motion preference and hit tint as draw arguments.
+    AG.RIGS[id] = Object.assign({}, def, {
+      draw(ctx, x, y, scale, pl, t, quiet = false) {
+        draw.call(this, ctx, x, y, scale, pl, t, quiet, pl.hitFlash > 0 ? HIT_TINT : 0);
+      }
+    });
   }
 
   AG.RIGS = AG.RIGS || {};
-  AG.RigKit = { PAL, clamp01, easeOut, tint, cubic, cubicD, poly, smoothPoly, frond, blade, ellipse, nutBall, beadEyes, stroke, blink,
-    register: function (id, def) { AG.RIGS[id] = def; } };
+  AG.RigKit = { PAL, clamp01, easeOut, tint, cubic, cubicD, poly, smoothPoly, frond, prepareFrond, blade, ellipse, nutBall, beadEyes, stroke, blink, HIT_TINT, register };
 })(window);

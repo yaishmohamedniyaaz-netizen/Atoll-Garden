@@ -7,10 +7,12 @@ import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { APPROVED_TAG, serveApprovedBoard } from "./approved-board.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const outPrefix = process.argv[2] || "opus-test/out";
+const output = "opus-test/rig-output";
 const CHROME = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
@@ -158,16 +160,24 @@ async function runViewport(name, width, height, touch, shotsOnly) {
 
 const roster=[["mirihi","Mirihi","SUN GATHERER"],["ruh","Dhivehi Ruh","COCONUT STRIKER"],["kashikeyo","Kashikeyo","SCREWPINE SHIELD"],["bilamagu","Bilamagu","SOUR SLOWER"],["mirus","Githeyo Mirus","TWIN EMBERS"],["banbukeyo","Banbukeyo","BREADFRUIT LOBBER"],["dhunburi","Dhunburi","EMBER WARD"]];
 const board=[[1,1],[2,3],[2,5],[4,4],[1,4],[3,1],[3,6]];
-async function nav(width,height,touch,url){
+async function nav(width,height,touch,url,boardPage=true){
   await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:touch,screenOrientation:{type:"landscapePrimary",angle:90}});
   await send("Emulation.setTouchEmulationEnabled",{enabled:touch,maxTouchPoints:5});
-  await send("Page.navigate",{url});await sleep(1400);
+  const page = await send("Page.navigate", { url });
+  if (page.errorText) throw Error(page.errorText + " at " + url);
+  const deadline = Date.now() + 10000;
+  const ready = "location.href===" + JSON.stringify(url) + " && document.readyState==='complete'" +
+    (boardPage ? " && Boolean(window.AtollGarden?.Sprites && document.querySelector('.seed-card'))" : "");
+  while (!(await evaluate(ready))) {
+    if (Date.now() >= deadline) throw Error("Page did not become ready: " + url);
+    await sleep(50);
+  }
 }
 const atlasJS=`(() => {
  const a=AtollGarden.Sprites;
  const png=s=>s.canvas.toDataURL();
  const pack=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.isArray(v)?v.map(png):png(v)]));
- return {plants:Object.fromEntries(Object.entries(a.plants).map(([k,v])=>[k,v.map(s=>{
+ return {rigs:Object.keys(AtollGarden.RIGS || {}),plants:Object.fromEntries(Object.entries(a.plants).map(([k,v])=>[k,v.map(s=>{
   const d=s.canvas.getContext("2d").getImageData(0,0,s.w,s.h).data;
   const t=s.flash.getContext("2d").getImageData(0,0,s.w,s.h).data;
   let opaque=0,tintPreservesSilhouette=true, clipped=false; const edge=[0,0,0,0],mask=[];
@@ -213,7 +223,7 @@ async function play(width,height,touch,label){
  }
  await evaluate("document.activeElement.blur()");
  if(!touch)await send("Input.dispatchMouseEvent",{type:"mouseMoved", x:width*.46,y:height*.23});
- const still=await shot("opus-test/roster-"+label+"-live.png");
+ const still=await shot(output+"/roster-"+label+"-live.png");
  let expired=false;
  const fuseDeadline=Date.now()+2500;
  while(!expired && Date.now()<fuseDeadline){
@@ -233,39 +243,54 @@ async function gallery(old,next) { const direction=process.argv.includes("--chec
  const row=(item,i)=>{
   const [id,name,role]=item, a=old.plants[id], b=next.plants[id], active=id==="ruh"?3:b.length-1;
   const img=(s,cl)=>'<div class="sprite '+cl+'"><img alt="" width="'+Math.round(s.size[0]*2.1)+'" height="'+Math.round(s.size[1]*2.1)+'" src="'+s.png+'"></div>';
-  return '<section><small>0'+(i+1)+'  /  '+role+'</small><h2>'+escape(name)+'</h2><div class="trip">'+img(a[0],"before")+img(b[0],"after")+img(b[active],"active")+'</div><div class="labels"><span>PREVIOUS</span><span>PAINTED</span><span>'+ (id==="kashikeyo"?"BRACE":id==="dhunburi"?"LIT":"ABILITY")+'</span></div></section>';
+  return '<section><small>0'+(i+1)+'  /  '+role+'</small><h2>'+escape(name)+'</h2><div class="trip">'+img(a[0],"before")+img(b[0],"after")+img(b[active],"active")+'</div><div class="labels"><span>APPROVED</span><span>CURRENT</span><span>'+ (id==="kashikeyo"?"BRACE":id==="dhunburi"?"LIT":"ABILITY")+'</span></div></section>';
  };
- const html='<!doctype html><meta charset="utf-8"><title>Atoll Garden Plant Roster</title><style>*{box-sizing:border-box}body{background:#1a1e19;color:#f1dfb9;margin:0;font:15px Georgia;padding:24px 28px 26px} h1{font-size:43px;margin:0;color:#f7dfaf;letter-spacing:-.025em} header p{font:14px system-ui;margin:7px 0 21px;color:#bcbfaf}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}section{background:#242822;border:1px solid #434638;padding:11px 12px 10px;min-width:0}small,.labels{font:700 10px system-ui;letter-spacing:.095em;color:#c7ad79}h2{font-size:24px;margin:2px 0 7px}.trip,.labels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.sprite{background:#9c7358;position:relative;height:160px;display:flex;align-items:end;justify-content:center;overflow:hidden;border-bottom:2px solid #5d4639}.sprite img{object-fit:contain;image-rendering:pixelated;max-height:154px;max-width:100%;width:auto}.before{background:#9c7358}.labels{margin-top:5px;text-align:center}.after{border-color:#d1a664}.active{background:#9c7358}</style><header><h1>Atoll Garden · The Painted Roster</h1><p>Direct edits of the original paintings, shown at the same scale on the game background.</p></header><main>'+(direction ? roster.filter(([id])=>["mirihi","ruh","mirus"].includes(id)) : roster).map(row).join("")+'</main>';
- const f=join(root,"opus-test","painted-contact-sheet.html");writeFileSync(f,html);
- await nav(1500,direction?430:960,false,pathToFileURL(f).href);
- await shot(direction?"opus-test/personality-direction.png":"opus-test/atoll-garden-full-painted-roster.png");
+ const html='<!doctype html><meta charset="utf-8"><title>Atoll Garden Plant Roster</title><style>*{box-sizing:border-box}body{background:#1a1e19;color:#f1dfb9;margin:0;font:15px Georgia;padding:24px 28px 26px} h1{font-size:43px;margin:0;color:#f7dfaf;letter-spacing:-.025em} header p{font:14px system-ui;margin:7px 0 21px;color:#bcbfaf}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}section{background:#242822;border:1px solid #434638;padding:11px 12px 10px;min-width:0}small,.labels{font:700 10px system-ui;letter-spacing:.095em;color:#c7ad79}h2{font-size:24px;margin:2px 0 7px}.trip,.labels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.sprite{background:#9c7358;position:relative;height:160px;display:flex;align-items:end;justify-content:center;overflow:hidden;border-bottom:2px solid #5d4639}.sprite img{object-fit:contain;image-rendering:pixelated;max-height:154px;max-width:100%;width:auto}.before{background:#9c7358}.labels{margin-top:5px;text-align:center}.after{border-color:#d1a664}.active{background:#9c7358}</style><header><h1>Atoll Garden · The Painted Roster</h1><p>The approved and current frames, shown at the same scale on the game background.</p></header><main>'+(direction ? roster.filter(([id])=>["mirihi","ruh","mirus"].includes(id)) : roster).map(row).join("")+'</main>';
+ const f=join(root,output,"painted-contact-sheet.html");writeFileSync(f,html);
+ await nav(1500,direction?430:960,false,pathToFileURL(f).href,false);
+ await shot(output+(direction?"/personality-direction.png":"/atoll-garden-full-painted-roster.png"));
 }
 (async()=>{
+ let approved;
  try{
   const page=(await getJSON("/json/list")).find(t=>t.type==="page");
   ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
   ws.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.id&&pending.has(m.id)){const b=pending.get(m.id);pending.delete(m.id);m.error?b.rej(Error(m.error.message)):b.res(m.result);}};
   await send("Page.enable");await send("Runtime.enable");
   await send("Page.addScriptToEvaluateOnNewDocument",{source:"window.__opusErrors=[];addEventListener('error',e=>window.__opusErrors.push(String(e.message)));"});
-  await nav(1280,720,false,pathToFileURL(join(root,"../lacquer-source-paint-proof/index.html")).href);
+  approved=await serveApprovedBoard(root);
+  mkdirSync(join(root,output),{recursive:true});
+  await nav(1280,720,false,approved.url);
   const old=await evaluate(atlasJS);
   await nav(1280,720,false,pathToFileURL(join(root,"index.html")).href);
   const next=await evaluate(atlasJS);
   if(JSON.stringify(old.nonplants)!==JSON.stringify(next.nonplants))throw Error("Non-plant assets changed");
   
   const frames={}; const checkpoint=process.argv.includes("--checkpoint");
-  for(const [id] of roster){
-    const a=old.plants[id],b=next.plants[id]; if(a.length!==b.length || a.some((v,i)=> v.anchor.join()!==b[i].anchor.join() || v.size.join()!==b[i].size.join()))throw Error("Key art changed canvas size or anchor: "+id);
-    if(a.length!==b.length||b.some(s=>!s.opaque||!s.tintPreservesSilhouette||(!checkpoint&&s.clipped)))throw Error("Broken frames/tints: "+id+" "+JSON.stringify(b.map(({png,mask,...frame})=>frame)));
-    if(!checkpoint&&!["mirus","kashikeyo"].includes(id)&&a.some((s,i)=>s.png===b[i].png))throw Error("Unchanged frame on "+id);
-    if(["mirus","kashikeyo"].includes(id) && a.some((v,i)=> v.png!==b[i].png))throw Error("Finished fruit changed: "+id); if(new Set(b.map(s=>s.png)).size!==b.length)throw Error("Duplicate poses on "+id);
-    frames[id]=b.map(({png,mask,...v})=>v);
+  for (const [id] of roster) {
+    const a = old.plants[id], b = next.plants[id];
+    const rigged = next.rigs.includes(id);
+    if (a.length !== b.length || b.some(s => !s.opaque || !s.tintPreservesSilhouette || (!checkpoint && s.clipped))) {
+      throw Error("Broken frames/tints: " + id + " " + JSON.stringify(b.map(({png,mask,...frame}) => frame)));
+    }
+    if (rigged) {
+      // The rig owns motion and intentionally shares one atlas still across all its frame slots.
+      if (new Set(b.map(s => s.png)).size !== 1) throw Error("Inconsistent rig stills on " + id);
+    } else {
+      if (a.some((s, i) => s.png !== b[i].png || s.anchor.join() !== b[i].anchor.join() || s.size.join() !== b[i].size.join())) {
+        throw Error("Approved sprite changed: " + id);
+      }
+      if (new Set(b.map(s => s.png)).size !== b.length) throw Error("Duplicate poses on " + id);
+    }
+    frames[id] = b.map(({png,mask,...v}) => v);
   }
-  console.log("Verified 23 frames and unchanged non-plant images");
+  const frameCount = Object.values(frames).reduce((count, entries) => count + entries.length, 0);
+  console.log("Verified " + frameCount + " frame slots, unchanged non-plant images, and unchanged atlas plants vs " + APPROVED_TAG);
   const gameplay=checkpoint?[]:[await play(1280,720,false,"desktop"),await play(844,390,true,"phone")];
   await gallery(old,next);
-  writeFileSync(join(root,"opus-test","roster-proof-report.json"),JSON.stringify({frames,gameplay,nonplantsMatch:true,checkpoint},null,2));
+  writeFileSync(join(root,output,"roster-proof-report.json"),JSON.stringify({frames,gameplay,nonplantsMatch:true,checkpoint},null,2));
   console.log(JSON.stringify(gameplay));
+  console.log("ALL PASS");
  }catch(e){console.error(e);process.exitCode=1}
- finally{try{ws?.close()}catch{}chrome.kill();await sleep(850);try{rmSync(profile,{recursive:true,force:true})}catch{}}
+ finally{approved?.close();try{ws?.close()}catch{}chrome.kill();await sleep(850);try{rmSync(profile,{recursive:true,force:true})}catch{}}
 })();
