@@ -6,7 +6,7 @@ From the repo root, install once with Node 22 or newer.
 npm ci --prefix tools/paint2rig
 ```
 
-Run one command per painting. It writes `src/rigs/<id>.js` and two PNGs under `opus-test/rig-output/paint2rig/`: an aligned painting/rig comparison at 4× and 1×, and an idle/action/hit pose strip.
+Run one command per painting. It writes `src/rigs/<id>.js` and two PNGs under `opus-test/rig-output/paint2rig/`. The PNGs show the painting and rig at 4× and 1×, plus a strip with idle, action and hit poses.
 
 ```sh
 node tools/paint2rig/paint2rig.mjs art/paintings/mirihi-2.png art/paintings/mirihi.json
@@ -41,4 +41,4 @@ Use `--rig-dir folder` to try a trace without replacing a game rig. `--preview-d
 - Actions read the game's own timers in seconds. The default snap anticipates, overshoots and settles. Set `mode: "countdown"` for a fuse. For custom state, assign `AG.RIGS[id].action = (plant, time, quiet, timerAmount) => ({ amount, body, parts })` in a separate script after registration. Rotation uses radians. Translations use game pixels. Scale values are changes from 1.
 - For a new in-game ID, load its generated file after `src/paint-rig.js` in `index.html` and in the rig gallery. Existing IDs are replaced by the generated module. A monster can use the same output, with a draw caller that supplies its own state and timers.
 
-VTracer clusters and traces the paint into Path2D shapes. The runtime caches each painted piece and has a separate white hit-flash tile. The PNGs are authoring inputs only.
+VTracer clusters and traces the paint into Path2D shapes. The runtime caches the painted pieces, hit-flash tiles and common board idle poses. The painting PNGs are authoring inputs. [VTracer Node library](https://github.com/neplextech/vectorizer)

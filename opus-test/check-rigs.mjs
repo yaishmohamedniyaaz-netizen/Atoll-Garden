@@ -273,7 +273,7 @@ async function benchmark() {
       }
     }
     for (const plant of state.plants) {
-      if (plant.type === "dhunburi") plant.fuseTimer = 30;
+      if (AG.PLANT_DEFS[plant.type].fuseTime) plant.fuseTimer = 30;
     }
     state.dialogPaused = false;
     for (let i = 0; i < 30; i++) await proof.raf();

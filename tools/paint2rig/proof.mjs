@@ -85,7 +85,7 @@ export function renderProof(AG, id, art, source, existing) {
   if (art.layers.some(layer => layer.blink)) poses.push(draw("Blink", {}, 3.94));
   if (existing) {
     AG.RIGS[id] = existing;
-    const current = draw("Current game rig", { fuseTimer: 0 }, 0.4, true);
+    const current = draw("Current game rig", { fuseTimer: 0, paintRest: true }, 0, true);
     AG.RIGS[id] = rig;
     comparison.push(current);
     metrics.current = measure(current.canvas, neutral.canvas);

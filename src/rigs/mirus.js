@@ -49,29 +49,54 @@
     return P;
   }
 
-  function draw(ctx, x, y, scale, pl, t, k) {
-    if (pl.blastDone) return;
-    const P = pose(pl, t), A = art();
-    ctx.save();
-    ctx.translate(x + P.dx * scale, y + P.dy * scale); ctx.scale(scale, scale);
-    ctx.rotate(P.lean);
-    ctx.scale(P.sx, P.sy);
+  function paint(ctx, warmth, k) {
+    const A = art();
     ctx.save(); ctx.scale(S, S); ctx.translate(-OX, -OY);
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.strokeStyle = tint(INK, k); ctx.lineWidth = 1.5 / S;
     A.sil.forEach(p => ctx.stroke(p));
     for (let i = 0; i < A.body.length; i++) {
       const q = A.body[i];
-      ctx.save(); ctx.translate(q.tx, q.ty); ctx.fillStyle = tint(heat(q.f, P.heat), k); ctx.fill(q.p); ctx.restore();
+      ctx.save(); ctx.translate(q.tx, q.ty); ctx.fillStyle = tint(heat(q.f, warmth), k); ctx.fill(q.p); ctx.restore();
     }
     ctx.restore();
+  }
+
+  const stillDensity = 4;
+  const artBox = { w: 44, h: 40, ax: 21, ay: 37 };
+  let still;
+  function stillFrame() {
+    if (still) return still;
+    still = document.createElement("canvas");
+    still.width = artBox.w * stillDensity;
+    still.height = artBox.h * stillDensity;
+    const ctx = still.getContext("2d");
+    ctx.scale(stillDensity, stillDensity);
+    ctx.translate(artBox.ax, artBox.ay);
+    paint(ctx, 0, 0);
+    return still;
+  }
+
+  function draw(ctx, x, y, scale, pl, t, k) {
+    if (pl.blastDone) return;
+    const P = pose(pl, t);
+    ctx.save();
+    ctx.translate(x + P.dx * scale, y + P.dy * scale); ctx.scale(scale, scale);
+    ctx.rotate(P.lean);
+    ctx.scale(P.sx, P.sy);
+    if (!P.heat && !k && scale < stillDensity) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(stillFrame(), -artBox.ax, -artBox.ay, artBox.w, artBox.h);
+    } else {
+      paint(ctx, P.heat, k);
+    }
     ctx.restore();
   }
 
   AG.RigKit.register("mirus", {
     name: "Githeyo Mirus",
     height: 31.5,
-    box: { w: 44, h: 40, ax: 21, ay: 37 },
+    box: artBox,
     draw: function (ctx, x, y, scale, pl, t) { draw(ctx, x, y, scale, pl, t, pl.hitFlash > 0 ? 0.55 : 0); },
     demo: [
       { label: "idle", pose: {}, t: 0.6 },
