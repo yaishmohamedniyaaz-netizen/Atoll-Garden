@@ -91,14 +91,16 @@ function traceLayer(pixels, width, bounds, trace) {
     filterSpeckle: trace.filterSpeckle ?? 4, cornerThreshold: 65, lengthThreshold: 4,
     maxIterations: 10, spliceThreshold: 45, pathPrecision: 1
   });
-  const paths = [...svg.matchAll(/<path\b([^>]+)\/>/g)].map(([, attributes]) => {
+  const paths = [];
+  for (const [, attributes] of svg.matchAll(/<path\b([^>]+)\/>/g)) {
+    if (/\bd=""/.test(attributes)) continue;
     const fill = attributes.match(/\bfill="(#[0-9a-fA-F]{6})"/)?.[1];
     const d = attributes.match(/\bd="([^"]+)"/)?.[1];
     const transform = attributes.match(/\btransform="([^"]+)"/)?.[1];
     const offset = transform?.match(/^translate\(([-\d.]+)[, ]+([-\d.]+)\)$/);
     if (!fill || !d || (transform && !offset)) throw Error("Unexpected VTracer path format");
-    return [fill, left - 2 + Number(offset?.[1] ?? 0), top - 2 + Number(offset?.[2] ?? 0), d];
-  });
+    paths.push([fill, left - 2 + Number(offset?.[1] ?? 0), top - 2 + Number(offset?.[2] ?? 0), d]);
+  }
   if (!paths.length) throw Error("VTracer returned no paths. Check the mask or lower trace.filterSpeckle.");
   return paths;
 }
@@ -166,6 +168,14 @@ export async function compile(png, config) {
       i => original[i] && contains(polygon, i % width + 0.5, Math.floor(i / width) + 0.5));
     for (let i = 0; i < reach.length; i++) if (reach[i] >= 0) owner[i] = parts.length - 1;
   }
+  if (parts.some(part => part.detached)) {
+    const mountedSource = ctx.createImageData(width, height);
+    mountedSource.data.set(pixels);
+    for (let i = 0; i < owner.length; i++) {
+      if (parts[owner[i]].detached) mountedSource.data.fill(0, i * 4, i * 4 + 4);
+    }
+    ctx.putImageData(mountedSource, 0, 0);
+  }
 
   const exterior = spread(original, width, height, Math.round(ink / 2 / scale), () => true);
   const layers = parts.map((part, layerIndex) => {
@@ -191,14 +201,15 @@ export async function compile(png, config) {
     });
     const limits = bounds(occupied, width);
     if (!Number.isFinite(limits[1])) throw Error(`Part "${part.id}" didn't select any pixels`);
-    const { id, parent, depth, blink, hideBelow, glow } = part;
-    return { id, parent, depth, blink, hideBelow, glow, sway: part.sway ?? (blink ? 0 : 0.031),
+    const { id, parent, depth, blink, hideBelow, glow, detached } = part;
+    return { id, parent, depth, blink, hideBelow, glow, detached, sway: part.sway ?? (blink ? 0 : 0.031),
       pivot: point(part.pivot), bounds: limits, paths: traceLayer(output, width, limits, config.trace || {}) };
   });
 
-  const left = Math.floor((Math.min(...layers.map(p => p.bounds[0])) - ground[0]) * scale) - 7;
-  const right = Math.ceil((Math.max(...layers.map(p => p.bounds[2])) - ground[0]) * scale) + 7;
-  const upper = Math.floor((Math.min(...layers.map(p => p.bounds[1])) - ground[1]) * scale) - 7;
-  const bottom = Math.ceil((Math.max(...layers.map(p => p.bounds[3])) - ground[1]) * scale) + 5;
+  const mounted = layers.filter(layer => !layer.detached);
+  const left = Math.floor((Math.min(...mounted.map(p => p.bounds[0])) - ground[0]) * scale) - 7;
+  const right = Math.ceil((Math.max(...mounted.map(p => p.bounds[2])) - ground[0]) * scale) + 7;
+  const upper = Math.floor((Math.min(...mounted.map(p => p.bounds[1])) - ground[1]) * scale) - 7;
+  const bottom = Math.ceil((Math.max(...mounted.map(p => p.bounds[3])) - ground[1]) * scale) + 5;
   return { art: { scale, ground, box: { w: right - left, h: bottom - upper, ax: -left, ay: -upper }, layers }, source };
 }

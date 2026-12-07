@@ -74,6 +74,7 @@
       px: (layer.pivot[0] - ground[0]) * scale,
       py: (layer.pivot[1] - ground[1]) * scale
     }));
+    const detached = new Map(layers.filter(layer => layer.detached).map(layer => [layer.id, layer]));
     const actionPose = action ? { [action.timer]: action.duration * (action.mode === "countdown" ? 0.12 : 0.60) } : {};
     const demo = [
       { label: "idle", pose: {}, t: 0.6 },
@@ -102,7 +103,7 @@
       const hidden = [];
       const transforms = [];
       for (const [i, layer] of layers.entries()) {
-        hidden[i] = hidden[layer.parent] || hp < (layer.hideBelow || 0) || Boolean(hide?.[layer.id]);
+        hidden[i] = layer.detached || hidden[layer.parent] || hp < (layer.hideBelow || 0) || Boolean(hide?.[layer.id]);
         if (hidden[i]) continue;
         const k = motion?.parts?.[layer.id] || action?.parts?.[layer.id] || {};
         transforms[i] = {
@@ -130,6 +131,7 @@
         ctx.save();
         apply(i);
         ctx.drawImage(hit ? tile.flash : tint ? tintedTile(tile, tint) : tile.canvas, tile.x, tile.y, tile.w, tile.h);
+        motion?.afterPart?.[layer.id]?.(ctx, hit);
         if (layer.glow && amount > 0 && !hit) {
           // Glow: a bright wash over the part while its action runs (Mirihi daisies making Iru).
           ctx.globalAlpha *= Math.min(0.8, amount * 0.7);
@@ -170,6 +172,18 @@
       box,
       demo,
       action: null,
+      drawDetached(ctx, id, x, y, size, angle, hit, filter = "none") {
+        const layer = detached.get(id);
+        const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(size, size);
+        ctx.imageSmoothingEnabled = true;
+        if (!hit && filter !== "none") ctx.filter = filter;
+        ctx.drawImage(hit ? tile.flash : tile.canvas, tile.x - layer.px, tile.y - layer.py, tile.w, tile.h);
+        ctx.restore();
+      },
       loop(t) {
         if (action && t >= 1 && t < 1 + action.duration) return { [action.timer]: 1 + action.duration - t };
         if (t > 2.4 && t < 2.55) return { hitFlash: 0.1 };
@@ -182,14 +196,14 @@
         const timerAmount = rest ? 0 : actionAmount(action, pl);
         const motion = !rest && this.action?.(pl, t, quiet, timerAmount);
         if (motion?.hide) return;
-        const amount = (motion?.amount ?? timerAmount) * (quiet ? 0.38 : 1);
+        const amount = (motion?.amount ?? timerAmount) * (quiet ? (motion?.quietGain ?? 0.38) : 1);
         const open = idle ? blink(t, pl, 3.9, quiet) : 1;
         const hp = pl.maxHp > 0 ? pl.hp / pl.maxHp : 1;
         if (idle && size <= idleDensity && !hit && !amount && !motion && open === 1 && hp >= 1) {
           drawIdle(ctx, x, y, size, phase);
           return;
         }
-        paint(ctx, x, y, size, { idle, phase, hp, open, hit, amount, motion, t });
+        paint(ctx, x, y, size, { idle, phase, hp, open: Math.min(open, motion?.open ?? 1), hit, amount, motion, t, hide: motion?.hiddenParts });
       }
     });
   }
