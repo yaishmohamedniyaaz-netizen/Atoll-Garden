@@ -2,11 +2,12 @@
 // Drives local Chrome headless over CDP: renders the real game, plants via real
 // pointer/touch input at projected cell centres, verifies hit targets for all
 // 40 cells, Iru debit, and pause/resume. Usage:
-//   node opus-test/check.mjs [outPrefix] [--shots-only]
+//   node opus-test/check-roster.mjs [--capture-kurumba] [--paint-baseline=<index.html>]
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { captureKurumba, verifyKurumba } from "./kurumba-scene.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -15,8 +16,9 @@ const CHROME = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 ];
-const PORT = 9371;
-const profile = join(here, ".roster-profile");
+const capturingKurumba = process.argv.includes("--capture-kurumba");
+const PORT = capturingKurumba ? 9372 : 9371;
+const profile = join(here, capturingKurumba ? ".kurumba-profile" : ".roster-profile");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const chrome = spawn(CHROME[0], [
@@ -156,7 +158,7 @@ async function runViewport(name, width, height, touch, shotsOnly) {
 }
 
 
-const roster=[["mirihi","Mirihi","SUN GATHERER"],["ruh","Dhivehi Ruh","COCONUT STRIKER"],["kashikeyo","Kashikeyo","SCREWPINE SHIELD"],["bilamagu","Bilamagu","SOUR SLOWER"],["mirus","Githeyo Mirus","TWIN EMBERS"],["banbukeyo","Banbukeyo","BREADFRUIT LOBBER"],["dhunburi","Dhunburi","EMBER WARD"]];
+const roster=[["mirihi","Mirihi","SUN GATHERER"],["ruh","Dhivehi Ruh","KURUMBA LOBBER"],["kashikeyo","Kashikeyo","SCREWPINE SHIELD"],["bilamagu","Bilamagu","SOUR SLOWER"],["mirus","Githeyo Mirus","TWIN EMBERS"],["banbukeyo","Banbukeyo","BREADFRUIT LOBBER"],["dhunburi","Dhunburi","EMBER WARD"]];
 const board=[[1,1],[2,3],[2,5],[4,4],[1,4],[3,1],[3,6]];
 async function nav(width,height,touch,url){
   await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:touch,screenOrientation:{type:"landscapePrimary",angle:90}});
@@ -179,7 +181,7 @@ const atlasJS=`(() => {
   return {png:png(s),mask,opaque,tintPreservesSilhouette,clipped,edge,anchor:[s.ax,s.ay],size:[s.w,s.h]};
  })])),nonplants:[pack(a.spirits),pack(a.proj),pack(a.props),a.iru.map(png),a.gaadiyaa.map(png)]};
 })()`;
-async function play(width,height,touch,label){
+async function play(width,height,touch,label,saveStill){
  await nav(width,height,touch,pathToFileURL(join(root,"index.html")).href);
  await tapEl("#btn-start-game",touch);await sleep(2840);
  await evaluate(`(() => {
@@ -213,7 +215,7 @@ async function play(width,height,touch,label){
  }
  await evaluate("document.activeElement.blur()");
  if(!touch)await send("Input.dispatchMouseEvent",{type:"mouseMoved", x:width*.46,y:height*.23});
- const still=await shot("opus-test/roster-"+label+"-live.png");
+ const still=saveStill ? await shot("opus-test/roster-"+label+"-live.png") : null;
  let expired=false;
  const fuseDeadline=Date.now()+2500;
  while(!expired && Date.now()<fuseDeadline){
@@ -247,7 +249,29 @@ async function gallery(old,next) { const direction=process.argv.includes("--chec
   ws.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.id&&pending.has(m.id)){const b=pending.get(m.id);pending.delete(m.id);m.error?b.rej(Error(m.error.message)):b.res(m.result);}};
   await send("Page.enable");await send("Runtime.enable");
   await send("Page.addScriptToEvaluateOnNewDocument",{source:"window.__opusErrors=[];addEventListener('error',e=>window.__opusErrors.push(String(e.message)));"});
-  await nav(1280,720,false,pathToFileURL(join(root,"../lacquer-source-paint-proof/index.html")).href);
+  const url = pathToFileURL(join(root, "index.html")).href;
+  const cdp = { send, nav, evaluate, tap, tapEl };
+  if (capturingKurumba) {
+    await captureKurumba(cdp, url, root);
+    return;
+  }
+  const paintBaseline = process.argv.find(arg => arg.startsWith("--paint-baseline="))?.split("=")[1];
+  if (!paintBaseline) {
+    await nav(1280, 720, false, url);
+    const atlas = await evaluate(atlasJS);
+    for (const [id] of roster) {
+      if (!atlas.plants[id]?.length || atlas.plants[id].some(frame => !frame.opaque || !frame.tintPreservesSilhouette)) {
+        throw Error("Missing or broken sprite frames: " + id);
+      }
+    }
+    for (const [width, height, touch, label] of [[1280, 720, false, "desktop"], [844, 390, true, "phone"]]) {
+      const result = await play(width, height, touch, label, false);
+      console.log("PASS  " + label + " roster placement, costs, fuse and live projectiles", result.shots);
+    }
+    await verifyKurumba(cdp, url);
+    return;
+  }
+  await nav(1280,720,false,pathToFileURL(resolve(paintBaseline)).href);
   const old=await evaluate(atlasJS);
   await nav(1280,720,false,pathToFileURL(join(root,"index.html")).href);
   const next=await evaluate(atlasJS);
@@ -262,7 +286,7 @@ async function gallery(old,next) { const direction=process.argv.includes("--chec
     frames[id]=b.map(({png,mask,...v})=>v);
   }
   console.log("Verified 23 frames and unchanged non-plant images");
-  const gameplay=checkpoint?[]:[await play(1280,720,false,"desktop"),await play(844,390,true,"phone")];
+  const gameplay=checkpoint?[]:[await play(1280,720,false,"desktop",true),await play(844,390,true,"phone",true)];
   await gallery(old,next);
   writeFileSync(join(root,"opus-test","roster-proof-report.json"),JSON.stringify({frames,gameplay,nonplantsMatch:true,checkpoint},null,2));
   console.log(JSON.stringify(gameplay));

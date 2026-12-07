@@ -472,7 +472,7 @@
     });
   }
 
-  function spawnParticles(wx, wy, wz, count, colors, speedMin, speedMax, sizeMin, sizeMax) {
+  function spawnParticles(wx, wy, wz, count, colors, speedMin, speedMax, sizeMin, sizeMax, water = false) {
     const n = reducedMotion ? Math.max(2, Math.round(count * 0.4)) : count;
     const cols = Array.isArray(colors) ? colors : [colors];
     for (let i = 0; i < n; i++) {
@@ -487,6 +487,7 @@
         vz: Math.sin(ang) * spd * 0.45,
         gravity: 4.8,
         size: sizeMin + Math.random() * (sizeMax - sizeMin),
+        water: water,
         color: cols[i % cols.length],
         life: 0.35 + Math.random() * 0.4,
         maxLife: 0.75
@@ -1058,7 +1059,9 @@
     let vaultTime = e.vaultTimer;
     let x = e.wx;
     if (vaultTime <= 0) {
-      const walkTime = blocker && speed > 0 ? Math.min(activeTime, Math.max(0, x - blocker.wx - 0.48) / speed) : activeTime;
+      const walkTime = blocker && speed > 0
+        ? Math.min(activeTime, Math.max(0, x - blocker.wx - 0.48) / speed)
+        : activeTime;
       x -= speed * walkTime;
       t = activeTime - walkTime;
       if (blocker && def.canVault && !e.hasVaulted && !PLANTS[blocker.type].tallBlock) {
@@ -1107,18 +1110,22 @@
     });
   }
 
-  function landCoconut(pr) {
-    const heavy = pr.kind === "kaashi";
-    AudioFX.playCoconutHit(heavy);
-    spawnParticles(pr.wx, pr.wy - 0.15, pr.wz, heavy ? 8 : 10,
-      heavy ? ["#955529", "#dfa564", "#fff5dc"] : ["#fffdf2", "#d9eeed", "#9bcdd1", "#fffdf2"],
-      0.65, 1.65, 1.6, 3.3);
-
+  function coconutImpactTarget(pr) {
     const target = state.spirits.find(e => e.id === pr.targetId && e.row === pr.row);
-    if (!target || Math.abs(target.wx - pr.wx) > 0.44) return;
+    if (!target || Math.abs(target.wx - pr.wx) > 0.44) return null;
     const def = SPIRITS[target.type];
     const footY = kashiVaultHeight(target.vaultTimer, def);
-    if (pr.wy >= footY - 0.15 && pr.wy <= footY + def.height + 0.15) {
+    return pr.wy >= footY - 0.15 && pr.wy <= footY + def.height + 0.15 ? target : null;
+  }
+
+  function landCoconut(pr, target) {
+    const heavy = pr.kind === "kaashi";
+    AudioFX.playCoconutHit(heavy);
+    spawnParticles(pr.wx, Math.max(0.05, pr.wy - 0.15), pr.wz, heavy ? 8 : 10,
+      heavy ? ["#955529", "#dfa564", "#fff5dc"] : ["#fffdf2", "#d9eeed", "#9bcdd1", "#fffdf2"],
+      0.75, 2.0, 2.0, 4.3, !heavy);
+
+    if (target) {
       damageSpirit(target, pr.damage, { armorDamage: pr.armorDamage, knockback: pr.knockback });
     }
   }
@@ -1388,15 +1395,19 @@
       const pr = state.projectiles[i];
       if (pr.lob) {
         pr.elapsed += dt;
-        const u = Math.min(1, pr.elapsed / pr.duration);
+        const coconut = pr.targetId !== undefined;
+        const u = coconut ? pr.elapsed / pr.duration : Math.min(1, pr.elapsed / pr.duration);
         pr.wx = pr.startX + (pr.targetX - pr.startX) * u;
         pr.wz = pr.startZ + (pr.targetZ - pr.startZ) * u;
-        if (pr.targetId !== undefined) {
+        if (coconut) {
           // Linear travel across the lane, with constant downward acceleration in y.
           pr.wy = pr.startY * (1 - u) + pr.targetY * u + 4 * pr.peakH * u * (1 - u);
           if (u >= 1) {
-            landCoconut(pr);
-            state.projectiles.splice(i, 1);
+            const target = coconutImpactTarget(pr);
+            if (target || pr.wy <= 0) {
+              landCoconut(pr, target);
+              state.projectiles.splice(i, 1);
+            }
           }
           continue;
         }

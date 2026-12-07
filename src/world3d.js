@@ -1732,7 +1732,13 @@
       const sz = Math.max(1.2, pt.size * (p.scale / CAM.refScale));
       ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
       ctx.fillStyle = pt.color;
-      ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+      if (pt.water) {
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, sz * 0.73, sz * 0.34, Math.atan2(-pt.vy, pt.vx), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+      }
     }
     ctx.globalAlpha = 1;
 

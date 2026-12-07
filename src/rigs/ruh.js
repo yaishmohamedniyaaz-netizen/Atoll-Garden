@@ -118,11 +118,11 @@
     const heavy = pl.animState === "windup" && ((pl.shotCount || 0) + 1) % def.kaashiEvery === 0;
     stack.forEach((fruit, i) => {
       const size = i < count ? 1 : i === count ? growth : 0;
-      if (!(size > 0)) return;
-      const held = fruit === top && P.grab > 0;
-      drawCoconut(ctx, held ? tipX : H.x + fruit.x, held ? tipY : H.y + fruit.y, size,
-        fruit.angle + (held ? 0.65 * P.grab : 0), fruit === top && heavy, k);
+      if (size > 0 && (fruit !== top || P.grab === 0)) {
+        drawCoconut(ctx, H.x + fruit.x, H.y + fruit.y, size, fruit.angle, fruit === top && heavy, k);
+      }
     });
+    if (P.grab > 0 && count === stack.length) return { x: tipX, y: tipY, angle: top.angle + 0.65 * P.grab, heavy };
   }
 
   function drawRuh(ctx, x, y, scale, pl, t, k, quiet) {
@@ -185,7 +185,7 @@
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i) + P.sweep * 0.8);
       frond(ctx, f, k, true); ctx.restore();
     });
-    drawKurumbaStack(ctx, H, P, pl, k);
+    const held = drawKurumbaStack(ctx, H, P, pl, k);
     // the head: one big green coconut
     nutBall(ctx, H.x, H.y, H.rx, k, PAL.nut, PAL.nutShade, PAL.nutLight);
 
@@ -210,6 +210,7 @@
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i + 2) + P.sweep);
       frond(ctx, f, k, false); ctx.restore();
     });
+    if (held) drawCoconut(ctx, held.x, held.y, 1, held.angle, held.heavy, k);
 
     ctx.restore(); // trunk frame
     ctx.restore();
