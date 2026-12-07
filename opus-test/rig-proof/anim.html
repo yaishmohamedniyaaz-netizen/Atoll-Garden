@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style></head>
+<body><canvas id="c" width="720" height="420"></canvas><script src="../../src/rig.js"></script><script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+window.frame=function(t){
+  g.fillStyle='#8b6a54';g.fillRect(0,0,720,420);
+  g.fillStyle='rgba(255,236,200,.08)';for(let i=0;i<4;i++)g.fillRect(0,95+i*95,720,6);
+  const L=t%3.2; let pose={};
+  if(L>=1.2&&L<1.38) pose={animState:'windup',windupTimer:0.18-(L-1.2)};
+  else if(L>=1.38&&L<1.62) pose={animState:'throw',animTimer:0.24-(L-1.38)};
+  if(L>=2.5&&L<2.62) pose.hitFlash=0.1;
+  g.fillStyle='rgba(40,25,15,.33)';g.beginPath();g.ellipse(260,360,56,13,0,0,7);g.fill();
+  AtollGarden.drawRigPreview(g,'ruh',260,360,3.9,pose,t);
+  // coconut flies on release
+  if(L>=1.42&&L<2.3){const u=(L-1.42)/0.88;g.fillStyle='#7a5530';g.strokeStyle='#2a2117';g.lineWidth=3;
+    g.beginPath();g.arc(330+u*420,150+Math.sin(u*Math.PI)*-30+u*40,14,0,7);g.fill();g.stroke();}
+  // true phone size inset (2x DPR)
+  g.fillStyle='#7c5e4a';g.fillRect(560,250,150,160);g.fillStyle='#f3e6c8';g.font='13px sans-serif';g.fillText('phone size',600,402);
+  AtollGarden.drawRigPreview(g,'ruh',635,380,1.9,pose,t);
+};
+frame(0);
+</script></body></html>

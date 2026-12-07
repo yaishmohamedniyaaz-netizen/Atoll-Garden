@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1d1f1b}canvas{display:block}</style></head>
+<body><canvas id="c" width="1400" height="560"></canvas>
+<script src="../../src/rig.js"></script>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+g.fillStyle='#8f6e57';g.fillRect(0,0,1400,560);
+const poses=[
+ ['idle',{},0.0],['idle t=1.1',{},1.1],['wind-up',{animState:'windup',windupTimer:0},0.3],
+ ['throw 25%',{animState:'throw',animTimer:0.18},0.3],['throw 55%',{animState:'throw',animTimer:0.108},0.3],['hit',{hitFlash:0.1},0.5]];
+g.font='16px sans-serif';
+poses.forEach((p,i)=>{const x=110+i*225,y=430;
+ g.fillStyle='rgba(40,25,15,.35)';g.beginPath();g.ellipse(x,y,48,12,0,0,7);g.fill();
+ AtollGarden.drawRigPreview(g,'ruh',x,y,4.2,p[1],p[2]);
+ g.fillStyle='#f3e6c8';g.fillText(p[0],x-40,y+60);});
+// true size row (x1 and x2 = phone DPR feel)
+[[1,1250,120],[2,1320,240]].forEach(([s,x,y])=>{AtollGarden.drawRigPreview(g,'ruh',x,y,s,{},0.2);});
+</script></body></html>

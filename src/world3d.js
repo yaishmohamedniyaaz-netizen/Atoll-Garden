@@ -1505,7 +1505,8 @@
           const sp = frames[fIdx] || frames[0];
           const img = pl.hitFlash > 0 ? sp.flash : sp.canvas;
           const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
-          drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
+          if (AG.RIGS && AG.RIGS[pl.type]) AG.RIGS[pl.type].draw(ctx, p.x, p.y, sc * popScale, pl, t);
+          else drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
 
           if (pl.chilledTimer > 0) {
             ctx.fillStyle = "rgba(116, 224, 198, 0.58)";
