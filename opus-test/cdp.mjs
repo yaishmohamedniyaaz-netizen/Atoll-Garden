@@ -1,6 +1,6 @@
 // Tiny headless-Chrome CDP driver shared by the board screenshot scripts.
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -10,7 +10,9 @@ const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function launch(port = 9377) {
-  const profile = join(here, ".board-profile");
+  const tempProfiles = join(here, "rig-output");
+  mkdirSync(tempProfiles, { recursive: true });
+  const profile = mkdtempSync(join(tempProfiles, "chrome-"));
   const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", "--mute-audio",
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--window-size=1400,900", "about:blank"], { stdio: "ignore" });
   async function getJSON(path) {
