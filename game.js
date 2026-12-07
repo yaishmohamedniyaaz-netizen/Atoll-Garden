@@ -120,6 +120,51 @@
     pctx.drawImage(spriteObj.canvas, dx, dy, dw, dh);
   }
 
+  const rigPortraits = new Map();
+  let portraitPixelRatio = global.devicePixelRatio || 1;
+  const portraitObserver = new ResizeObserver(function (entries) {
+    for (const { target, contentRect } of entries) {
+      const portrait = rigPortraits.get(target);
+      portrait.width = contentRect.width;
+      portrait.height = contentRect.height;
+      paintRigPortrait(target, portrait);
+    }
+  });
+
+  function paintRigPortrait(canvas, portrait) {
+    const { id, width, height } = portrait;
+    if (width <= 0 || height <= 0) return;
+    const ratio = portraitPixelRatio;
+    const w = Math.max(1, Math.round(width * ratio));
+    const h = Math.max(1, Math.round(height * ratio));
+    if (portrait.paintWidth === w && portrait.paintHeight === h && portrait.ratio === ratio) return;
+    const { box } = AG.RIGS[id];
+    const scale = Math.min((w - 4 * ratio) / box.w, (h - 4 * ratio) / box.h);
+    if (scale <= 0) return;
+
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const x = (w - box.w * scale) / 2 + box.ax * scale;
+    const y = h - 2 * ratio - (box.h - box.ay) * scale;
+    AG.drawRigPreview(ctx, id, x, y, scale, null, 0.4);
+    portrait.paintWidth = w;
+    portrait.paintHeight = h;
+    portrait.ratio = ratio;
+  }
+
+  function setupPlantPortrait(canvas, id) {
+    if (!(AG.RIGS && AG.RIGS[id])) {
+      renderPortraitCanvas(canvas, Sprites.plants[id][0]);
+      return;
+    }
+    canvas.style.imageRendering = "auto";
+    rigPortraits.set(canvas, { id, width: 0, height: 0 });
+    portraitObserver.observe(canvas);
+  }
+
   function buildSeedShelfUI() {
     plantShelfEl.innerHTML = "";
     AG.PLANT_ORDER.forEach(function (id) {
@@ -149,7 +194,7 @@
       portrait.width = 44;
       portrait.height = 44;
       portrait.setAttribute("aria-hidden", "true");
-      renderPortraitCanvas(portrait, Sprites.plants[id][0]);
+      setupPlantPortrait(portrait, id);
 
       const costSpan = document.createElement("span");
       costSpan.className = "seed-cost";
@@ -216,7 +261,7 @@
         port.className = "foth-portrait";
         port.width = 56;
         port.height = 56;
-        renderPortraitCanvas(port, Sprites.plants[id][0]);
+        setupPlantPortrait(port, id);
 
         const titles = document.createElement("div");
         titles.className = "foth-titles";
@@ -2295,6 +2340,11 @@
     const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
     lastTs = ts;
 
+    const ratio = global.devicePixelRatio || 1;
+    if (ratio !== portraitPixelRatio) {
+      portraitPixelRatio = ratio;
+      for (const [canvas, portrait] of rigPortraits) paintRigPortrait(canvas, portrait);
+    }
     update(dt);
     W3D.render(ctx, state, Sprites);
     global.requestAnimationFrame(loop);

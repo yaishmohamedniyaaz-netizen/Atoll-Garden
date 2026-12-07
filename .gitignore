@@ -1,4 +1,5 @@
 # Old experiment copies stay on disk but out of git
 lacquer-*/
 node_modules/
+opus-test/rig-output/
 *.zip
