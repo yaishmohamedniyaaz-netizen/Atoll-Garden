@@ -782,7 +782,7 @@
     spawnParticles(pos.x, 0.1, pos.z, 9, ["#f0e4cc", "#c7b392", "#73c24f"], 0.5, 1.5, 2, 3.5);
     setFeedback("Planted " + def.name + " (" + def.thaana + ") in Lane " + (row + 1) + ".", "good");
 
-    /* Switch back to Dhivehi Ruh after placing instant Dhunburi so players don't misclick */
+    /* Switch back to Dhivehi Ruh after placing an instant (Dhunburi, Githeyo Mirus) so players don't misclick */
     if (def.instant) {
       state.selectedTool = "ruh";
     }
@@ -985,6 +985,28 @@
     }
   }
 
+  function detonateMirus(pl) {
+    const def = PLANTS.mirus;
+    const row = pl.row;
+    const cz = pl.wz;
+    removePlant(pl);
+    AudioFX.playChiliBlast();
+    AudioFX.playDhunburiPop();
+    state.screenShake = 0.8;
+    /* a wall of chili fire along the whole lane */
+    for (let x = 0.3; x <= CFG.COLS + 0.2; x += 0.42) {
+      spawnParticles(x, 0.25, cz, 5, ["#fff1a8", "#ffb02e", "#ff6a1a", "#d92b2b", "#5c1b10"], 0.6, 2.6, 3, 6);
+    }
+    addFloatText(pl.wx, 1.35, cz, "MIRUS BLAST!", "#ff8e47");
+    const targets = state.spirits.slice();
+    for (let i = 0; i < targets.length; i++) {
+      const e = targets[i];
+      if (e.row === row && e.wx <= CFG.COLS + 0.6) {
+        damageSpirit(e, def.blastDamage, { isChili: true, burnDuration: def.burnDuration, burnDps: def.burnDps });
+      }
+    }
+  }
+
   /* ------------------------------------------------------------------------
      8. Main Fixed-Timestep-Safe Simulation Update
      ------------------------------------------------------------------------ */
@@ -1014,7 +1036,7 @@
     let best = null;
     for (let i = 0; i < state.plants.length; i++) {
       const pl = state.plants[i];
-      if (pl.row !== row || pl.type === "dhunburi") continue;
+      if (pl.row !== row || pl.type === "dhunburi" || pl.type === "mirus") continue;
       const dist = spiritX - pl.wx;
       if (dist >= -0.22 && dist <= maxRange) {
         if (!best || pl.wx > best.wx) best = pl;
@@ -1247,35 +1269,11 @@
         continue;
       }
 
-      /* Githeyo Mirus Twin Chili Burst */
+      /* Githeyo Mirus: swells on a short fuse, then fire runs down its whole lane */
       if (pl.type === "mirus") {
-        if (pl.burstLeft > 0) {
-          pl.burstTimer -= dt;
-          if (pl.burstTimer <= 0) {
-            pl.burstLeft -= 1;
-            pl.burstTimer = def.burstGap;
-            pl.animTimer = 0.22;
-            AudioFX.playChiliBlast();
-            state.projectiles.push({
-              kind: "mirus",
-              row: pl.row,
-              wx: pl.wx + 0.34,
-              wy: 0.56,
-              wz: pl.wz,
-              vx: 6.7,
-              damage: def.damage,
-              burnDps: def.burnDps,
-              burnDuration: def.burnDuration,
-              isChili: true
-            });
-          }
-          continue;
-        }
-        pl.cooldown -= dt * tempo;
-        if (pl.cooldown <= 0 && findFrontSpiritInRow(pl.row, pl.wx - 0.08, 9.05)) {
-          pl.cooldown = def.cooldown;
-          pl.burstLeft = def.burstCount;
-          pl.burstTimer = 0;
+        pl.fuseTimer -= dt;
+        if (pl.fuseTimer <= 0) {
+          detonateMirus(pl);
         }
         continue;
       }
