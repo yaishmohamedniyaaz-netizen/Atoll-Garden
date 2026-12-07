@@ -1,0 +1,95 @@
+{
+  "id": "dhunburi",
+  "name": "Dhunburi",
+  "height": 33.6,
+  "ground": [635, 1137],
+  "parts": [
+    {
+      "id": "fuse",
+      "pivot": [677, 330],
+      "points": [
+        [577, 75],
+        [966, 75],
+        [974, 217],
+        [840, 217],
+        [761, 242],
+        [740, 343],
+        [631, 347],
+        [631, 276],
+        [627, 201]
+      ],
+      "sway": 0.055
+    },
+    {
+      "id": "near-eye",
+      "pivot": [890, 673],
+      "points": [
+        [832, 640],
+        [890, 631],
+        [928, 623],
+        [936, 656],
+        [941, 690],
+        [928, 719],
+        [899, 732],
+        [857, 715],
+        [832, 698]
+      ],
+      "blink": true,
+      "colors": [
+        "#422307",
+        "#fffef3"
+      ],
+      "tolerance": 39,
+      "expand": 7
+    },
+    {
+      "id": "far-eye",
+      "pivot": [1049, 673],
+      "points": [
+        [1003, 627],
+        [1041, 627],
+        [1083, 631],
+        [1091, 652],
+        [1087, 694],
+        [1070, 719],
+        [1032, 719],
+        [1007, 702]
+      ],
+      "blink": true,
+      "colors": [
+        "#422307",
+        "#fffef3"
+      ],
+      "tolerance": 39,
+      "expand": 7
+    }
+  ],
+  "action": {
+    "timer": "fuseTimer",
+    "duration": 0.95,
+    "mode": "countdown",
+    "body": {
+      "shake": 1.1,
+      "sx": 0.08,
+      "sy": 0.043
+    },
+    "parts": {
+      "fuse": {
+        "angle": 0.1,
+        "sy": -0.82
+      },
+      "near-eye": {
+        "sy": 0.2
+      },
+      "far-eye": {
+        "sy": 0.2
+      }
+    }
+  },
+  "inkWidth": 0.55,
+  "trace": {
+    "resolution": 630,
+    "layerDifference": 13,
+    "filterSpeckle": 6
+  }
+}

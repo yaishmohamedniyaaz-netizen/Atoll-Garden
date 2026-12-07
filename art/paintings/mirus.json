@@ -1,0 +1,13 @@
+{
+  "id": "mirus",
+  "name": "Githeyo Mirus",
+  "height": 31.5,
+  "ground": [626.5, 1201.5],
+  "trace": { "resolution": 720, "layerDifference": 10, "filterSpeckle": 6, "colorPrecision": 7 },
+  "parts": [
+    {"id":"stem","pivot":[911,546],"points":[[774,0],[1110,0],[1110,362],[1033,458],[1011,517],[970,623],[900,654],[835,620],[773,534],[765,450],[924,401]]},
+    {"id":"near-eye","pivot":[850,757],"points":[[782,713],[805,719],[852,737],[889,752],[926,750],[913,791],[874,817],[822,818],[787,786]],"blink":true},
+    {"id":"far-eye","pivot":[1033,731],"points":[[988,735],[1011,728],[1048,687],[1069,701],[1073,742],[1064,772],[1039,783],[1006,778]],"blink":true}
+  ],
+  "action": {"timer":"fuseTimer","duration":1,"mode":"countdown","body":{"sx":0.19,"sy":0.15,"shake":0.62},"parts":{"stem":{"angle":-0.09}}}
+}
