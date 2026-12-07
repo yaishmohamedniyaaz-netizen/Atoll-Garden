@@ -13,6 +13,7 @@
   const AG = (global.AtollGarden = global.AtollGarden || {});
 
   const RENDER_SCALE = 2;
+  let worldGrade = null; /* set once per frame from AG.Backdrop.grade(); null = no wash (noon) */
   const paintedCart = new Image();
   paintedCart.src = "assets/gaadiyaa-painted.png";
 
@@ -1372,7 +1373,9 @@
         const bottom = project(wx, bounceY, zNear).y;
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(paintedCart, left, top, right - left, bottom - top);
+        drawGraded(ctx, left, top, right - left, bottom - top, function (c, dx, dy) {
+          c.drawImage(paintedCart, left + dx, top + dy, right - left, bottom - top);
+        });
         ctx.restore();
         return;
       }
@@ -1521,7 +1524,9 @@
           const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
           const rig = AG.RIGS && AG.RIGS[pl.type];
           if (rig) {
-            rig.draw(ctx, p.x, p.y, sc * popScale, pl, t, quiet);
+            drawGraded(ctx, p.x - 90 * sc, p.y - 170 * sc, 180 * sc, 200 * sc, function (c, dx, dy) {
+              rig.draw(c, p.x + dx, p.y + dy, sc * popScale, pl, t, quiet);
+            });
           } else {
             const frames = sprites.plants[pl.type];
             let fIdx = (Math.floor(t * 2.2 + pl.bobPhase) & 1);
@@ -1638,8 +1643,10 @@
 
           const wobbleY = e.stunTimer > 0 ? Math.sin(t * 28) * 1.2 : 0;
           const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
-          if (spiritRig) spiritRig.draw(ctx, pBody.x, pBody.y + wobbleY, sc, e, t, quiet);
-          else blitSprite(ctx, img, sp.ax, sp.ay, pBody.x, pBody.y + wobbleY, sc, 1);
+          drawGraded(ctx, pBody.x - 120 * sc, pBody.y - 200 * sc, 240 * sc, 240 * sc, function (c, dx, dy) {
+            if (spiritRig) spiritRig.draw(c, pBody.x + dx, pBody.y + wobbleY + dy, sc, e, t, quiet);
+            else blitSprite(c, img, sp.ax, sp.ay, pBody.x + dx, pBody.y + wobbleY + dy, sc, 1);
+          });
 
           if (e.stunTimer > 0) {
             const sy = Math.round(pBody.y - sp.h * sc * 0.95);
@@ -1677,7 +1684,10 @@
           if (!rig) return;
           const def = AG.SPIRIT_DEFS[g.type];
           const p = project(g.wx, 0, g.wz);
-          rig.draw(ctx, p.x, p.y, (p.scale / CAM.refScale) * def.scale * 0.94, g, t, quiet);
+          const gsc = (p.scale / CAM.refScale) * def.scale * 0.94;
+          drawGraded(ctx, p.x - 120 * gsc, p.y - 200 * gsc, 240 * gsc, 240 * gsc, function (c, dx, dy) {
+            rig.draw(c, p.x + dx, p.y + dy, gsc, g, t, quiet);
+          });
         }
       });
     }
@@ -1878,6 +1888,59 @@
      8. Projected Geometry Registration Overlay (Enabled ONLY via ?geomOverlay=1
         or setDebugOverlay(true) for documentary verification; off in live play)
      ------------------------------------------------------------------------ */
+  /* Draws one world entity through a small scratch canvas so the phase grade only touches the
+     entity's own pixels (never the HUD or the painting behind it). fn(ctx, dx, dy) must draw the
+     entity at (x + dx, y + dy). The box is in logical units. */
+  let gradeScratch = null;
+  let gradeRim = null;
+  function drawGraded(ctx, bx, by, bw, bh, fn) {
+    const g = worldGrade;
+    if (!g) { fn(ctx, 0, 0); return; }
+    const x0 = Math.floor(bx), y0 = Math.floor(by);
+    const pw = Math.ceil((bw + 2) * RENDER_SCALE), ph = Math.ceil((bh + 2) * RENDER_SCALE);
+    if (!gradeScratch) gradeScratch = document.createElement("canvas");
+    if (gradeScratch.width < pw || gradeScratch.height < ph) {
+      gradeScratch.width = Math.max(gradeScratch.width, pw);
+      gradeScratch.height = Math.max(gradeScratch.height, ph);
+    }
+    const lc = gradeScratch.getContext("2d");
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    lc.globalCompositeOperation = "source-over";
+    lc.globalAlpha = 1;
+    lc.clearRect(0, 0, pw, ph);
+    lc.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    lc.imageSmoothingEnabled = true;
+    fn(lc, -x0, -y0);
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    if (g.rim > 0.01) {
+      /* Warm ember rim on the side facing the burning boat (right): the silhouette minus a copy
+         of itself pushed left leaves a thin lit edge. */
+      if (!gradeRim) gradeRim = document.createElement("canvas");
+      if (gradeRim.width < pw || gradeRim.height < ph) { gradeRim.width = gradeScratch.width; gradeRim.height = gradeScratch.height; }
+      const rc = gradeRim.getContext("2d");
+      rc.globalCompositeOperation = "source-over";
+      rc.clearRect(0, 0, pw, ph);
+      rc.drawImage(gradeScratch, 0, 0, pw, ph, 0, 0, pw, ph);
+      rc.globalCompositeOperation = "destination-out";
+      rc.drawImage(gradeScratch, 0, 0, pw, ph, -2.5 * RENDER_SCALE, RENDER_SCALE * 0.5, pw, ph);
+      rc.globalCompositeOperation = "source-in";
+      rc.fillStyle = "rgba(255,140,50," + (0.8 * g.rim).toFixed(3) + ")";
+      rc.fillRect(0, 0, pw, ph);
+      rc.globalCompositeOperation = "source-over";
+      lc.globalCompositeOperation = "source-atop";
+      lc.fillStyle = "rgba(" + Math.round(g.r) + "," + Math.round(g.g) + "," + Math.round(g.b) + "," + g.a.toFixed(3) + ")";
+      lc.fillRect(0, 0, pw, ph);
+      lc.globalCompositeOperation = "source-over";
+      lc.drawImage(gradeRim, 0, 0, pw, ph, 0, 0, pw, ph);
+    } else {
+      lc.globalCompositeOperation = "source-atop";
+      lc.fillStyle = "rgba(" + Math.round(g.r) + "," + Math.round(g.g) + "," + Math.round(g.b) + "," + g.a.toFixed(3) + ")";
+      lc.fillRect(0, 0, pw, ph);
+      lc.globalCompositeOperation = "source-over";
+    }
+    ctx.drawImage(gradeScratch, 0, 0, pw, ph, x0, y0, pw / RENDER_SCALE, ph / RENDER_SCALE);
+  }
+
   function wrapBannerText(ctx, text, maxW) {
     ctx.font = '700 11.5px Georgia, "Palatino Linotype", serif';
     const words = String(text).split(" ");
@@ -2046,6 +2109,7 @@
     ctx.save();
     ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     ctx.imageSmoothingEnabled = true;
+    worldGrade = null;
 
     ctx.fillStyle = VAL.v2SkyTop;
     ctx.fillRect(0, 0, W, 125);
@@ -2064,6 +2128,7 @@
       drawSkyAndLagoonBlockout(ctx);
       drawPalmsAndShoreBlockout(ctx);
     }
+    worldGrade = painted && AG.Backdrop.grade ? AG.Backdrop.grade() : null;
     drawGroundPlane3D(ctx, state, painted);
     if (!painted) {
       drawBackCoralWall3D(ctx);

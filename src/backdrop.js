@@ -143,5 +143,29 @@
     return true;
   }
 
-  AG.Backdrop = { draw: draw, ready: firstReady, preloadRest: preloadRest, FIT: FIT, FILES: FILES, current: function () { return fade.cur; } };
+  /* Per-phase colour grade for world entities (plants, carts, spirits): a gentle wash toward the
+     scene's light so they stop carrying noon highlights into dusk and night. rgb + alpha are
+     blended with source-atop so only the entity's own pixels change. rim = warm ember edge light. */
+  const GRADES = {
+    hendhunu:   { r: 255, g: 150, b: 90,  a: 0.07, rim: 0 },
+    mendhuru:   { r: 255, g: 255, b: 255, a: 0,    rim: 0 },
+    hulhangu:   { r: 58,  g: 78,  b: 98,  a: 0.15, rim: 0 },
+    maghrib:    { r: 128, g: 42,  b: 70,  a: 0.19, rim: 0 },
+    handhuvaru: { r: 22,  g: 32,  b: 78,  a: 0.30, rim: 0 },
+    fireland:   { r: 70,  g: 24,  b: 22,  a: 0.20, rim: 1 }
+  };
+  function grade() {
+    if (!fade.cur || !images[fade.cur] || !images[fade.cur].ok) return null;
+    const cur = GRADES[fade.cur];
+    const prev = fade.prev && fade.t < 1 ? GRADES[fade.prev] : null;
+    let g = cur;
+    if (prev) {
+      const k = fade.t * fade.t * (3 - 2 * fade.t);
+      const mix = function (a, b) { return a + (b - a) * k; };
+      g = { r: mix(prev.r, cur.r), g: mix(prev.g, cur.g), b: mix(prev.b, cur.b), a: mix(prev.a, cur.a), rim: mix(prev.rim, cur.rim) };
+    }
+    return g.a < 0.01 && g.rim < 0.01 ? null : g;
+  }
+
+  AG.Backdrop = { draw: draw, grade: grade, ready: firstReady, preloadRest: preloadRest, FIT: FIT, FILES: FILES, current: function () { return fade.cur; } };
 })(window);
