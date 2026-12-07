@@ -130,6 +130,11 @@
         ctx.save();
         apply(i);
         ctx.drawImage(hit ? tile.flash : tint ? tintedTile(tile, tint) : tile.canvas, tile.x, tile.y, tile.w, tile.h);
+        if (layer.glow && amount > 0 && !hit) {
+          // Glow: a bright wash over the part while its action runs (Mirihi daisies making Iru).
+          ctx.globalAlpha *= Math.min(0.8, amount * 0.7);
+          ctx.drawImage(tile.flash, tile.x, tile.y, tile.w, tile.h);
+        }
         ctx.restore();
       }
       ctx.restore();

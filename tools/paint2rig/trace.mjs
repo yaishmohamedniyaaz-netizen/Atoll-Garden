@@ -191,8 +191,8 @@ export async function compile(png, config) {
     });
     const limits = bounds(occupied, width);
     if (!Number.isFinite(limits[1])) throw Error(`Part "${part.id}" didn't select any pixels`);
-    const { id, parent, depth, blink, hideBelow } = part;
-    return { id, parent, depth, blink, hideBelow, sway: part.sway ?? (blink ? 0 : 0.031),
+    const { id, parent, depth, blink, hideBelow, glow } = part;
+    return { id, parent, depth, blink, hideBelow, glow, sway: part.sway ?? (blink ? 0 : 0.031),
       pivot: point(part.pivot), bounds: limits, paths: traceLayer(output, width, limits, config.trace || {}) };
   });
 
