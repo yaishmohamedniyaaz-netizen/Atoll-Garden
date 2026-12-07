@@ -87,7 +87,7 @@ Kuda, Santhi, Kashi-Handi and all other plants are unchanged, so waves 1-2 keep 
 ## Before / after (simulation, same seed and layouts)
 | Run | Before | After |
 |-----|--------|-------|
-| Full counter layout | Win, 0 carts, 2 plants lost, ~5750 Iru left | Win, 1 cart (wave 3), 21 plants lost over the run (9/4/7 in waves 3/4/5), ~2750 Iru left, 467 s |
+| Full counter layout | Win, 0 carts, 2 plants lost, ~5750 Iru left | Win, 1 cart (wave 3), 23 plants lost over the run (1/2/9/4/7 per wave), ~2750 Iru left, 467 s |
 | Ruh spam (5 Mirihi + up to 20 Ruh, no counters) | Win, 1 cart, 25 Ruh never in danger, 5525 Iru left | LOSE in wave 5 (3 carts gone by wave 4, 25 plants lost in wave 4, 45 planted) |
 | Starter (4 Mirihi + 5 Ruh) | Clears waves 1-2 cart-free, dies wave 3 | Clears wave 1 cart-free, loses 2 carts in wave 2, dies in wave 3 |
 | Empty board | Loses at 79 s | Loses at 79 s |
