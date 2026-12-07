@@ -264,7 +264,7 @@
   AG.RigKit.register("ruh", {
     name: "Dhivehi Ruh",
     height: 75.6,
-    box: { w: 72, h: 90, ax: 36, ay: 86 },
+    box: { w: 88, h: 90, ax: 36, ay: 86 },
     draw: drawRuh,
     drawCoconut,
     demo: [

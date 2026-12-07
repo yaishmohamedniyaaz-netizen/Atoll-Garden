@@ -95,7 +95,7 @@ async function openBoard(url, width, height, touch) {
 }
 
 async function checkRigs() {
-  const heights = { mirihi: 42, ruh: 75.6, kashikeyo: 35.7, bilamagu: 58.8, mirus: 31.5, banbukeyo: 69.3, dhunburi: 33.6 };
+  const heights = { mirihi: 42, ruh: 80.4 /* 75.6 above ground (kurumba-scene check) + the sand mound below the anchor */, kashikeyo: 35.7, bilamagu: 58.8, mirus: 31.5, banbukeyo: 69.3, dhunburi: 33.6 };
   const rigs = await evaluate(expected => {
     const AG = window.AtollGarden;
     const results = [];

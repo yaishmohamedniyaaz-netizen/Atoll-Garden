@@ -1,1 +1,5 @@
 .roster-profile/
+.board-profile/
+.profile/
+.kurumba-profile/
+out-*
