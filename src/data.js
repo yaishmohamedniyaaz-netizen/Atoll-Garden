@@ -508,6 +508,32 @@
   /* ------------------------------------------------------------------------
      Five Hand-Balanced Campaign Waves (+ Endless Handhuvaru Generator)
      ------------------------------------------------------------------------ */
+  /* Spawn helper: t seconds into the wave, lane row 0-4, spirit type, optional
+     banner (almanac line shown on screen), announce (feedback bar) and flag
+     (the "huge wave" moment: the banner fires as the flagged spirit lands and
+     the next spawns follow in a tight burst). */
+  const S = function (t, row, type, extra) {
+    return Object.assign({ t: t, row: row, type: type }, extra || {});
+  };
+
+  /* A run of spawns: one every `gap` seconds from t0, lanes cycling through the
+     given order, spirit types from the list. */
+  const RUN = function (t0, gap, rows, types) {
+    return types.map(function (type, i) {
+      return S(Number((t0 + i * gap).toFixed(1)), rows[i % rows.length], type);
+    });
+  };
+  const HUGE = { flag: true, banner: "A HUGE WAVE OF SPIRITS APPROACHES!" };
+  const K = "kuda_fureytha", SM = "santhi_mariyambu", KH = "kashi_handi", VG = "vigani",
+    FD = "foolhu_dhigu_handi", SK = "safaru_kaiydha", BF = "bodu_fureytha";
+
+  /* Each wave introduces about one new spirit, whose counter plant is already
+     on the seed shelf (everything is unlocked from the start):
+       W1 Kuda Fureytha           - Dhivehi Ruh (2) kurumba lobs
+       W2 Santhi, Kashi-Handi     - Ruh's tall palm stops the vault, Bilamagu (4) slows
+       W3 Vigani, Foolhu Dhigu    - Kashikeyo (3) stuns Vigani, Githeyo Mirus (5) scatters Foolhu
+       W4 Safaru Kaiydha          - Dhunburi (7) pops her troupe
+       W5 Bodu Fureytha (boss)    - Banbukeyo (6) cracks the coral armour */
   AG.WAVES = [
     {
       number: 1,
@@ -516,17 +542,21 @@
       palette: "hendhunu",
       prepTime: 16,
       bonus: 50,
+      intro: "Hendhunu · Kuda Fureytha patter ashore at dawn",
       tip: "Plant Mirihi (1) for Iru sun, then guard active lanes with Dhivehi Ruh (2) palms!",
       spawns: [
-        { t: 1.5, row: 2, type: "kuda_fureytha" },
-        { t: 7.0, row: 1, type: "kuda_fureytha" },
-        { t: 12.5, row: 3, type: "kuda_fureytha" },
-        { t: 17.5, row: 2, type: "kuda_fureytha" },
-        { t: 22.0, row: 1, type: "santhi_mariyambu", announce: "Santhi Mariyambu arrives with her tooth-sack!" },
-        { t: 26.5, row: 3, type: "kuda_fureytha" },
-        { t: 30.0, row: 2, type: "kuda_fureytha", flag: true },
-        { t: 31.5, row: 1, type: "kuda_fureytha" },
-        { t: 33.5, row: 3, type: "santhi_mariyambu" }
+        S(6.0, 2, "kuda_fureytha", { banner: "Rashuge Foth · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
+        S(14.0, 1, "kuda_fureytha"),
+        S(21.0, 3, "kuda_fureytha"),
+        S(27.0, 2, "kuda_fureytha"),
+        S(32.0, 0, "kuda_fureytha"),
+        S(36.5, 4, "kuda_fureytha"),
+        S(41.0, 1, K, HUGE),
+        S(43.0, 2, "kuda_fureytha"),
+        S(44.5, 3, "kuda_fureytha"),
+        S(46.0, 0, "kuda_fureytha"),
+        S(47.5, 4, "kuda_fureytha"),
+        S(49.0, 1, "kuda_fureytha")
       ]
     },
     {
@@ -536,20 +566,16 @@
       palette: "mendhuru",
       prepTime: 13,
       bonus: 75,
-      tip: "Kashi-Handi leaps low plants (Dhivehi Ruh blocks her!). Bilamagu (4) slows fast chargers.",
+      intro: "Mendhuru · Kashi-Handi's heel-spurs click ashore",
+      tip: "Kashi-Handi leaps low plants (a tall Dhivehi Ruh blocks her!). Bilamagu (4) slows fast chargers.",
       spawns: [
-        { t: 1.2, row: 0, type: "kuda_fureytha" },
-        { t: 5.5, row: 4, type: "kuda_fureytha" },
-        { t: 9.5, row: 2, type: "kashi_handi", announce: "Listen — Kashi-Handi's clicking spurs!" },
-        { t: 14.0, row: 1, type: "santhi_mariyambu" },
-        { t: 18.0, row: 3, type: "vigani", announce: "Vigani surges straight down the sand!" },
-        { t: 22.0, row: 0, type: "kashi_handi" },
-        { t: 25.5, row: 4, type: "santhi_mariyambu" },
-        { t: 29.0, row: 2, type: "kuda_fureytha", flag: true },
-        { t: 30.5, row: 1, type: "vigani" },
-        { t: 32.0, row: 3, type: "kashi_handi" },
-        { t: 34.5, row: 0, type: "kuda_fureytha" },
-        { t: 36.0, row: 4, type: "kuda_fureytha" }
+        S(2.0, 0, K),
+        S(7.0, 4, K),
+        S(12.0, 2, KH, { banner: "Rashuge Foth · Kashi-Handi vaults the first low plant", announce: "Kashi-Handi leaps over low plants. A tall Dhivehi Ruh stops her jump." }),
+        S(17.0, 1, SM, { banner: "Rashuge Foth · Santhi Mariyambu and her tooth-sack", announce: "Santhi Mariyambu carries a sack that soaks up hits. Keep lobbing." }),
+        ...RUN(22, 4.0, [3, 0, 4, 2, 1], [K, KH, SM, K, KH]),
+        S(42.0, 2, K, HUGE),
+        ...RUN(43.5, 1.4, [0, 4, 1, 3, 2], [KH, K, SM, K, KH, K])
       ]
     },
     {
@@ -559,22 +585,15 @@
       palette: "hulhangu",
       prepTime: 13,
       bonus: 100,
-      tip: "Foolhu Dhigu Handi reaches 2 tiles! Blast her back with spicy Githeyo Mirus (5).",
+      intro: "Hulhangu · Vigani charge, Foolhu Dhigu Handi reaches",
+      tip: "Kashikeyo (3) stuns charging Vigani. Foolhu Dhigu Handi reaches 2 tiles: scatter her with Githeyo Mirus (5)!",
       spawns: [
-        { t: 1.5, row: 1, type: "kuda_fureytha" },
-        { t: 5.0, row: 3, type: "vigani" },
-        { t: 9.0, row: 2, type: "foolhu_dhigu_handi", announce: "Foolhu Dhigu Handi unwinds her long tether!" },
-        { t: 13.5, row: 0, type: "santhi_mariyambu" },
-        { t: 17.0, row: 4, type: "kashi_handi" },
-        { t: 21.0, row: 1, type: "foolhu_dhigu_handi" },
-        { t: 24.5, row: 3, type: "santhi_mariyambu" },
-        { t: 28.0, row: 2, type: "vigani" },
-        { t: 31.5, row: 0, type: "kuda_fureytha", flag: true },
-        { t: 32.8, row: 4, type: "foolhu_dhigu_handi" },
-        { t: 34.5, row: 2, type: "santhi_mariyambu" },
-        { t: 36.2, row: 1, type: "kashi_handi" },
-        { t: 38.0, row: 3, type: "vigani" },
-        { t: 40.0, row: 0, type: "kuda_fureytha" }
+        S(2.0, 1, K),
+        S(6.0, 3, VG, { banner: "Rashuge Foth · Vigani, straight-line phantom", announce: "Vigani lunges in straight lines. A Kashikeyo (3) wall stops her cold." }),
+        S(11.0, 2, FD, { banner: "Rashuge Foth · Foolhu Dhigu Handi, the long cord", announce: "Foolhu Dhigu Handi reaches 2 tiles. Githeyo Mirus (5) sends her scrambling." }),
+        ...RUN(15, 3.2, [0, 4, 1, 3, 2], [SM, KH, VG, FD, K, SM, VG, KH, FD]),
+        S(43.0, 4, K, HUGE),
+        ...RUN(44.5, 1.1, [1, 3, 0, 2, 4], [FD, VG, KH, SM, FD, VG, KH, SM, VG, FD])
       ]
     },
     {
@@ -584,23 +603,15 @@
       palette: "maghrib",
       prepTime: 14,
       bonus: 125,
-      tip: "Safaru Kaiydha brings her sea-mist troupe! Pop crackling Dhunburi (7) to scatter her.",
+      intro: "Maghrib · Safaru Kaiydha rattles her dhaani",
+      tip: "Safaru Kaiydha brings her sea-mist troupe and chills Mirihi! Pop crackling Dhunburi (7) to scatter her.",
       spawns: [
-        { t: 1.2, row: 2, type: "santhi_mariyambu" },
-        { t: 5.0, row: 0, type: "kashi_handi" },
-        { t: 8.5, row: 3, type: "safaru_kaiydha", announce: "Safaru Kaiydha sweeps ashore with her troupe!" },
-        { t: 13.0, row: 1, type: "foolhu_dhigu_handi" },
-        { t: 16.5, row: 4, type: "vigani" },
-        { t: 20.5, row: 2, type: "kashi_handi" },
-        { t: 24.0, row: 0, type: "foolhu_dhigu_handi" },
-        { t: 27.5, row: 1, type: "safaru_kaiydha" },
-        { t: 31.5, row: 4, type: "santhi_mariyambu" },
-        { t: 34.5, row: 3, type: "vigani", flag: true },
-        { t: 35.8, row: 2, type: "foolhu_dhigu_handi" },
-        { t: 37.5, row: 0, type: "santhi_mariyambu" },
-        { t: 39.2, row: 4, type: "kashi_handi" },
-        { t: 41.0, row: 1, type: "kuda_fureytha" },
-        { t: 42.5, row: 3, type: "safaru_kaiydha" }
+        S(2.0, 2, SM),
+        S(5.0, 0, KH),
+        S(9.0, 3, SK, { banner: "Rashuge Foth · Safaru Kaiydha, sea-mist matriarch", announce: "Safaru Kaiydha calls attendants and chills Mirihi. Dhunburi (7) pops her." }),
+        ...RUN(13, 2.7, [1, 4, 2, 0, 3], [FD, VG, KH, FD, SK, SM, VG, KH, FD, SM, SK, VG]),
+        S(46.0, 2, K, HUGE),
+        ...RUN(47.5, 0.8, [0, 3, 1, 4, 2], [KH, FD, VG, SM, SK, FD, VG, KH, SM, SK, FD, KH, VG, SM, KH, FD])
       ]
     },
     {
@@ -610,62 +621,71 @@
       palette: "handhuvaru",
       prepTime: 15,
       bonus: 175,
+      intro: "Handhuvaru · the reef giant stirs beneath the moon",
       tip: "Final moonlit surge! Banbukeyo (6) cracks Bodu Fureytha's coral armor; save Dhunburi (7) for clusters!",
       spawns: [
-        { t: 1.5, row: 1, type: "santhi_mariyambu" },
-        { t: 4.5, row: 3, type: "kashi_handi" },
-        { t: 8.0, row: 2, type: "foolhu_dhigu_handi" },
-        { t: 11.5, row: 0, type: "vigani" },
-        { t: 15.0, row: 2, type: "bodu_fureytha", announce: "BODU FUREYTHA rises from the moonlit reef!" },
-        { t: 19.0, row: 4, type: "safaru_kaiydha" },
-        { t: 22.5, row: 1, type: "foolhu_dhigu_handi" },
-        { t: 26.0, row: 3, type: "santhi_mariyambu" },
-        { t: 29.0, row: 0, type: "kashi_handi" },
-        { t: 32.5, row: 4, type: "vigani" },
-        { t: 35.5, row: 1, type: "safaru_kaiydha", flag: true },
-        { t: 37.0, row: 3, type: "bodu_fureytha" },
-        { t: 38.8, row: 0, type: "foolhu_dhigu_handi" },
-        { t: 40.2, row: 2, type: "santhi_mariyambu" },
-        { t: 42.0, row: 4, type: "kashi_handi" },
-        { t: 43.8, row: 1, type: "vigani" },
-        { t: 45.5, row: 2, type: "kuda_fureytha" },
-        { t: 47.0, row: 3, type: "foolhu_dhigu_handi" },
-        { t: 49.0, row: 0, type: "bodu_fureytha" }
+        ...RUN(2, 2.6, [1, 3, 2, 0, 4], [SM, KH, FD, VG, SK, FD, SM, KH, VG, SK, SM, FD, KH, VG, SK, SM]),
+        S(46.0, 2, K, { flag: true, banner: "THE FINAL HUGE WAVE APPROACHES!" }),
+        ...RUN(47.5, 0.7, [4, 1, 3, 0, 2], [VG, FD, KH, SM, SK, KH, VG, FD, SM, SK, KH, VG, FD, KH, SM, SK, VG, KH, FD, SM, KH, VG]),
+        S(66.0, 2, BF, { banner: "BODU FUREYTHA rises from the moonlit reef!", announce: "Bodu Fureytha wears coral armor. Banbukeyo (6) mortars crack it." })
       ]
     }
   ];
 
+  /* Endless Fire Land: every wave is a little denser and quicker than the last,
+     mixes the whole roster, and carries more Bodu Fureytha (one more every two
+     waves, up to 6). A flagged huge wave lands at ~60% with a burst of three
+     extra spirits per rising wave. Deterministic, so runs are reproducible. */
   AG.buildEndlessWave = function (waveNumber) {
-    const idx = waveNumber - 5;
-    const count = 16 + idx * 4;
-    const pool = [
-      "kuda_fureytha",
-      "santhi_mariyambu",
-      "kashi_handi",
-      "vigani",
-      "foolhu_dhigu_handi",
-      "safaru_kaiydha",
-      "bodu_fureytha"
+    const idx = Math.max(1, waveNumber - 5);
+    const count = Math.min(60, 20 + idx * 4);
+    const gap = Math.max(0.85, 2.6 - idx * 0.14);
+    const bodus = Math.min(6, 1 + Math.floor(idx / 2));
+    const flagAt = Math.floor(count * 0.6);
+    let seed = (waveNumber * 2654435761) >>> 0;
+    const rnd = function () {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    /* Weighted mix; the lighter spirits thin out as the night deepens. */
+    const mix = [
+      ["kuda_fureytha", Math.max(1, 5 - idx * 0.4)],
+      ["santhi_mariyambu", 2.5],
+      ["kashi_handi", 2.5],
+      ["vigani", 2.5],
+      ["foolhu_dhigu_handi", 2.5],
+      ["safaru_kaiydha", 1.5 + idx * 0.15]
     ];
+    const total = mix.reduce(function (a, m) { return a + m[1]; }, 0);
+    const pick = function () {
+      let r = rnd() * total;
+      for (let i = 0; i < mix.length; i++) {
+        r -= mix[i][1];
+        if (r <= 0) return mix[i][0];
+      }
+      return mix[0][0];
+    };
+    const bodoSlots = {};
+    for (let b = 0; b < bodus; b++) {
+      bodoSlots[Math.floor(count * (0.3 + 0.65 * (b + 1) / (bodus + 1)))] = true;
+    }
     const spawns = [];
-    let t = 1.5;
+    let t = 3.0;
+    let lastRow = -1;
     for (let i = 0; i < count; i++) {
-      const row = (i * 3 + waveNumber) % 5;
-      const roll = ((i * 37 + waveNumber * 13) % 100) / 100;
-      let type = pool[0];
-      if (roll > 0.84) type = "bodu_fureytha";
-      else if (roll > 0.68) type = "safaru_kaiydha";
-      else if (roll > 0.50) type = "foolhu_dhigu_handi";
-      else if (roll > 0.34) type = "vigani";
-      else if (roll > 0.20) type = "kashi_handi";
-      else if (roll > 0.08) type = "santhi_mariyambu";
-      spawns.push({
-        t: Number(t.toFixed(1)),
-        row: row,
-        type: type,
-        flag: i === Math.floor(count * 0.62)
-      });
-      t += Math.max(1.3, 2.8 - idx * 0.16);
+      let row = Math.floor(rnd() * 5);
+      if (row === lastRow) row = (row + 2) % 5;
+      lastRow = row;
+      const sp = { t: Number(t.toFixed(1)), row: row, type: bodoSlots[i] ? "bodu_fureytha" : pick() };
+      if (i === flagAt) {
+        sp.flag = true;
+        sp.banner = "A HUGE WAVE OF FIRE LAND SPIRITS APPROACHES!";
+      }
+      if (i === 0) sp.banner = "Fire Land · night " + idx + " · they come faster";
+      spawns.push(sp);
+      /* the huge wave comes in a tight burst */
+      const inBurst = i >= flagAt && i < flagAt + 4 + idx;
+      t += inBurst ? Math.max(0.7, gap * 0.4) : gap;
     }
     return {
       number: waveNumber,
@@ -674,6 +694,7 @@
       palette: "fireland",
       prepTime: 12,
       bonus: 125 + idx * 25,
+      intro: "Fire Land · endless night " + idx + " · wave " + waveNumber,
       tip: "Endless Fire Land! Keep Banbukeyo, Githeyo Mirus, and Dhunburi rotating.",
       spawns: spawns
     };

@@ -745,7 +745,7 @@
     state.waveElapsed = 0;
     state.spawnCursor = 0;
     AudioFX.playWaveBanner(false);
-    showBanner("THE SPIRITS APPROACH THE GOATHI!", false, 2.1);
+    showBanner(state.currentWave.intro || "THE SPIRITS APPROACH THE GOATHI!", false, 3.0);
     setFeedback("Wave " + state.currentWave.number + " underway — " + state.currentWave.tip, "info");
     syncPrepControls();
     syncHUD();
@@ -1275,10 +1275,11 @@
         spawnSpirit(sp.type, sp.row);
         if (sp.flag) {
           AudioFX.playWaveBanner(true);
-          showBanner("A HUGE SURGE OF SPIRITS APPROACHES!", true, 2.5);
-        } else if (sp.announce) {
-          setFeedback(sp.announce, "info");
+          showBanner(sp.banner || "A HUGE WAVE OF SPIRITS APPROACHES!", true, 3.0);
+        } else if (sp.banner) {
+          showBanner(sp.banner, false, 3.2);
         }
+        if (sp.announce) setFeedback(sp.announce, "info");
       }
     }
 
