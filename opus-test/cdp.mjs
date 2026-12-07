@@ -52,10 +52,10 @@ export async function launch(port = 9377) {
     const c = await evaluate(`(function(){const e=document.querySelector(${JSON.stringify(sel)});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
     await tap(c.x, c.y);
   };
-  async function open(width = 844, height = 390) {
+  async function open(width = 844, height = 390, url = pathToFileURL(join(root, "index.html")).href) {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true, screenOrientation: { type: "landscapePrimary", angle: 90 } });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-    await send("Page.navigate", { url: pathToFileURL(join(root, "index.html")).href + "?" + (process.env.BACKDROP ? "backdrop=" + process.env.BACKDROP + "&" : "") + "t=" + Date.now() });
+    await send("Page.navigate", { url: url + "?" + (process.env.BACKDROP ? "backdrop=" + process.env.BACKDROP + "&" : "") + "t=" + Date.now() });
     await sleep(1500);
     await tapEl("#btn-start-game");
     await sleep(2900);
