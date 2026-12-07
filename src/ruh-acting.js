@@ -5,6 +5,8 @@
   const { clamp01, easeOut, tint } = AG.RigKit;
   const def = AG.PLANT_DEFS.ruh;
   const rig = AG.RIGS.ruh;
+  // The fruit pile extends beyond the bounds of the traced painting.
+  rig.box = { ...rig.box, w: rig.box.w + 8 };
   const lowerNuts = [
     { x: 13.1, y: -24.5, size: 0.93, angle: -0.22 },
     { x: 23.8, y: -29.8, size: 0.97, angle: 1.35 },
