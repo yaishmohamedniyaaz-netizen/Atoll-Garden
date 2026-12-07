@@ -36,7 +36,24 @@
     fx.globalCompositeOperation = "source-atop";
     fx.fillStyle = "rgba(255,255,255," + RigKit.HIT_TINT + ")";
     fx.fillRect(0, 0, width, height);
-    return { canvas, flash, x: x / density, y: y / density, w: width / density, h: height / density };
+    return { canvas, flash, x: x / density, y: y / density, w: width / density, h: height / density, tints: {} };
+  }
+
+  // Spirit combat tints use the same colours as the pixel atlas (sprites.js addCombatTints).
+  const TINTS = { burn: "rgba(255,110,42,0.45)", chill: "rgba(125,230,145,0.44)" };
+  function tintedTile(tile, kind) {
+    if (kind === "flash") return tile.flash;
+    return tile.tints[kind] ||= (() => {
+      const c = document.createElement("canvas");
+      c.width = tile.canvas.width;
+      c.height = tile.canvas.height;
+      const fx = c.getContext("2d");
+      fx.drawImage(tile.canvas, 0, 0);
+      fx.globalCompositeOperation = "source-atop";
+      fx.fillStyle = TINTS[kind];
+      fx.fillRect(0, 0, c.width, c.height);
+      return c;
+    })();
   }
 
   function actionAmount(action, pl) {
@@ -50,7 +67,7 @@
   }
 
   function registerPainting(config, art) {
-    const { id, name, height, action } = config;
+    const { id, name, height, action, kind } = config;
     const { scale, ground, box } = art;
     const layers = art.layers.map(layer => ({
       ...layer,
@@ -67,12 +84,13 @@
       demo.push({ label: "Damage · " + Math.round(threshold * 100) + "% HP", pose: { hp: threshold - 0.01, maxHp: 1 }, t: 0.6 });
     }
 
-    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0 }) {
+    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0, tint = null, swayGain = 1, hide = null, alpha = 1 }) {
       const body = motion?.body || action?.body || {};
       const breath = idle ? 0.015 * Math.sin(phase * 2) : 0;
       const shake = (body.shake || 0) * Math.sin(t * 53) * amount;
       const tilt = idle ? 0.014 * Math.sin(phase) : 0;
       ctx.save();
+      if (alpha < 1) ctx.globalAlpha *= alpha;
       ctx.translate(x, y);
       ctx.scale(size, size);
       ctx.imageSmoothingEnabled = true;
@@ -84,11 +102,11 @@
       const hidden = [];
       const transforms = [];
       for (const [i, layer] of layers.entries()) {
-        hidden[i] = hidden[layer.parent] || hp < (layer.hideBelow || 0);
+        hidden[i] = hidden[layer.parent] || hp < (layer.hideBelow || 0) || Boolean(hide?.[layer.id]);
         if (hidden[i]) continue;
         const k = motion?.parts?.[layer.id] || action?.parts?.[layer.id] || {};
         transforms[i] = {
-          angle: (idle ? layer.sway * Math.sin(phase - layer.depth * 0.53) : 0) + (k.angle || 0) * amount,
+          angle: (idle ? swayGain * layer.sway * Math.sin(phase - layer.depth * 0.53) : 0) + (k.angle || 0) * amount,
           dx: (k.x || 0) * amount,
           dy: (k.y || 0) * amount,
           sx: 1 + (k.sx || 0) * amount,
@@ -111,7 +129,12 @@
         const tile = layer.tile ||= cacheLayer(layer, scale, ground);
         ctx.save();
         apply(i);
-        ctx.drawImage(hit ? tile.flash : tile.canvas, tile.x, tile.y, tile.w, tile.h);
+        ctx.drawImage(hit ? tile.flash : tint ? tintedTile(tile, tint) : tile.canvas, tile.x, tile.y, tile.w, tile.h);
+        if (layer.glow && amount > 0 && !hit) {
+          // Glow: a bright wash over the part while its action runs (Mirihi daisies making Iru).
+          ctx.globalAlpha *= Math.min(0.8, amount * 0.7);
+          ctx.drawImage(tile.flash, tile.x, tile.y, tile.w, tile.h);
+        }
         ctx.restore();
       }
       ctx.restore();
@@ -134,6 +157,11 @@
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(frame, x - box.ax * size, y - box.ay * size, box.w * size, box.h * size);
       ctx.restore();
+    }
+
+    if (kind === "spirit") {
+      registerSpirit(id, name, height, box, paint);
+      return;
     }
 
     RigKit.register(id, {
@@ -164,6 +192,28 @@
         paint(ctx, x, y, size, { idle, phase, hp, open, hit, amount, motion, t });
       }
     });
+  }
+
+  /* Spirits (the "zombies") share the painted runtime. Their motion comes from game state
+     through AG.SPIRIT_DRIVERS[id] (src/spirits.js); they live apart from the plant registry. */
+  const spiritTints = ["flash", "burn", "chill"];
+  function registerSpirit(id, name, height, box, paint) {
+    const AG = global.AtollGarden;
+    (AG.SPIRIT_RIGS ||= {})[id] = {
+      name: name || id,
+      height,
+      box,
+      /* e is the game's spirit object. tintKind overrides the state-derived tint (used by previews). */
+      draw(ctx, x, y, size, e, t, quiet = false, tintKind) {
+        const driver = AG.SPIRIT_DRIVERS?.[id];
+        const motion = driver ? driver.pose(e, t, quiet) : { body: {}, parts: {} };
+        const tint = tintKind || (e.hitFlash > 0 ? "flash" : e.burnTimer > 0 && (Math.floor(t * 10) & 1) ? "burn" : e.slowTimer > 0 ? "chill" : null);
+        paint(ctx, x, y, size, {
+          idle: !quiet, phase: motion.phase ?? t * 3, amount: 1, motion, t, tint: spiritTints.includes(tint) ? tint : null,
+          swayGain: motion.swayGain ?? 1, hide: motion.hide, alpha: motion.alpha ?? 1
+        });
+      }
+    };
   }
 
   RigKit.registerPainting = registerPainting;

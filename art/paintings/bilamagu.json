@@ -1,0 +1,42 @@
+{
+  "id": "bilamagu",
+  "name": "Bilamagu",
+  "height": 58.8,
+  "ground": [600, 1222],
+  "parts": [
+    {"id": "left-leaves", "pivot": [330, 420],
+     "points": [[60,170],[372,170],[372,330],[372,340],[450,340],[450,430],[372,436],[330,440],[300,470],[250,700],[60,700]],
+     "sway": 0.05},
+    {"id": "top-leaves", "pivot": [640, 320],
+     "points": [[372,10],[850,10],[850,300],[700,345],[560,345],[520,376],[372,376]],
+     "sway": 0.04},
+    {"id": "right-leaves", "pivot": [900, 380],
+     "points": [[695,150],[1170,150],[1170,560],[900,570],[860,470],[838,440],[838,400],[760,395],[700,390]],
+     "sway": 0.055},
+    {"id": "fruit-left", "pivot": [576, 750],
+     "points": [[430,735],[630,735],[630,1010],[430,1010]],
+     "colors": ["#e4e223","#a9c11a","#6d9010","#fdfeea","#4d7a0a"], "tolerance": 46, "expand": 6, "sway": 0.07},
+    {"id": "fruit-right", "pivot": [684, 810],
+     "points": [[650,795],[810,795],[810,1010],[650,1010]],
+     "colors": ["#e3e11e","#a9c11a","#6d9010","#fdfeea","#4d7a0a"], "tolerance": 46, "expand": 6, "sway": 0.08},
+    {"id": "near-eye", "pivot": [800, 660],
+     "points": [[770,625],[836,622],[842,692],[772,694]],
+     "colors": ["#481e01","#2b1204","#fdfeea"], "tolerance": 40, "expand": 6, "blink": true},
+    {"id": "far-eye", "pivot": [898, 636],
+     "points": [[875,612],[918,610],[920,654],[876,656]],
+     "colors": ["#481e01","#2b1204","#fdfeea"], "tolerance": 40, "expand": 6, "blink": true}
+  ],
+  "action": {
+    "timer": "animTimer", "duration": 0.25,
+    "body": {"angle": 0.09, "x": 0.9, "sy": -0.035},
+    "parts": {
+      "left-leaves": {"angle": -0.12},
+      "top-leaves": {"angle": -0.1},
+      "right-leaves": {"angle": 0.14},
+      "fruit-left": {"angle": 0.1},
+      "fruit-right": {"angle": 0.2}
+    }
+  },
+  "inkWidth": 0.5,
+  "trace": {"resolution": 640, "layerDifference": 8, "filterSpeckle": 6, "colorPrecision": 7}
+}

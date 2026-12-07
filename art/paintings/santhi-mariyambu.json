@@ -1,0 +1,24 @@
+{
+  "id": "santhi_mariyambu",
+  "name": "Santhi Mariyambu",
+  "kind": "spirit",
+  "height": 47,
+  "ground": [620, 1226],
+  "bodyUnderlap": 2.5,
+  "parts": [
+    {"id": "knot", "pivot": [810, 380],
+     "points": [[790,140],[1130,140],[1130,500],[900,500],[790,380]], "sway": 0.06},
+    {"id": "head", "pivot": [420, 640],
+     "points": [[90,30],[830,30],[830,380],[640,520],[520,640],[240,665],[90,640]], "sway": 0.03},
+    {"id": "foot-left", "pivot": [350, 1100],
+     "points": [[190,1100],[500,1090],[500,1245],[190,1245]], "sway": 0},
+    {"id": "foot-right", "pivot": [1000, 1040],
+     "points": [[870,1030],[1140,1030],[1140,1245],[870,1245]], "sway": 0},
+    {"id": "sack", "pivot": [330, 1090],
+     "points": [[100,590],[580,590],[580,1100],[100,1100]], "sway": 0.02},
+    {"id": "arm", "pivot": [790, 770],
+     "points": [[420,690],[800,690],[800,850],[420,850]], "sway": 0.03}
+  ],
+  "inkWidth": 0.5,
+  "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}
+}

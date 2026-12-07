@@ -149,7 +149,7 @@ export async function compile(png, config) {
   const ink = config.inkWidth ?? INK_WIDTH;
   const scale = (config.height - ink / 2) / (ground[1] - top);
 
-  const parts = [{ id: "body", pivot: config.ground, sway: 0, parent: -1, depth: 0 }];
+  const parts = [{ id: "body", pivot: config.ground, sway: 0, parent: -1, depth: 0, underlap: config.bodyUnderlap }];
   const owner = new Int16Array(original.length);
   for (const part of config.parts || []) {
     const parent = parts.findIndex(other => other.id === (part.parent ?? "body"));
@@ -191,8 +191,8 @@ export async function compile(png, config) {
     });
     const limits = bounds(occupied, width);
     if (!Number.isFinite(limits[1])) throw Error(`Part "${part.id}" didn't select any pixels`);
-    const { id, parent, depth, blink, hideBelow } = part;
-    return { id, parent, depth, blink, hideBelow, sway: part.sway ?? (blink ? 0 : 0.031),
+    const { id, parent, depth, blink, hideBelow, glow } = part;
+    return { id, parent, depth, blink, hideBelow, glow, sway: part.sway ?? (blink ? 0 : 0.031),
       pivot: point(part.pivot), bounds: limits, paths: traceLayer(output, width, limits, config.trace || {}) };
   });
 

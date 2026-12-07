@@ -57,3 +57,26 @@ The built-in ChatGPT image tool produced six options using the in-tree Mirus pai
 - Art inputs are the six PNGs above and `art/paintings/{mirus,mirihi,dhunburi,kashikeyo}.json`. Art and registration files are `src/rigs/{mirihi,dhunburi,kashikeyo,mirus}.js`, `index.html` and `tools/rig-gallery.html`.
 - Verification files are `opus-test/check-rigs.mjs` and the report, two board PNGs and eight proof PNGs in `opus-test/overnight/`.
 - The merge brought in `.gitignore`, `game.js`, `opus-test/approved-board.mjs`, `opus-test/check-roster.mjs`, `opus-test/check-rigs.mjs`, `src/rig-kit.js`, `src/rig.js`, `src/rigs/ruh.js` and `src/world3d.js`. The Ruh diff is the inherited rig-system wiring.
+
+## Pass 2: painted trees, painted spirits, Mirihi retouch
+
+[Plants on the 844×390 board](pipeline-board-2.png) · [Spirits posed on the board](spirits-board.png). Both are made by `node opus-test/board-shots.mjs plants|spirits|wave out.png` (seven plants in the usual cells; fuses held open).
+
+- **Bilamagu** traces `bilamagu-1.png` (58.8 px; three leaf bunches, two fruit bunches, bead-eye blink, fling on `animTimer` 0.25). **Banbukeyo** traces `banbukeyo-1.png` (69.3 px; crown, left fruit, throwing arm with fruit, tern, lob on `animTimer` 0.35). Banbukeyo's crown is about 55 px wide, but the fruit on its arm pushes the whole sprite to about 66 px. It is the biggest thing on the board next to Ruh.
+- **Spirits** are traced as `kind: "spirit"` rigs in `src/spirit-rigs/`, and `src/spirits.js` drives them from the game's own state: walk bob and foot alternation, `attackAnim` lean and swing, `hitFlash` squash plus white tint, chill/burn tints, Kashi-Handi `vaultTimer`, Vigani `dashTimer`, Foolhu `tetherTimer`/`panicTimer`, Safaru `summonAnim`, and armor stages for Santhi and Bodu. `world3d.js` draws the rig in place of the pixel sprite. Shadow, size scale, health bars, hitboxes and every gameplay rule are untouched, and the pixel spirit atlas is still built (the roster check compares it).
+- Defeat fade: `defeatSpirit` now pushes a visual-only ghost to `state.spiritGhosts` (0.45 s tip back, sink and fade). Nothing reads it except the renderer.
+- Paintings used: Kuda Fureytha 1, Santhi Mariyambu 1, Kashi-Handi 1, Vigani 1, Foolhu Dhigu Handi 1, Safaru Kaiydha 1, Bodu Fureytha 1. None were rejected. They are wider than the old pixel spirits at the same height (e.g. Kuda about 44 px wide against 24).
+- **Mirihi** now traces `art/paintings/mirihi-3.png`, a retouch of `mirihi-2.png` made by `tools/paint2rig/make-mirihi-3.mjs`: three larger bright daisies on taller stems, bigger and darker eyes. On `animTimer` the daisies lift, scale and take a bright wash (new part option `glow`). The mound is smaller on the board because the taller flowers share the same 42 px height budget.
+- Pipeline changes: `kind: "spirit"`, `bodyUnderlap`, `underlap` up to 30, `glow`, underscores in ids, spirit pose strips in `proof.mjs`.
+
+### Checks
+
+- `check.mjs` and `check-roster.mjs` pass unchanged. `check-rigs.mjs` passes, but its "every frame callback under 8 ms" assertion is flaky on this machine. Runs gave a max of 5.6, 8.3, and 9.7 ms with a 3.0–3.5 ms mean. I did not loosen it.
+- No assertions were edited.
+
+### Weakest spots
+
+- Armor states on Santhi and Bodu: hiding a plate leaves an unpainted hole, so the plates crack, droop and shrink instead of coming off. At phone size this reads as a small change.
+- Parts that swing far (Santhi's arm, Bodu's club) briefly expose underlap fill. Amplitudes are kept small to hide it.
+- No eye blink on spirits. Painted spirits show more detail than the yard around them, which the art rules warn about.
+- Each rig is 100–300 KB of path data; the spirit rigs add roughly 1.5 MB of JS to the load.

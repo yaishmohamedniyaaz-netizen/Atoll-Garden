@@ -1,0 +1,297 @@
+[
+  {
+    "name": "1280x720",
+    "width": 1280,
+    "height": 720,
+    "touch": false,
+    "checks": [
+      {
+        "label": "start button reachable",
+        "pass": true
+      },
+      {
+        "label": "no page overflow",
+        "pass": true,
+        "detail": "1280x720"
+      },
+      {
+        "label": "40/40 cell centres hit canvas & round-trip",
+        "pass": true,
+        "detail": []
+      },
+      {
+        "label": "plant Mirihi r2c1 debits 50 Iru",
+        "pass": true,
+        "detail": "150 -> 100"
+      },
+      {
+        "label": "seed card reachable",
+        "pass": true,
+        "detail": "80x93"
+      },
+      {
+        "label": "seed card selects",
+        "pass": true
+      },
+      {
+        "label": "plant Kashikeyo r4c7 debits 50 Iru",
+        "pass": true,
+        "detail": "100 -> 50"
+      },
+      {
+        "label": "occupied cell does not debit",
+        "pass": true
+      },
+      {
+        "label": "secondary controls reachable (>=30px, named)",
+        "pass": true,
+        "detail": [
+          {
+            "s": "#btn-broom",
+            "w": 74,
+            "h": 34,
+            "top": true,
+            "name": "Q Iloshi Ready"
+          },
+          {
+            "s": "#btn-udhali",
+            "w": 81,
+            "h": 34,
+            "top": true,
+            "name": "X Udhali Dig 50%"
+          },
+          {
+            "s": "#btn-almanac",
+            "w": 66,
+            "h": 36,
+            "top": true,
+            "name": "Foth"
+          },
+          {
+            "s": "#btn-mute",
+            "w": 36,
+            "h": 36,
+            "top": true,
+            "name": "Sound: On"
+          },
+          {
+            "s": "#btn-pause",
+            "w": 73,
+            "h": 36,
+            "top": true,
+            "name": "Pause"
+          }
+        ]
+      },
+      {
+        "label": "pause opens menu",
+        "pass": true,
+        "detail": {
+          "overlay": true,
+          "pressed": "true"
+        }
+      },
+      {
+        "label": "paused: Iru stable",
+        "pass": true
+      },
+      {
+        "label": "resume closes menu",
+        "pass": true,
+        "detail": {
+          "overlay": false,
+          "pressed": "false"
+        }
+      },
+      {
+        "label": "Space pauses and resumes",
+        "pass": true
+      },
+      {
+        "label": "no page errors",
+        "pass": true,
+        "detail": []
+      }
+    ],
+    "layout": {
+      "canvas": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "dock": [
+        8,
+        8,
+        96,
+        704
+      ],
+      "scrollW": 1280,
+      "scrollH": 720
+    }
+  },
+  {
+    "name": "844x390",
+    "width": 844,
+    "height": 390,
+    "touch": true,
+    "checks": [
+      {
+        "label": "start button reachable",
+        "pass": true
+      },
+      {
+        "label": "no page overflow",
+        "pass": true,
+        "detail": "844x390"
+      },
+      {
+        "label": "40/40 cell centres hit canvas & round-trip",
+        "pass": true,
+        "detail": []
+      },
+      {
+        "label": "plant Mirihi r2c1 debits 50 Iru",
+        "pass": true,
+        "detail": "150 -> 100"
+      },
+      {
+        "label": "seed card reachable",
+        "pass": true,
+        "detail": "75x52"
+      },
+      {
+        "label": "seed card selects",
+        "pass": true
+      },
+      {
+        "label": "plant Kashikeyo r4c7 debits 50 Iru",
+        "pass": true,
+        "detail": "100 -> 50"
+      },
+      {
+        "label": "occupied cell does not debit",
+        "pass": true
+      },
+      {
+        "label": "secondary controls reachable (>=30px, named)",
+        "pass": true,
+        "detail": [
+          {
+            "s": "#btn-broom",
+            "w": 63,
+            "h": 30,
+            "top": true,
+            "name": "Q Iloshi Ready"
+          },
+          {
+            "s": "#btn-udhali",
+            "w": 70,
+            "h": 30,
+            "top": true,
+            "name": "X Udhali Dig 50%"
+          },
+          {
+            "s": "#btn-almanac",
+            "w": 59,
+            "h": 32,
+            "top": true,
+            "name": "Foth"
+          },
+          {
+            "s": "#btn-mute",
+            "w": 32,
+            "h": 32,
+            "top": true,
+            "name": "Sound: On"
+          },
+          {
+            "s": "#btn-pause",
+            "w": 66,
+            "h": 32,
+            "top": true,
+            "name": "Pause"
+          }
+        ]
+      },
+      {
+        "label": "pause opens menu",
+        "pass": true,
+        "detail": {
+          "overlay": true,
+          "pressed": "true"
+        }
+      },
+      {
+        "label": "paused: Iru stable",
+        "pass": true
+      },
+      {
+        "label": "resume closes menu",
+        "pass": true,
+        "detail": {
+          "overlay": false,
+          "pressed": "false"
+        }
+      },
+      {
+        "label": "Space pauses and resumes",
+        "pass": true
+      },
+      {
+        "label": "no page errors",
+        "pass": true,
+        "detail": []
+      }
+    ],
+    "layout": {
+      "canvas": [
+        86,
+        0,
+        758,
+        390
+      ],
+      "dock": [
+        0,
+        0,
+        86,
+        390
+      ],
+      "scrollW": 844,
+      "scrollH": 390
+    }
+  },
+  {
+    "name": "390x844",
+    "width": 390,
+    "height": 844,
+    "touch": true,
+    "checks": [
+      {
+        "label": "start button reachable",
+        "pass": true
+      },
+      {
+        "label": "no page overflow",
+        "pass": true,
+        "detail": "390x844"
+      }
+    ],
+    "layout": {
+      "canvas": [
+        0,
+        218,
+        390,
+        219
+      ],
+      "dock": [
+        0,
+        690,
+        390,
+        154
+      ],
+      "scrollW": 390,
+      "scrollH": 844
+    }
+  }
+]

@@ -439,6 +439,7 @@
     gaadiyaas: createGaadiyaas(),
     plants: [],
     spirits: [],
+    spiritGhosts: [],
     projectiles: [],
     irus: [],
     broomWaves: [],
@@ -672,6 +673,7 @@
       state.gaadiyaas = createGaadiyaas();
     }
     state.spirits = [];
+    state.spiritGhosts = [];
     state.projectiles = [];
     state.broomWaves = [];
 
@@ -1002,6 +1004,9 @@
     if (idx === -1) return;
     e.hp = 0;
     state.spirits.splice(idx, 1);
+    if (AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type]) {
+      state.spiritGhosts.push({ type: e.type, wx: e.wx, wz: e.wz, animSeed: e.animSeed, dying: 0.001, armor: e.armor, maxArmor: e.maxArmor });
+    }
     state.stats.defeated += 1;
     state.waveDefeatedSpirits += 1;
     AudioFX.playSpiritDefeat();
@@ -1580,6 +1585,12 @@
         g.rolling = false;
         syncHUD();
       }
+    }
+
+    /* Defeat fade: purely visual ghosts of painted spirits (no gameplay effect). */
+    for (let g = state.spiritGhosts.length - 1; g >= 0; g--) {
+      state.spiritGhosts[g].dying += dt / 0.45;
+      if (state.spiritGhosts[g].dying >= 1) state.spiritGhosts.splice(g, 1);
     }
 
     /* Update Maldivian Folklore Spirits */

@@ -1,0 +1,21 @@
+{
+  "id": "vigani",
+  "name": "Vigani",
+  "kind": "spirit",
+  "height": 46,
+  "ground": [640, 1214],
+  "bodyUnderlap": 1.5,
+  "parts": [
+    {"id": "leg-front", "pivot": [440, 990],
+     "points": [[60,950],[520,950],[520,1225],[60,1225]], "sway": 0.03},
+    {"id": "leg-back", "pivot": [700, 930],
+     "points": [[610,900],[1195,900],[1195,1228],[610,1228]], "sway": 0.03},
+    {"id": "arm", "pivot": [820, 700],
+     "points": [[780,560],[1115,560],[1115,910],[780,910]], "sway": 0.04},
+    {"id": "flame", "pivot": [650, 520],
+     "points": [[230,15],[1040,15],[1040,570],[900,560],[700,590],[520,560],[340,540],[230,500]],
+     "colors": ["#ffd21a","#ff9a0a","#ff6a0a","#e02a0a","#ffe880","#fff0d8","#ff7a20","#ffb21a"], "tolerance": 58, "expand": 10, "sway": 0.07}
+  ],
+  "inkWidth": 0.5,
+  "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}
+}
