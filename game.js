@@ -14,7 +14,6 @@
   const AudioFX = AG.Audio;
 
   /* Build the full handcrafted HD pixel-art sprite atlas immediately */
-  await AG.loadPaintedFruitAtlas();
   const Sprites = AG.buildSprites();
 
   /* ------------------------------------------------------------------------
@@ -2278,7 +2277,22 @@
     if (e.detail > 0) canvas.focus({ preventScroll: true });
   });
 
-  btnStartGame.addEventListener("click", function () { resetGame(true); });
+  btnStartGame.addEventListener("click", function () {
+    if (btnStartGame.disabled) return;
+    resetGame(true);
+    if (AG.Backdrop && AG.Backdrop.preloadRest) AG.Backdrop.preloadRest();
+  });
+  /* The title button stays in its "Loading" state until the first backdrop is in, so a tap is never swallowed. */
+  (function releaseStartButton() {
+    const release = function () {
+      btnStartGame.disabled = false;
+      btnStartGame.classList.remove("is-loading");
+      btnStartGame.removeAttribute("aria-busy");
+      btnStartGame.textContent = btnStartGame.dataset.label || "Defend the Goathi";
+    };
+    const first = AG.Backdrop && AG.Backdrop.ready ? AG.Backdrop.ready : Promise.resolve();
+    Promise.race([first, new Promise(function (r) { setTimeout(r, 6000); })]).then(release, release);
+  })();
   btnTitleAlmanac.addEventListener("click", function () { openModal(modalAlmanac, btnTitleAlmanac); });
   btnTitleHelp.addEventListener("click", function () { openModal(modalHelp, btnTitleHelp); });
   btnPause.addEventListener("click", function () { togglePause(); });

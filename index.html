@@ -12,8 +12,6 @@
   <link rel="stylesheet" href="style.css">
   <script src="src/data.js" defer></script>
   <script src="src/pixel.js" defer></script>
-  <script src="assets/painted-fruit-sheet.js" defer></script>
-  <script src="assets/painted-roster.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/rig-kit.js" defer></script>
   <script src="src/paint-rig.js" defer></script>
@@ -247,7 +245,7 @@
           </p>
         </div>
         <div class="overlay-actions">
-          <button id="btn-start-game" type="button" class="primary-btn">Defend the Goathi</button>
+          <button id="btn-start-game" type="button" class="primary-btn is-loading" disabled aria-busy="true" data-label="Defend the Goathi">Loading…</button>
           <button id="btn-title-almanac" type="button" class="secondary-btn">Rashuge Foth</button>
           <button id="btn-title-help" type="button" class="secondary-btn">How to Play</button>
         </div>

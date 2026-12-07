@@ -1968,3 +1968,6 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Title Start button while the first painting loads */
+#btn-start-game.is-loading { opacity: .72; cursor: progress; filter: saturate(.7); }

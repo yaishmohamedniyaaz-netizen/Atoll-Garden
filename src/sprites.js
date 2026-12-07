@@ -2179,18 +2179,23 @@
   const sourceOr=(id,builders)=>sourceRoster.has(id)?builders.map((_,index)=>sourcePlant(id,index)):builders.map(make=>make());
 
   AG.buildSprites = function () {
+    /* Plants that have a rig draw from it, so their old painted-atlas frames are never shown.
+       Keep the frame count (rig.js swaps in one static frame per slot) and skip the build. */
+    const rigged = id => !!(AG.RIGS && AG.RIGS[id]);
+    const slots = (id, n, build) => rigged(id) ? new Array(n).fill(null) : build();
     const plants = {
-      mirihi:    sourceOr("mirihi",[()=>livelyMirihi(0), ()=>livelyMirihi(1), ()=>livelyMirihi(2)]),
-      ruh:       sourceOr("ruh",[()=>livelyRuh(0), ()=>livelyRuh(1), ()=>livelyRuh(2), ()=>livelyRuh(3)]),
-      kashikeyo: paintedFruitAtlas ? [0,1,2,3].map(f=>paintedFruitFrame("kashikeyo",f)) : [keyKashikeyo(0), keyKashikeyo(1), keyKashikeyo(2), keyKashikeyo(3)],
-      bilamagu:  sourceOr("bilamagu",[()=>livelyBilamagu(0), ()=>livelyBilamagu(1), ()=>livelyBilamagu(2)]),
-      mirus:     paintedFruitAtlas ? [0,1,2].map(f=>paintedFruitFrame("mirus",f)) : [keyMirus(0), keyMirus(1), keyMirus(2)],
-      banbukeyo: sourceOr("banbukeyo",[()=>livelyBanbukeyo(0), ()=>livelyBanbukeyo(1), ()=>livelyBanbukeyo(2)]),
-      dhunburi:  sourceOr("dhunburi",[()=>livelyDhunburi(0), ()=>livelyDhunburi(1), ()=>livelyDhunburi(2)])
+      mirihi:    slots("mirihi", 3, () => sourceOr("mirihi",[()=>livelyMirihi(0), ()=>livelyMirihi(1), ()=>livelyMirihi(2)])),
+      ruh:       slots("ruh", 4, () => sourceOr("ruh",[()=>livelyRuh(0), ()=>livelyRuh(1), ()=>livelyRuh(2), ()=>livelyRuh(3)])),
+      kashikeyo: slots("kashikeyo", 4, () => paintedFruitAtlas ? [0,1,2,3].map(f=>paintedFruitFrame("kashikeyo",f)) : [keyKashikeyo(0), keyKashikeyo(1), keyKashikeyo(2), keyKashikeyo(3)]),
+      bilamagu:  slots("bilamagu", 3, () => sourceOr("bilamagu",[()=>livelyBilamagu(0), ()=>livelyBilamagu(1), ()=>livelyBilamagu(2)])),
+      mirus:     slots("mirus", 3, () => paintedFruitAtlas ? [0,1,2].map(f=>paintedFruitFrame("mirus",f)) : [keyMirus(0), keyMirus(1), keyMirus(2)]),
+      banbukeyo: slots("banbukeyo", 3, () => sourceOr("banbukeyo",[()=>livelyBanbukeyo(0), ()=>livelyBanbukeyo(1), ()=>livelyBanbukeyo(2)])),
+      dhunburi:  slots("dhunburi", 3, () => sourceOr("dhunburi",[()=>livelyDhunburi(0), ()=>livelyDhunburi(1), ()=>livelyDhunburi(2)]))
     };
     /* Add hit flash tint to every plant frame */
     Object.keys(plants).forEach(function (k) {
       plants[k].forEach(function (sp) {
+        if (!sp) return;
         sp.flash = sp.surface.makeTintedCanvas(255, 250, 225, 0.55);
       });
     });

@@ -38,12 +38,23 @@
   function load(key) {
     if (images[key]) return images[key];
     const rec = { img: new Image(), ok: false };
-    rec.img.onload = function () { rec.ok = true; };
+    rec.done = new Promise(function (resolve) {
+      rec.img.onload = function () { rec.ok = true; resolve(true); };
+      rec.img.onerror = function () { resolve(false); };
+    });
     rec.img.src = FILES[key];
     images[key] = rec;
     return rec;
   }
-  Object.keys(FILES).forEach(load);
+  /* Only the opening backdrop is fetched up front; the other five start loading after Start
+     (preloadRest) or the first time a phase asks for them. */
+  const firstKey = override || "hendhunu";
+  const firstReady = load(firstKey).done;
+  function preloadRest() {
+    Object.keys(FILES).forEach(function (key, i) {
+      global.setTimeout(function () { load(key); }, 400 * i);
+    });
+  }
 
   const fade = { cur: null, prev: null, t: 1, last: 0 };
 
@@ -99,6 +110,7 @@
   function draw(ctx, state) {
     const wave = state && state.currentWave;
     const want = override || (wave && FILES[wave.palette] ? wave.palette : "hendhunu");
+    load(want);
     const now = global.performance.now() / 1000;
     const dt = fade.last ? Math.min(0.1, now - fade.last) : 0;
     fade.last = now;
@@ -131,5 +143,5 @@
     return true;
   }
 
-  AG.Backdrop = { draw: draw, FIT: FIT, FILES: FILES, current: function () { return fade.cur; } };
+  AG.Backdrop = { draw: draw, ready: firstReady, preloadRest: preloadRest, FIT: FIT, FILES: FILES, current: function () { return fade.cur; } };
 })(window);
