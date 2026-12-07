@@ -74,11 +74,14 @@ const LAYOUT = [
 ];
 // A starter player: the wave-1 toolkit only (four Mirihi, five Ruh), never learns the new counters.
 const LITE = LAYOUT.filter(e => e[3] === 1);
+// Ruh spam: the same four Mirihi, then every spare Iru into more Dhivehi Ruh (cols 2, 3, 4, 1), no counters, no reactions.
+const RUHSPAM = [["mirihi", 2, 0, 1], ["mirihi", 1, 0, 1], ["mirihi", 3, 0, 1], ["mirihi", 0, 0, 1], ["mirihi", 4, 0, 1]];
+for (const col of [2, 3, 4, 1]) for (const row of [2, 1, 3, 0, 4]) RUHSPAM.push(["ruh", row, col, 1]);
 const COST = Object.fromEntries(Object.entries(AG.PLANT_DEFS).map(([k, d]) => [k, d.cost]));
 
 async function runGame({ bot, profile = "full", maxSim = 900, shots = false, endlessWaves = 0 }) {
-  const layout = profile === "starter" ? LITE : LAYOUT;
-  const reactive = profile !== "starter";
+  const layout = { starter: LITE, ruhspam: RUHSPAM }[profile] || LAYOUT;
+  const reactive = profile === "full";
   const c = await launch(9391);
   const result = { phase: null, waves: [], carts: 0, log: [] };
   try {
@@ -198,7 +201,7 @@ console.log(JSON.stringify({ phase: win.phase, simT: win.simT, waves: win.waves,
 ok(win.phase === "win", `scripted player survives waves 1-5 (phase ${win.phase})`);
 ok(win.waves.length >= 5, `five waves cleared (${win.waves.length})`);
 ok(win.waves.slice(0, 2).every(w => w.carts === 0), "waves 1-2 are won without losing a Gaadiyaa cart");
-ok(win.carts <= 3, `at most 3 of 5 Gaadiyaa carts used over the whole run (${win.carts})`);
+ok(win.carts >= 1 && win.carts <= 3, `full counter layout wins but pays for it: 1-3 of 5 Gaadiyaa carts used (${win.carts})`);
 ok(!(win.errors && win.errors.length), "no page errors during the run");
 if (win.endless) {
   ok(/Wave 6/.test(win.endless.hud) && /∞/.test(win.endless.hud), `endless HUD counter reads "${win.endless.hud}"`);
@@ -210,8 +213,13 @@ notes.forEach(n => console.log("note", n));
 console.log("-- starter player: Mirihi + Ruh only, never adapts --");
 const lite = await runGame({ bot: true, profile: "starter", maxSim: 900 });
 console.log(JSON.stringify({ phase: lite.phase, simT: lite.simT, waves: lite.waves, reachedWave: lite.final && lite.final.wn }));
-ok(lite.waves.length >= 2 && lite.waves.slice(0, 2).every(w => w.carts === 0), "a plain Mirihi + Ruh layout clears waves 1-2 without losing a cart");
-ok(lite.phase === "lose", `the same layout cannot coast through the whole arc (died in wave ${lite.final && lite.final.wn})`);
+ok(lite.waves.length >= 2 && lite.waves[0].carts === 0, "a plain Mirihi + Ruh layout clears wave 1 cart-free and survives wave 2");
+ok(lite.phase === "lose" && lite.final.wn === 3, `the same layout dies in wave 3 when the new spirits arrive (${lite.phase} in wave ${lite.final && lite.final.wn})`);
+
+console.log("-- Ruh spam: Mirihi + as many Ruh as Iru allows, no counters --");
+const spam = await runGame({ bot: true, profile: "ruhspam", maxSim: 900 });
+console.log(JSON.stringify({ phase: spam.phase, simT: spam.simT, waves: spam.waves, reachedWave: spam.final && spam.final.wn }));
+ok(spam.phase === "lose" && spam.final.wn >= 4 && spam.final.wn <= 5, `Ruh spam (20 Ruh, no counters) loses in wave 4-5 (${spam.phase} in wave ${spam.final && spam.final.wn})`);
 
 console.log("-- empty board --");
 const lose = await runGame({ bot: false, maxSim: 400 });

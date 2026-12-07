@@ -65,3 +65,43 @@ escalation) plus these runs:
 5. Banner length: lines are capped near 53 characters to fit the 390 px banner at 844x390; the almanac lines are
    short and only the first spirit of each kind gets one.
 6. README says "five escalating waves"; its wave text was not updated.
+
+# Balance pass (follow-up)
+
+Goal: competent play feels pressure and counters matter; Ruh alone cannot hold waves 3-5. Wave spawn lists are unchanged
+(this pass is `src/data.js` numbers only, plus the README and `check-waves.mjs`).
+
+## Number changes
+| Item | Before | After |
+|------|--------|-------|
+| Sky Iru orb interval | 9.5 s | 13 s |
+| Valhu well gift interval | 24 s | 36 s |
+| Mirihi Iru cooldown | 9.2 s | 13 s |
+| Dhivehi Ruh kurumba / kaashi damage / kaashi armour damage | 20 / 38 / 50 | 18 / 36 / 46 |
+| Vigani hp / damage | 140 / 22 | 300 / 36 |
+| Foolhu Dhigu Handi hp / damage / tether cooldown | 175 / 16 / 2.35 s | 380 / 34 / 1.9 s |
+| Safaru Kaiydha hp / armour | 245 / 60 | 420 / 180 |
+| Bodu Fureytha hp / armour / damage | 420 / 220 / 46 | 700 / 520 / 60 |
+Kuda, Santhi, Kashi-Handi and all other plants are unchanged, so waves 1-2 keep their feel.
+
+## Before / after (simulation, same seed and layouts)
+| Run | Before | After |
+|-----|--------|-------|
+| Full counter layout | Win, 0 carts, 2 plants lost, ~5750 Iru left | Win, 1 cart (wave 3), 21 plants lost over the run (9/4/7 in waves 3/4/5), ~2750 Iru left, 467 s |
+| Ruh spam (5 Mirihi + up to 20 Ruh, no counters) | Win, 1 cart, 25 Ruh never in danger, 5525 Iru left | LOSE in wave 5 (3 carts gone by wave 4, 25 plants lost in wave 4, 45 planted) |
+| Starter (4 Mirihi + 5 Ruh) | Clears waves 1-2 cart-free, dies wave 3 | Clears wave 1 cart-free, loses 2 carts in wave 2, dies in wave 3 |
+| Empty board | Loses at 79 s | Loses at 79 s |
+| Waves 1-2, full layout | 0 carts | 0 carts |
+Leftover Iru at the end of the full run fell from about 5750 to about 2750 (about -52%).
+
+## Added to check-waves.mjs
+`ruhspam` bot (must lose in wave 4-5), full layout must win with 1-3 carts used and 0 in waves 1-2, starter must clear
+wave 1 cart-free and die in wave 3, empty board must lose. README wave table, Ruh damage and Iru lines updated.
+
+## Still weak after this pass
+- A perfect-collection bot still ends with ~2750 Iru spare; humans will be tighter, but a second Iru sink or a higher
+  late-wave cost would make it stricter.
+- The starter now bleeds 2 carts in wave 2 (Ruh is 10% weaker); wave 2 is the hardest wave for a pure-Ruh opening.
+- Ruh spam only dies in wave 5, the last possible moment; I did not isolate a Banbukeyo-less run to prove Bodu alone
+  forces Banbukeyo/Dhunburi, I only know the counter-less layout loses by then.
+- Wave 3 and 5 screenshots were regenerated from the new run (wave3 at 27 s, wave5 at 53 s).

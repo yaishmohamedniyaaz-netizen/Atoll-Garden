@@ -2,14 +2,14 @@
 
 Open `index.html` in any modern browser. The game runs locally with zero build step, server, or external network dependencies. Keep `index.html`, `style.css`, `game.js`, `manifest.webmanifest`, `src/`, and `assets/` together.
 
-Defend a 3D-projected, HD pixel-art **Feydhoo coral-stone *goathi*** (inspired by *Bidheysi Ge* in Addu Atoll, Maldives) across five escalating waves — from golden *Hendhunu* lagoon morning through *Mendhuru* noon, *Hulhangu* monsoon squalls, crimson *Maghrib* dusk, and *Handhuvaru* full-moon night (plus **Endless *Handhuvaru*** mode after victory).
+Defend a 3D-projected, HD pixel-art **Feydhoo coral-stone *goathi*** (inspired by *Bidheysi Ge* in Addu Atoll, Maldives) across five escalating waves (each introduces a new spirit, ends in a flagged "huge wave", and the last finishes on a *Bodu Fureytha* boss) — from golden *Hendhunu* lagoon morning through *Mendhuru* noon, *Hulhangu* monsoon squalls, crimson *Maghrib* dusk, and *Handhuvaru* full-moon night (plus **Endless *Handhuvaru*** mode after victory).
 
 ## Maldivian Plant Characters & Traditional Tools
 
 | Key | Defender | Thaana | Role |
 | --- | --- | --- | --- |
 | `1` | **Mirihi** | `މިރިހި` | Coastal beach daisy that pops golden **Iru** (+25) sun orbs. |
-| `2` | **Dhivehi Ruh** | `ދިވެހި ރުއް` | Lobs green *kurumba* from a regrowing stack over your plants at the first spirit in its lane. Every fifth throw is a heavy *kaashi* that cracks armor. Can hit *Kashi-Handi* mid-vault and stands tall enough to stop her jumping over it. |
+| `2` | **Dhivehi Ruh** | `ދިވެހި ރުއް` | Lobs green *kurumba* (18 damage) from a regrowing stack over your plants at the first spirit in its lane. Cheap and reliable early, but a lane of Ruh alone will not hold the later spirits. Every fifth throw is a heavy *kaashi* that cracks armor. Can hit *Kashi-Handi* mid-vault and stands tall enough to stop her jumping over it. |
 | `3` | **Kashikeyo** | `ކަށިކެޔޮ` | Stilt-rooted screwpine wall that absorbs heavy hits, shoves spirits back with saw-toothed fronds, and stuns charging *Vigani*. |
 | `4` | **Bilamagu** | `ބިލަމަގު` | Cauliflorous sour bilimbi tree that splashes tart juice to halve spirit speed. |
 | `5` | **Githeyo Mirus** | `ގިތެޔޮ މިރުސް` | Fiery Maldivian Scotch bonnet chili firing twin burning bursts — deals bonus damage and sends *Foolhu Dhigu Handi* scrambling backward! |
@@ -19,6 +19,18 @@ Defend a 3D-projected, HD pixel-art **Feydhoo coral-stone *goathi*** (inspired b
 | `X` | **Udhali** | `އުދަލި` | Gardening hoe that clears a plot and refunds 50% of its *Iru* cost. |
 
 Five coconut-laden wooden **Gaadiyaa** handcarts guard the *fenda* porch apron as one-time last-line lane savers.
+
+## Waves
+
+| Wave | Stage | New spirit(s) | Counter |
+| --- | --- | --- | --- |
+| 1 | *Hendhunu* morning | Kuda Fureytha | **Dhivehi Ruh** |
+| 2 | *Mendhuru* noon | Kashi-Handi, Santhi Mariyambu | tall Ruh palm blocks her vault; **Bilamagu** slows |
+| 3 | *Hulhangu* monsoon | Vigani, Foolhu Dhigu Handi | **Kashikeyo** stuns Vigani; **Githeyo Mirus** vs Foolhu |
+| 4 | *Maghrib* dusk | Safaru Kaiydha | **Dhunburi** |
+| 5 | *Handhuvaru* night | Bodu Fureytha (final boss) | **Banbukeyo** (plus Dhunburi) |
+
+Every wave ends in a flagged huge wave. *Iru* is tight: sun orbs fall every 13 s, the well gifts one every 36 s, and *Mirihi* blooms every 13 s, so spend on counters rather than extra Ruh. Endless *Fire Land* (after victory) mixes the whole roster, spawns faster each night and adds more *Bodu Fureytha* as the wave counter climbs.
 
 ## Maldivian Folklore Spirits
 
