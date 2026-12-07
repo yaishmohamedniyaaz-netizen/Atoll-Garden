@@ -1842,9 +1842,11 @@
       const alpha = Math.min(1, state.banner.timer * 1.8);
       ctx.save();
       ctx.globalAlpha = alpha;
-      const by = 164;
+      /* Sits over the wall and sea band, clear of the five lanes (lanes start at y~135). */
+      const bannerLines = wrapBannerText(ctx, state.banner.text, 374);
+      const by = 84;
       const bw = 390;
-      const bh = 30;
+      const bh = bannerLines.length > 1 ? 42 : 30;
       const bx = (AG.CONFIG.PIXEL_W - bw) * 0.5;
       const r = 8;
 
@@ -1863,10 +1865,11 @@
       ctx.stroke();
 
       ctx.fillStyle = VAL.ivory;
-      ctx.font = '700 11.5px Georgia, "Palatino Linotype", serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(state.banner.text, 320, by + 0.5);
+      for (let li = 0; li < bannerLines.length; li++) {
+        ctx.fillText(bannerLines[li], 320, by + 0.5 + (li - (bannerLines.length - 1) / 2) * 13);
+      }
       ctx.restore();
     }
   }
@@ -1875,6 +1878,19 @@
      8. Projected Geometry Registration Overlay (Enabled ONLY via ?geomOverlay=1
         or setDebugOverlay(true) for documentary verification; off in live play)
      ------------------------------------------------------------------------ */
+  function wrapBannerText(ctx, text, maxW) {
+    ctx.font = '700 11.5px Georgia, "Palatino Linotype", serif';
+    const words = String(text).split(" ");
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const next = line ? line + " " + w : w;
+      if (line && ctx.measureText(next).width > maxW) { lines.push(line); line = w; } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines.slice(0, 2);
+  }
+
   function drawMarker(ctx, x, y, r, color) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.0;

@@ -688,7 +688,7 @@
     }
 
     showBanner("WAVE " + waveObj.number + " · " + waveObj.stage.toUpperCase(), false, 2.4);
-    setFeedback("Wave " + waveObj.number + " (" + waveObj.stage + "): " + waveObj.tip, "info");
+    setFeedback("Wave " + waveObj.number + ": " + waveObj.tip, "info");
     syncHUD();
     syncShelfState();
     syncPrepControls();

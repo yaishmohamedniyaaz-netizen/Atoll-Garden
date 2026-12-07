@@ -763,10 +763,13 @@ kbd {
   color: var(--ivory-muted);
   background: rgba(21, 14, 20, 0.84);
   border: 1px solid var(--lacquer-line);
-  border-radius: var(--radius-pill);
-  white-space: nowrap;
+  border-radius: 14px;
+  /* Counter tips wrap to two lines instead of cutting off the useful half. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .feedback-bar.is-error {
@@ -1596,9 +1599,10 @@ kbd {
   }
 
   .feedback-bar {
-    padding: 4px 8px;
+    padding: 3px 8px;
     font-size: 0.64rem;
-    max-width: 250px;
+    line-height: 1.2;
+    max-width: 330px;
   }
 
   .wave-meter {

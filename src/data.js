@@ -141,7 +141,7 @@
       handiBonus: 1.65,
       instant: true,
       tagColor: "#d93b2b",
-      hint: "Githeyo Mirus (150 Iru) — one-shot fire! It swells, shakes and bursts into a wall of chili fire down its whole lane. Extra effective against Foolhu Dhigu Handi!",
+      hint: "Githeyo Mirus (150 Iru) — one-shot chili fire down its whole lane. Extra effective against Foolhu Dhigu Handi!",
       loreFact: "Fiery Maldivian Scotch bonnet chili (Capsicum chinense), essential to mashuni, garudhiya, and the spicy lonumirus paste Amina Bi used in folklore to drive away Foolhu Dhigu Handi.",
       loreAdapt: "Hot-headed chili that swells with rage until it bursts, sending a blazing wall of fire down its lane and Foolhu Dhigu Handi reeling back."
     },
@@ -567,7 +567,7 @@
       prepTime: 13,
       bonus: 75,
       intro: "Mendhuru · Kashi-Handi's heel-spurs click ashore",
-      tip: "Kashi-Handi leaps low plants (a tall Dhivehi Ruh blocks her!). Bilamagu (4) slows fast chargers.",
+      tip: "Kashi-Handi leaps low plants. A tall Dhivehi Ruh (2) blocks her!",
       spawns: [
         S(2.0, 0, K),
         S(7.0, 4, K),
@@ -586,7 +586,7 @@
       prepTime: 13,
       bonus: 100,
       intro: "Hulhangu · Vigani charge, Foolhu Dhigu Handi reaches",
-      tip: "Kashikeyo (3) stuns charging Vigani. Foolhu Dhigu Handi reaches 2 tiles: scatter her with Githeyo Mirus (5)!",
+      tip: "Kashikeyo (3) stuns Vigani. Githeyo Mirus (5) scatters Foolhu Dhigu Handi!",
       spawns: [
         S(2.0, 1, K),
         S(6.0, 3, VG, { banner: "Rashuge Foth · Vigani, straight-line phantom", announce: "Vigani lunges in straight lines. A Kashikeyo (3) wall stops her cold." }),
@@ -604,7 +604,7 @@
       prepTime: 14,
       bonus: 125,
       intro: "Maghrib · Safaru Kaiydha rattles her dhaani",
-      tip: "Safaru Kaiydha brings her sea-mist troupe and chills Mirihi! Pop crackling Dhunburi (7) to scatter her.",
+      tip: "Safaru Kaiydha chills Mirihi. Pop crackling Dhunburi (7) to scatter her!",
       spawns: [
         S(2.0, 2, SM),
         S(5.0, 0, KH),
@@ -622,7 +622,7 @@
       prepTime: 15,
       bonus: 175,
       intro: "Handhuvaru · the reef giant stirs beneath the moon",
-      tip: "Final moonlit surge! Banbukeyo (6) cracks Bodu Fureytha's coral armor; save Dhunburi (7) for clusters!",
+      tip: "Final surge! Banbukeyo (6) cracks Bodu's coral armor; Dhunburi (7) for clusters!",
       spawns: [
         ...RUN(2, 2.6, [1, 3, 2, 0, 4], [SM, KH, FD, VG, SK, FD, SM, KH, VG, SK, SM, FD, KH, VG, SK, SM]),
         S(46.0, 2, K, { flag: true, banner: "THE FINAL HUGE WAVE APPROACHES!" }),

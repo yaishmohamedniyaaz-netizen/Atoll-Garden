@@ -55,6 +55,12 @@ try {
     await sleep(Number(process.argv[4] || 9000));
     await c.evaluate(`window.__pin=function(s){window.__hold(s);s.plants.forEach(p=>{p.hp=p.maxHp;});}`);
   }
+  if (process.env.BANNER) {
+    // Review aid: hold a spawn banner and a counter tip on screen.
+    await c.evaluate(`(function(){const prev=window.__pin;window.__pin=function(s){prev&&prev(s);s.banner={text:${JSON.stringify(process.env.BANNER)},urgent:false,timer:99};};
+      const fb=document.getElementById('feedback-bar');fb.textContent=${JSON.stringify(process.env.FEEDBACK || "")};})()`);
+    await sleep(300);
+  }
   await c.evaluate(`document.activeElement&&document.activeElement.blur()`);
   await sleep(300);
   await c.shot(out);
