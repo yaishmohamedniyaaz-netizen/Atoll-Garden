@@ -28,7 +28,7 @@ const roster = [["mirihi", 1, 1], ["ruh", 2, 3], ["kashikeyo", 2, 5], ["bilamagu
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { const b = pend.get(m.id); pend.delete(m.id); m.error ? b.rej(Error(m.error.message)) : b.res(m.result); } };
     await send("Page.enable"); await send("Runtime.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__opusErrors=[];addEventListener('error',e=>window.__opusErrors.push(String(e.message)));" });
-    await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: false });
+    await send("Emulation.setDeviceMetricsOverride", { width: +(process.env.VW||844), height: +(process.env.VH||390), deviceScaleFactor: 1, mobile: false });
     await send("Page.navigate", { url: pathToFileURL(join(root, "index.html")).href + "?t=" + Date.now() }); await sleep(1500);
     if (process.env.TITLE) await shot(prefix + "title.png");
     await tapEl("#btn-start-game"); await sleep(2800);
@@ -37,7 +37,7 @@ const roster = [["mirihi", 1, 1], ["ruh", 2, 3], ["kashikeyo", 2, 5], ["bilamagu
     for (const [idn, r, c] of roster) { await tapEl(`[data-tool="${idn}"]`); const p = await ev(`(function(){${CELL};return cellClient(${r},${c})})()`); await tap(p.x, p.y); }
     await ev("document.activeElement.blur()");
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 500, y: 90 });
-    for (const ph of phases) { await ev(`window.__force=${JSON.stringify(ph)}`); await sleep(1300); await shot(`${prefix}${ph}.png`); console.log("shot", ph); }
+    for (const ph of phases) { await ev(`window.__force=${JSON.stringify(ph)}`); await sleep(2000); await shot(`${prefix}${ph}.png`); console.log("shot", ph); }
     console.log("errors", JSON.stringify(await ev("window.__opusErrors")));
   } catch (e) { console.error(e); process.exitCode = 1; } finally { chrome.kill(); }
 })();
