@@ -477,6 +477,31 @@
       stars: 1.0,
       moon: 1.0,
       rain: 0.0
+    },
+    fireland: {
+      name: "Fire Land",
+      label: "Ember Night",
+      skyTop: "#3a0f0c",
+      skyMid: "#7a2410",
+      skyLow: "#c4521c",
+      horizonGlow: "#ff8a3a",
+      kandu: "#1a1220",
+      falhuDeep: "#2a1a24",
+      falhuMid: "#4a2a2a",
+      falhuShore: "#a4552c",
+      surf: "#ffb070",
+      sandLight: "#8a6458",
+      sandDark: "#775448",
+      sandLine: "#5e4036",
+      wallLit: "#a58470",
+      wallShade: "#7a5c4e",
+      wallDeep: "#4a352e",
+      shadowAlpha: 0.34,
+      tint: "rgba(70, 14, 6, 0.18)",
+      lantern: 1.0,
+      stars: 0.0,
+      moon: 0.0,
+      rain: 0.0
     }
   };
 
@@ -645,11 +670,11 @@
     return {
       number: waveNumber,
       dhivehi: "ހަނދުވަރު",
-      stage: "Handhuvaru · Endless Night " + idx,
-      palette: waveNumber % 2 === 0 ? "maghrib" : "handhuvaru",
+      stage: "Fire Land · Endless Night " + idx,
+      palette: "fireland",
       prepTime: 12,
       bonus: 125 + idx * 25,
-      tip: "Endless Handhuvaru! Keep Banbukeyo, Githeyo Mirus, and Dhunburi rotating.",
+      tip: "Endless Fire Land! Keep Banbukeyo, Githeyo Mirus, and Dhunburi rotating.",
       spawns: spawns
     };
   };

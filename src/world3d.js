@@ -522,7 +522,7 @@
   /* ------------------------------------------------------------------------
      3. Shared Ground Plane (wy = 0): 5x8 Yard Lanes, Kerbs & Porch Apron
      ------------------------------------------------------------------------ */
-  function drawGroundPlane3D(ctx, state) {
+  function drawGroundPlane3D(ctx, state, painted) {
     const cfg = AG.CONFIG;
     const totalZ = cfg.ROWS * cfg.CELL_Z;
     const totalX = cfg.COLS * cfg.CELL_X;
@@ -542,6 +542,15 @@
     kerb.addColorStop(0.74, "#896a5a");
     kerb.addColorStop(1.0, "#67544a");
 
+    if (painted) {
+      /* The painting supplies the sand. Keep the lane grid as faint dark/light
+         chalk lines so lanes stay readable on it (same z positions as the kerbs). */
+      for (let r = 0; r <= cfg.ROWS; r++) {
+        const z = r * cfg.CELL_Z;
+        fillQuad3D(ctx, [0, 0, z - 0.03], [cfg.COLS + 0.5, 0, z - 0.03], [cfg.COLS + 0.5, 0, z + 0.03], [0, 0, z + 0.03], "rgba(60, 36, 22, 0.20)");
+        fillQuad3D(ctx, [0, 0, z + 0.03], [cfg.COLS + 0.5, 0, z + 0.03], [cfg.COLS + 0.5, 0, z + 0.075], [0, 0, z + 0.075], "rgba(255, 244, 214, 0.13)");
+      }
+    } else {
     /* Outer ground plane beyond yard & bottom edge */
     fillQuad3D(ctx, [-4.5, 0, GEOM.zWallBack], [14.0, 0, GEOM.zWallBack], [14.0, 0, totalZ + 3.0], [-4.5, 0, totalZ + 3.0], clay);
 
@@ -588,6 +597,7 @@
       [GEOM.xStepFoot, 0.004, GEOM.zTerraceFront],
       "rgba(24, 16, 22, 0.22)"
     );
+    }
 
     /* Quiet flat vermilion threat pips on right entry during prep phase */
     if (state.phase === "prep" && state.threatSummary) {
@@ -1187,13 +1197,14 @@
   }
 
 
-  function renderDepthSortedWorldAndEntities(ctx, state, sprites) {
+  function renderDepthSortedWorldAndEntities(ctx, state, sprites, painted) {
     const drawList = [];
     const t = state.time;
     const quiet = Boolean(quietPlants && quietPlants.matches);
 
     /* 6.0 Veranda Timber Posts, Capitals & Warm Coral Pedestals (depth-sorted in same wz list) */
-    for (let i = 0; i < GEOM.postZs.length; i++) {
+    /* (skipped when the painted backdrop supplies the house and porch) */
+    for (let i = 0; i < (painted ? 0 : GEOM.postZs.length); i++) {
       const pz = GEOM.postZs[i];
       drawList.push({
         wz: pz,
@@ -1228,7 +1239,7 @@
     }
 
     /* 6.0b Static world-space hanging lantern clearly framed between carved window & front post */
-    drawList.push({
+    if (!painted) drawList.push({
       wz: 1.22,
       prio: 0,
       draw: function () {
@@ -1982,14 +1993,23 @@
     const shY = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     if (shX || shY) ctx.translate(shX, shY);
 
-    drawSkyAndLagoonBlockout(ctx);
-    drawPalmsAndShoreBlockout(ctx);
-    drawGroundPlane3D(ctx, state);
-    drawBackCoralWall3D(ctx);
-    drawVerandaBaseAndWalls3D(ctx);
-    renderDepthSortedWorldAndEntities(ctx, state, sprites);
-    drawVerandaRoof3D(ctx);
-    drawForegroundBlockout(ctx);
+    /* Painted backdrop replaces sky, sea, palms, house, wall and ground fill.
+       The code-drawn scenery stays as a fallback until the painting has loaded. */
+    const painted = !!(AG.Backdrop && AG.Backdrop.draw(ctx, state));
+    if (!painted) {
+      drawSkyAndLagoonBlockout(ctx);
+      drawPalmsAndShoreBlockout(ctx);
+    }
+    drawGroundPlane3D(ctx, state, painted);
+    if (!painted) {
+      drawBackCoralWall3D(ctx);
+      drawVerandaBaseAndWalls3D(ctx);
+    }
+    renderDepthSortedWorldAndEntities(ctx, state, sprites, painted);
+    if (!painted) {
+      drawVerandaRoof3D(ctx);
+      drawForegroundBlockout(ctx);
+    }
     drawIruOrbs(ctx, state, sprites);
     drawParticlesAndBanner(ctx, state);
 
