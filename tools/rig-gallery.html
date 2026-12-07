@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Atoll Garden rig gallery</title>
+<style>body{margin:0;background:#1d1f1b;color:#f3e6c8;font:14px system-ui,sans-serif}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<!-- Add each new plant file here: after rig-kit.js, before rig.js -->
+<script src="../src/rig-kit.js"></script>
+<script src="../src/rigs/ruh.js"></script>
+<script src="../src/rig.js"></script>
+<script>
+/* Rig gallery. Open as is: every rig's demo poses (big) + a true-size lineup on the yard colour,
+   with the agreed heights (Mirihi = 42 px) drawn as tick marks.
+   ?loop=<id>: one plant looping its action; call frame(t) to draw time t (for recording). */
+const AG = window.AtollGarden, q = new URLSearchParams(location.search);
+const TARGET = { mirus: 31.5, dhunburi: 33.6, kashikeyo: 35.7, mirihi: 42, bilamagu: 58.8, banbukeyo: 69.3, ruh: 75.6 };
+const ORDER = ["mirihi", "ruh", "kashikeyo", "bilamagu", "mirus", "banbukeyo", "dhunburi"];
+const c = document.getElementById("c"), g = c.getContext("2d");
+const ids = ORDER.filter(id => AG.RIGS[id]);
+function yard(w, h) { g.fillStyle = "#8b6a54"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,236,200,.07)"; for (let y = 60; y < h; y += 90) g.fillRect(0, y, w, 5); }
+function shadow(x, y, r) { g.fillStyle = "rgba(40,25,15,.33)"; g.beginPath(); g.ellipse(x, y, r, r * 0.24, 0, 0, 7); g.fill(); }
+if (q.get("loop")) {
+  const id = q.get("loop"), def = AG.RIGS[id]; c.width = 720; c.height = 420;
+  window.frame = function (t) {
+    yard(720, 420); const L = t % 3.2, pose = def.loop ? def.loop(L) : {};
+    if (L >= 2.5 && L < 2.62) pose.hitFlash = 0.1;
+    shadow(300, 370, 56); AG.drawRigPreview(g, id, 300, 370, 330 / Math.max(60, def.height), pose, t);
+    g.fillStyle = "#7c5e4a"; g.fillRect(560, 240, 150, 170); g.fillStyle = "#f3e6c8"; g.fillText("phone size", 598, 400);
+    AG.drawRigPreview(g, id, 635, 380, 1.9, pose, t);
+  };
+  frame(0);
+} else {
+  const BIG = 3.4, colW = 250, rowH = 340;
+  c.width = Math.max(1100, 40 + colW * 4); c.height = 40 + rowH * ids.length + 260;
+  g.fillStyle = "#1d1f1b"; g.fillRect(0, 0, c.width, c.height);
+  ids.forEach((id, r) => {
+    const def = AG.RIGS[id], y0 = 30 + r * rowH;
+    g.fillStyle = "#f0d6a0"; g.font = "bold 18px system-ui"; g.fillText(def.name || id, 20, y0 + 16);
+    (def.demo || [{ label: "idle", pose: {}, t: 0.4 }]).slice(0, 4).forEach((d, i) => {
+      const x = 20 + i * colW; g.save(); g.beginPath(); g.rect(x, y0 + 26, colW - 12, rowH - 40); g.clip();
+      g.fillStyle = "#8b6a54"; g.fillRect(x, y0 + 26, colW - 12, rowH - 40);
+      const s = Math.min(BIG, 260 / def.height); shadow(x + colW / 2 - 6, y0 + rowH - 40, 44);
+      AG.drawRigPreview(g, id, x + colW / 2 - 6, y0 + rowH - 40, s, d.pose, d.t); g.restore();
+      g.fillStyle = "#f3e6c8"; g.font = "13px system-ui"; g.fillText(d.label, x + 8, y0 + rowH - 16 + 12);
+    });
+  });
+  // true-size lineup at 2x (phone DPR), with target height ticks
+  const y1 = 40 + rowH * ids.length, base = y1 + 200;
+  g.fillStyle = "#8b6a54"; g.fillRect(20, y1, c.width - 40, 230);
+  g.fillStyle = "#f3e6c8"; g.font = "13px system-ui"; g.fillText("true size at 2x (phone) - ticks = agreed height", 30, y1 + 18);
+  ORDER.forEach((id, i) => {
+    const x = 80 + i * 140; shadow(x, base, 30);
+    g.strokeStyle = "rgba(255,240,200,.6)"; g.beginPath(); g.moveTo(x - 30, base - TARGET[id] * 2); g.lineTo(x + 30, base - TARGET[id] * 2); g.stroke();
+    if (AG.RIGS[id]) AG.drawRigPreview(g, id, x, base, 2, {}, 0.4);
+    g.fillStyle = AG.RIGS[id] ? "#f3e6c8" : "rgba(243,230,200,.45)"; g.fillText(id + (AG.RIGS[id] ? "" : " (todo)"), x - 26, base + 22);
+  });
+}
+</script></body></html>
