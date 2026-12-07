@@ -1661,7 +1661,9 @@
           if (e.hp < e.maxHp || (e.maxArmor > 0 && e.armor < e.maxArmor)) {
             const bw = Math.round(24 * sc);
             const bx = Math.round(pBody.x - bw / 2);
-            const by = Math.round(pBody.y - sp.h * sc - 4);
+            /* Bar rides the rig's real top (painted height), not the old sprite frame. */
+            const topH = spiritRig && spiritRig.height ? spiritRig.height : sp.h;
+            const by = Math.round(pBody.y - topH * sc - 5);
             ctx.fillStyle = VAL.lacquer;
             ctx.fillRect(bx - 1, by - 1, bw + 2, e.maxArmor > 0 ? 6 : 4);
             ctx.fillStyle = VAL.vermilion;

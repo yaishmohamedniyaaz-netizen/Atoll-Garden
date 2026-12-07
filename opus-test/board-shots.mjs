@@ -33,7 +33,7 @@ try {
     await c.evaluate(`(function(){const s=window.__s;const CFG=AtollGarden.CONFIG;const defs=AtollGarden.SPIRIT_DEFS;
       const P=${JSON.stringify(poses)};
       s.spirits=P.map(([type,row,wx,extra],i)=>Object.assign({id:900+i,type,row,wx,wz:(row+0.5)*CFG.CELL_Z,hp:9999,maxHp:9999,armor:0,maxArmor:0,speed:0,attackTimer:99,attackAnim:0,hitFlash:0,slowTimer:0,burnTimer:0,burnDps:0,stunTimer:0,panicTimer:0,hasVaulted:true,vaultTimer:0,dashCooldown:99,dashTimer:0,tetherCooldown:99,tetherTimer:0,tetherTargetX:null,summonCooldown:99,summonsLeft:0,summonAnim:0,animSeed:i*1.7},extra));
-      window.__pin=function(s){window.__hold(s);s.spirits.forEach((e,i)=>{e.wx=P[i][2];e.hp=9999;e.attackAnim=P[i][3].attackAnim||0;});};})()`);
+      window.__pin=function(s){window.__hold(s);s.spirits.forEach((e,i)=>{e.wx=P[i][2];e.hp=${process.env.DAMAGE ? 6000 : 9999};e.attackAnim=P[i][3].attackAnim||0;});};})()`);
     await sleep(500);
   } else if (mode === "throw") {
     // A stationary target in Ruh's lane; capture the frame where Ruh is mid-throw.
