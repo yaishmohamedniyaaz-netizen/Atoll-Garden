@@ -1634,13 +1634,18 @@
         draw: function () {
           const pAir = project(pr.wx, pr.wy, pr.wz);
           const sc = (pAir.scale / CAM.refScale) * 0.95;
-          drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
           if (pr.kind === "kurumba" || pr.kind === "kaashi") {
-            const spin = quietPlants && quietPlants.matches ? 0 : pr.elapsed * 8;
+            const age = pr.rebound?.age || 0;
+            ctx.save();
+            if (pr.rebound) ctx.globalAlpha *= Math.min(1, (pr.rebound.duration - age) / 0.17);
+            drawGroundShadow(ctx, pr.wx, pr.wz, 0.12, 0.10);
+            const spin = quietPlants && quietPlants.matches ? 0 : pr.elapsed * 8 - age * 16;
             const heavy = pr.kind === "kaashi";
-            AG.RIGS.ruh.drawCoconut(ctx, pAir.x, pAir.y, sc * (heavy ? 1.28 : 1), spin, heavy);
+            AG.RIGS.ruh.drawCoconut(ctx, pAir.x, pAir.y, sc * (heavy ? 1.81 : 1.64), spin, heavy);
+            ctx.restore();
             return;
           }
+          drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);
           if (pr.kind === "mirus") {
@@ -1734,7 +1739,10 @@
       ctx.fillStyle = pt.color;
       if (pt.water) {
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y, sz * 0.73, sz * 0.34, Math.atan2(-pt.vy, pt.vx), 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y, sz * 0.78, sz * 0.38, Math.atan2(-pt.vy, pt.vx), 0, Math.PI * 2);
+        ctx.strokeStyle = "#6f766c";
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
         ctx.fill();
       } else {
         ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);

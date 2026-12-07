@@ -10,6 +10,7 @@ const fixedClock = `(() => {
   let callback, now = 1000, seed = 722;
   Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2**32);
   requestAnimationFrame = (next) => { callback = next; };
+  window.boardClockReady = () => typeof callback === "function";
   window.stepBoard = (count = 1) => {
     for (let i = 0; i < count; i++) callback(now += 10);
   };
@@ -22,6 +23,15 @@ async function setUp({ send, nav, evaluate, tap, tapEl }, url, type, extraSpirit
   } finally {
     await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   }
+  await evaluate(`new Promise((resolve, reject) => {
+    const deadline = performance.now() + 10000;
+    function ready() {
+      if (document.readyState === "complete" && window.boardClockReady?.()) resolve();
+      else if (performance.now() >= deadline) reject(Error("Game did not start: " + (window.__opusErrors || []).join(", ")));
+      else setTimeout(ready, 50);
+    }
+    ready();
+  })`);
   await evaluate(`(() => {
     const W = AtollGarden.World3D;
     const render = W.render;
@@ -75,6 +85,21 @@ async function setUp({ send, nav, evaluate, tap, tapEl }, url, type, extraSpirit
 export async function verifyKurumba(cdp, url) {
   const { evaluate } = cdp;
   await setUp(cdp, url, "kuda_fureytha", true);
+  const height = await evaluate(`(() => {
+    const rig = AtollGarden.RIGS.ruh;
+    const scale = 4, ground = 95;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 120 * scale;
+    const ctx = canvas.getContext("2d");
+    rig.draw(ctx, 65 * scale, ground * scale, scale, {}, 0.4, true);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] > 127) return ground - Math.floor((i - 3) / 4 / canvas.width) / scale;
+    }
+    throw Error("Ruh rendered no pixels");
+  })()`);
+  assert.ok(Math.abs(height - 75.6) <= 0.5, `Ruh height at the reference scale was ${height}px`);
+  console.log("PASS  Ruh reaches " + height + " logical px at the reference scale");
   const result = await evaluate(`(() => {
     const [far, otherLane, target] = board.spirits;
     const initialHP = [far.hp, otherLane.hp, target.hp, wall.hp];
@@ -89,12 +114,17 @@ export async function verifyKurumba(cdp, url) {
       samples.push({ x: shot.wx, y: shot.wy });
     }
     const hpInFlight = target.hp;
-    while (board.projectiles.includes(shot) && board.waveElapsed < 2) stepBoard();
+    while (!shot.rebound && board.waveElapsed < 2) stepBoard();
     const atImpact = [far.hp, otherLane.hp, target.hp, wall.hp];
     const crossedWall = shot.startX < wall.wx && shot.wx > wall.wx;
-    stepBoard(75);
+    const impactY = shot.wy;
+    stepBoard(12);
+    const roseAgain = shot.wy > impactY;
+    stepBoard(26);
+    const bouncedOnce = roseAgain && !board.projectiles.includes(shot) && target.hp === atImpact[2];
+    stepBoard(37);
     return { kind: shot.kind, samples, full, spent, refilled: palm.kurumbaCount, initialHP,
-      hpInFlight, atImpact, crossedWall, damage: AtollGarden.PLANT_DEFS.ruh.damage };
+      hpInFlight, atImpact, crossedWall, bouncedOnce, damage: AtollGarden.PLANT_DEFS.ruh.damage };
   })()`);
   const [a, b, c, d] = result.samples;
   assert.equal(result.kind, "kurumba");
@@ -103,8 +133,9 @@ export async function verifyKurumba(cdp, url) {
   assert.ok(result.crossedWall);
   assert.equal(result.hpInFlight, result.initialHP[2]);
   assert.deepEqual(result.atImpact, result.initialHP.map((hp, i) => i === 2 ? hp - result.damage : hp));
-  assert.deepEqual([result.full, result.spent, result.refilled], [3, 2, 3]);
-  console.log("PASS  Ruh rises, falls and hits the nearest same-lane spirit over Kashikeyo, then refills");
+  assert.deepEqual([result.full, result.spent, result.refilled], [5, 4, 5]);
+  assert.ok(result.bouncedOnce, "The fruit should rebound once and disappear without dealing damage again");
+  console.log("PASS  Ruh lobs over Kashikeyo, rebounds without a second hit, and refills");
 
   await setUp(cdp, url, "kashi_handi", false);
   const vault = await evaluate(`(() => {
@@ -150,13 +181,13 @@ export async function captureKurumba(cdp, url, root) {
     frames.push(await png());
     await evaluate("stepBoard(4)");
   }
-  const windup = frames[5], release = frames[6], flight = frames[12], land = frames[23];
-  save("kurumba-board.png", release);
+  const windup = frames[5], release = frames[7], flight = frames[12], land = frames[23];
+  save("kurumba-board.png", land);
   const server = await tagServer(root);
   let baseline;
   try {
     await setUp(cdp, `http://127.0.0.1:${server.address().port}/index.html`, "kuda_fureytha", false);
-    await evaluate("stepBoard(24)");
+    await evaluate("stepBoard(92)");
     baseline = await png();
   } finally {
     server.close();
@@ -178,8 +209,9 @@ export async function captureKurumba(cdp, url, root) {
     }
     return canvas.toDataURL().split(",")[1];
   })()`);
-  save("kurumba-strip.png", await compose([["Windup", windup], ["Release", release], ["Flight", flight], ["Impact", land]], 2));
-  save("kurumba-comparison.png", await compose([["plants-painted-v1", baseline], ["Kurumba lobber", release]], 2));
+  save("kurumba-strip.png", await compose([["Full stack", frames[0]], ["Windup", windup], ["Release", release],
+    ["Flight", flight], ["Impact", land], ["Regrowth", frames[28]]], 2));
+  save("kurumba-comparison.png", await compose([["plants-painted-v1", baseline], ["Kurumba lobber", land]], 2));
 
   const mimeType = "video/mp4;codecs=avc1.42001f";
   const canRecord = await evaluate(`MediaRecorder.isTypeSupported(${JSON.stringify(mimeType)})`);

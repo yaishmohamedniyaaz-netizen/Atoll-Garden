@@ -71,7 +71,7 @@
       cooldown: 1.62,
       windupTime: 0.22,
       throwTime: 0.30,
-      kurumbaCapacity: 3,
+      kurumbaCapacity: 5,
       regrowStart: 0.85,
       regrowEnd: 0.35,
       damage: 20,

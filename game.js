@@ -1121,9 +1121,14 @@
   function landCoconut(pr, target) {
     const heavy = pr.kind === "kaashi";
     AudioFX.playCoconutHit(heavy);
-    spawnParticles(pr.wx, Math.max(0.05, pr.wy - 0.15), pr.wz, heavy ? 8 : 10,
-      heavy ? ["#955529", "#dfa564", "#fff5dc"] : ["#fffdf2", "#d9eeed", "#9bcdd1", "#fffdf2"],
-      0.75, 2.0, 2.0, 4.3, !heavy);
+    if (heavy) {
+      spawnParticles(pr.wx, Math.max(0.05, pr.wy - 0.15), pr.wz, 8,
+        ["#955529", "#dfa564", "#fff5dc"], 0.75, 2.0, 2.0, 4.3);
+    } else {
+      spawnParticles(pr.wx, Math.max(0.05, pr.wy - 0.12), pr.wz, 12,
+        ["#fffdf2", "#e7f2e8", "#bddee2", "#fffdf2"], 1.0, 2.5, 3.4, 5.8, true);
+      pr.rebound = { x: pr.wx, y: Math.max(0.13, pr.wy), z: pr.wz, age: 0, duration: 0.34 };
+    }
 
     if (target) {
       damageSpirit(target, pr.damage, { armorDamage: pr.armorDamage, knockback: pr.knockback });
@@ -1393,6 +1398,20 @@
     /* Update 3D Projectiles */
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
       const pr = state.projectiles[i];
+      if (pr.rebound) {
+        // The spent fruit makes one cosmetic hop and can no longer hit anything.
+        const bounce = pr.rebound;
+        bounce.age += dt;
+        const u = bounce.age / bounce.duration;
+        if (u >= 1) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+        pr.wx = bounce.x - 0.65 * u;
+        pr.wz = bounce.z + 0.48 * u;
+        pr.wy = bounce.y * (1 - u) + 0.13 * u + 4 * 0.68 * u * (1 - u);
+        continue;
+      }
       if (pr.lob) {
         pr.elapsed += dt;
         const coconut = pr.targetId !== undefined;
@@ -1406,7 +1425,7 @@
             const target = coconutImpactTarget(pr);
             if (target || pr.wy <= 0) {
               landCoconut(pr, target);
-              state.projectiles.splice(i, 1);
+              if (!pr.rebound) state.projectiles.splice(i, 1);
             }
           }
           continue;

@@ -4,10 +4,12 @@
   const AG = global.AtollGarden;
   const { PAL, clamp01, easeOut, tint, cubic, cubicD, poly, frond, blade, ellipse, nutBall } = AG.RigKit;
   const def = AG.PLANT_DEFS.ruh;
+  const top = { x: 19.5, y: -2.0, size: 1.41, angle: 0.17 };
   const stack = [
-    { x: 7.8, y: 17.4, angle: -0.20 },
-    { x: 13.0, y: 10.5, angle: 0.24 },
-    { x: 12.3, y: 2.8, angle: -0.20 }
+    { x: 13.8, y: 30.8, size: 1.27, angle: -0.08 },
+    { x: 7.7, y: 18.7, size: 1.25, angle: -0.35 },
+    { x: 22.2, y: 20.4, size: 1.33, angle: 0.27 },
+    { x: 15.8, y: 10.2, size: 1.39, angle: -0.14 }
   ];
   const husk = new Path2D();
   husk.moveTo(-4.2, -2.2);
@@ -18,7 +20,8 @@
   husk.closePath();
 
   function drawCoconut(ctx, x, y, scale, angle, heavy, k = 0) {
-    const [base, shade, light] = heavy ? ["#ad7046", "#77482d", "#d6a574"] : ["#76aa47", "#477933", "#bed985"];
+    const [base, shade, light] = heavy ? ["#ad7046", "#77482d", "#d6a574"] : ["#80aa48", "#4a7933", "#bfd47e"];
+    const inkScale = Math.max(1, scale);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
@@ -30,18 +33,29 @@
     ellipse(ctx, -1.0, -1.6, 4.9, 5.3, -0.3);
     ctx.fillStyle = tint(base, k);
     ctx.fill();
-    ellipse(ctx, -2.0, -2.6, 1.35, 0.85, -0.6);
+    ellipse(ctx, -2.0, -2.0, 1.45, 2.5, 0.47);
     ctx.fillStyle = tint(light, k);
     ctx.fill();
     ctx.restore();
     ctx.strokeStyle = tint(PAL.line, k);
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.2 / inkScale;
     ctx.stroke(husk);
+    // The tan calyx marks the stem end and makes the spin visible.
+    ctx.beginPath();
+    ctx.moveTo(-2.65, -4.25);
+    ctx.quadraticCurveTo(-1.3, -5.05, -0.29, -5.77);
+    ctx.quadraticCurveTo(0.95, -5.27, 2.65, -4.33);
+    ctx.quadraticCurveTo(0.04, -3.35, -2.65, -4.25);
+    ctx.closePath();
+    ctx.fillStyle = tint(PAL.trunkLight, k);
+    ctx.fill();
+    ctx.lineWidth = 0.75 / inkScale;
+    ctx.stroke();
     ctx.restore();
   }
 
   const RUH = {
-    trunk: { p0: { x: 0, y: 0 }, p1: { x: -4.5, y: -16 }, p2: { x: 8.5, y: -28 }, p3: { x: 4.5, y: -41 }, w0: 5.0, w1: 3.3 },
+    trunk: { p0: { x: 0, y: 0 }, p1: { x: -4.5, y: -18 }, p2: { x: 8.5, y: -32 }, p3: { x: 4.5, y: -45.4 }, w0: 5.0, w1: 3.3 },
     head: { x: 0.8, y: -8.4, rx: 9.6, ry: 8.8 },
     frondsBack: [
       { dir: 128, len: 23, droop: 8, width: 5.8, teeth: 5 },
@@ -71,9 +85,9 @@
     const motion = quiet ? 0.65 : 1;
     if (pl.animState === "windup") {
       const progress = 1 - clamp01((pl.windupTimer || 0) / def.windupTime);
-      pose.grab = easeOut(clamp01((progress - 0.2) / 0.8));
+      pose.grab = easeOut(clamp01((progress - 0.12) / 0.88));
       const w = easeOut(progress) * motion;
-      pose.a1 -= 0.16 * w; pose.a2 -= 0.13 * w; pose.sq -= 0.07 * w; pose.sweep += 0.2 * w; pose.brow = 1.0 * w;
+      pose.a1 -= 0.29 * w; pose.a2 -= 0.17 * w; pose.sq -= 0.045 * w; pose.sweep += 0.28 * w; pose.brow = w;
     } else if (pl.animState === "throw") {
       const u = 1 - clamp01((pl.animTimer || 0) / def.throwTime);
       const swing = Math.cos(u * Math.PI * 1.2) * (1 - u) ** 2 * motion;
@@ -89,40 +103,54 @@
 
   function drawKurumbaStack(ctx, H, P, pl, k) {
     const count = pl.kurumbaCount ?? def.kurumbaCapacity;
-    const top = stack[stack.length - 1];
-    const reach = Math.max(P.grab, P.follow);
-    const tipX = H.x + top.x + 7.0 * reach;
-    const tipY = H.y + top.y - 8.0 * reach;
-    const stemX = H.x + 6;
-    const stemY = H.y - 5;
 
     ctx.beginPath();
-    ctx.moveTo(stemX, stemY);
-    ctx.quadraticCurveTo(H.x + 15, H.y + 2, H.x + stack[0].x, H.y + stack[0].y);
+    ctx.moveTo(H.x + 6, H.y - 10);
+    ctx.bezierCurveTo(H.x + 18, H.y - 3, H.x + 21, H.y + 17, H.x + 13, H.y + 27);
     ctx.strokeStyle = tint(PAL.trunkShade, k);
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    if (reach > 0) {
-      ctx.beginPath();
-      ctx.moveTo(stemX, stemY);
-      ctx.quadraticCurveTo(tipX - 5, tipY - 6, tipX + 3, tipY + 2.5);
-      ctx.quadraticCurveTo(tipX + 4, tipY + 7, tipX - 1, tipY + 5.5);
-      ctx.quadraticCurveTo(tipX - 7, tipY - 1, stemX, stemY);
-      ctx.closePath();
-      ctx.fillStyle = tint(PAL.leaf, k); ctx.fill();
-      ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.0; ctx.stroke();
-    }
-
-    const growth = clamp01((def.regrowStart - pl.cooldown) / (def.regrowStart - def.regrowEnd));
+    const growth = easeOut(clamp01((def.regrowStart - (pl.cooldown ?? def.cooldown)) / (def.regrowStart - def.regrowEnd)));
     const heavy = pl.animState === "windup" && ((pl.shotCount || 0) + 1) % def.kaashiEvery === 0;
     stack.forEach((fruit, i) => {
-      const size = i < count ? 1 : i === count ? growth : 0;
-      if (size > 0 && (fruit !== top || P.grab === 0)) {
-        drawCoconut(ctx, H.x + fruit.x, H.y + fruit.y, size, fruit.angle, fruit === top && heavy, k);
+      const fullness = i < count ? 1 : i === count ? growth : 0;
+      if (fullness > 0) {
+        drawCoconut(ctx, H.x + fruit.x, H.y + fruit.y - (1 - fullness) * 5,
+          fruit.size * fullness, fruit.angle, false, k);
       }
     });
-    if (P.grab > 0 && count === stack.length) return { x: tipX, y: tipY, angle: top.angle + 0.65 * P.grab, heavy };
+    const topFullness = count > stack.length ? 1 : count === stack.length ? growth : 0;
+    if (topFullness <= 0) return null;
+    return {
+      x: H.x + top.x + 7 * P.grab,
+      y: H.y + top.y - 9 * P.grab - (1 - topFullness) * 5,
+      size: top.size * topFullness,
+      angle: top.angle + 0.58 * P.grab,
+      heavy
+    };
+  }
+
+  function drawGrippingFrond(ctx, crown, x, y, reach, k) {
+    const rootX = crown.x + 7;
+    const rootY = crown.y - 1;
+    const upperY = y - 7 * reach;
+    const curlX = x + 11 * reach;
+    const tipX = x + 3 * reach;
+    const tipY = y + 7 * reach;
+    ctx.beginPath();
+    ctx.moveTo(rootX, rootY);
+    ctx.bezierCurveTo(x - 10, upperY - 7, curlX + 2, upperY - 3, curlX, y + 0.5);
+    ctx.quadraticCurveTo(curlX - 1, y + 8 * reach, tipX, tipY);
+    ctx.quadraticCurveTo(x + 9 * reach, y + 2, x + 5 * reach, upperY + 3);
+    ctx.quadraticCurveTo(x - 2, upperY - 1, rootX, rootY + 3 * reach);
+    ctx.closePath();
+    ctx.fillStyle = tint(PAL.leaf, k); ctx.fill();
+    ctx.strokeStyle = tint(PAL.line, k); ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(rootX + 2, rootY);
+    ctx.quadraticCurveTo(x + 6, upperY - 4, curlX - 1.5, y - 0.5);
+    ctx.strokeStyle = tint(PAL.leafLight, k); ctx.lineWidth = 0.8; ctx.stroke();
   }
 
   function drawRuh(ctx, x, y, scale, pl, t, k, quiet) {
@@ -185,7 +213,7 @@
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i) + P.sweep * 0.8);
       frond(ctx, f, k, true); ctx.restore();
     });
-    const held = drawKurumbaStack(ctx, H, P, pl, k);
+    const topNut = drawKurumbaStack(ctx, H, P, pl, k);
     // the head: one big green coconut
     nutBall(ctx, H.x, H.y, H.rx, k, PAL.nut, PAL.nutShade, PAL.nutLight);
 
@@ -210,7 +238,12 @@
       ctx.save(); ctx.translate(crown.x, crown.y); ctx.rotate(P.frond(i + 2) + P.sweep);
       frond(ctx, f, k, false); ctx.restore();
     });
-    if (held) drawCoconut(ctx, held.x, held.y, 1, held.angle, held.heavy, k);
+    if (topNut) drawCoconut(ctx, topNut.x, topNut.y, topNut.size, topNut.angle, topNut.heavy, k);
+    if (topNut && P.grab > 0) {
+      drawGrippingFrond(ctx, crown, topNut.x, topNut.y, P.grab, k);
+    } else if (P.follow > 0.14) {
+      drawGrippingFrond(ctx, crown, H.x + top.x + 5 * P.follow, H.y + top.y - 8 * P.follow, P.follow, k);
+    }
 
     ctx.restore(); // trunk frame
     ctx.restore();
@@ -225,7 +258,7 @@
     demo: [
       { label: "idle", pose: {}, t: 0.4 },
       { label: "wind-up", pose: { animState: "windup", windupTimer: 0 }, t: 0.4 },
-      { label: "throw", pose: { animState: "throw", animTimer: def.throwTime, kurumbaCount: 2 }, t: 0.4 },
+      { label: "throw", pose: { animState: "throw", animTimer: def.throwTime, kurumbaCount: def.kurumbaCapacity - 1 }, t: 0.4 },
       { label: "hit", pose: { hitFlash: 0.1 }, t: 0.4 }
     ],
     // drive a looping demo action: returns pose fields for time L inside a 3.2 s loop
