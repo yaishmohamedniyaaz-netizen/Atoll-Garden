@@ -13,6 +13,8 @@
   const AG = (global.AtollGarden = global.AtollGarden || {});
 
   const RENDER_SCALE = 2;
+  const paintedCart = new Image();
+  paintedCart.src = "assets/gaadiyaa-painted.png";
 
   /* Empirically selected overhead camera: 39.50 deg pitch (+3.47 deg more
      overhead than the original 36.03 deg camera atan2(11.4, 15.675)).
@@ -1362,6 +1364,18 @@
       /* 1. Tiny grounded contact shadows directly beneath each wheel tire on wy = 0 */
       drawWheelContactShadow(wx, zFar, true);
       drawWheelContactShadow(wx, zNear, false);
+
+      if (paintedCart.naturalWidth) {
+        const left = project(xRear, deckY, zNear).x;
+        const right = project(xFront + CART_TILLER_LEN, deckY + 0.055, wz).x;
+        const top = project(wx, 2 * CART_R + bounceY, zFar).y;
+        const bottom = project(wx, bounceY, zNear).y;
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(paintedCart, left, top, right - left, bottom - top);
+        ctx.restore();
+        return;
+      }
 
       /* 2. Far wrought-iron spoked wheel (projected circular plane at wz = zFar) */
       drawProjectedWheel3D(wx, zFar, CART_R, spin + 0.16, true);
