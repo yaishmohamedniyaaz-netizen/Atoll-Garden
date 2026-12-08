@@ -193,7 +193,7 @@
     return k < 0.09 ? Math.sin(k / 0.09 * PI) : 0;
   };
   def("foolhu_dhigu_handi", { stepLen: 0.26, bob: 1.1, tilt: 0.05, sway: 1.6, lean: 0.1, lunge: 1.6, runLean: 0.2,
-    atk: { reach: { angle: 0.2, sx: 0.15, sy: -0.12 } } },
+    atk: { reach: { angle: 0.12, sx: 0.12, sy: -0.08 } } },
   (e, t, m, c) => {
     const seed = e.animSeed || 0;
     const mode = e.paceMode;
@@ -209,8 +209,9 @@
     m.body.y += 0.9 * fall;
     m.body.angle -= 0.035 * fall;
 
-    /* The rope arm drifts against the stride; in the rush it drags back with the speed. */
-    part(m, "reach", { angle: 0.06 * c.walk * Math.sin(c.ph + PI + 0.6) - 0.18 * rush * c.walk });
+    /* Keep the cord rooted at the navel and let the coil lag behind each stride. */
+    part(m, "reach", { angle: 0.025 * c.walk * Math.sin(c.ph + 0.6) - 0.065 * rush * c.walk });
+    part(m, "cord-tail", { angle: 0.025 * c.walk * Math.sin(c.ph - 0.8), sy: -0.1 * rush * c.walk });
     /* Wet hair lags behind the head: swings after each step and streams back when he runs. */
     part(m, "hair", { angle: 0.1 * c.walk * Math.sin(c.ph - 1.1) + 0.06 * Math.sin(t * 0.9 + seed) * (1 - c.walk) + 0.26 * rush * c.walk });
 
@@ -226,21 +227,11 @@
       m.swayGain *= 0.3;
     }
 
-    /* The glowing navel breathes; it flares in the freeze and on a lash. */
-    const pulse = 0.07 * Math.sin(t * 4 + seed) + 0.12 * freeze * (0.6 + 0.4 * Math.sin(t * 13));
-    part(m, "navel-glow", { sx: pulse, sy: pulse });
-
-    if (e.tetherTimer > 0) {
-      const k = Math.sin(Math.min(1, e.tetherTimer / 0.55) * PI);
-      m.body.angle -= 0.1 * k;
-      part(m, "reach", { angle: 0.48 * k, sx: 0.38 * k, sy: -0.4 * k });
-      part(m, "navel-glow", { sx: 0.16 * k, sy: 0.16 * k });
-    }
     if (e.panicTimer > 0) {
       const k = Math.min(1, e.panicTimer / 0.65);
       m.body.angle += 0.2 * k + 0.07 * Math.sin(t * 40) * k;
       m.body.x += 2 * k;
-      part(m, "reach", { angle: 0.25 * Math.sin(t * 30) * k });
+      part(m, "reach", { angle: 0.15 * Math.sin(t * 30) * k });
       part(m, "hair", { angle: -0.2 * k });
       /* scrambling feet */
       part(m, "leg-far", { angle: 0.25 * Math.sin(t * 34) * k });
@@ -249,6 +240,67 @@
   }, [{ label: "Tether lash", pose: { tetherTimer: 0.27 }, t: 1 }, { label: "Chili panic", pose: { panicTimer: 0.4 }, t: 1 },
       { label: "Freeze", pose: { paceMode: "freeze", paceK: 0.6, walkDist: 0, gaitSpeed: 0, speed: 0.4 }, t: 1 },
       { label: "Rush", pose: { walkDist: 0.13, gaitSpeed: 1.04, speed: 0.4 }, t: 1 }]);
+  const foolhuPose = DRIVERS.foolhu_dhigu_handi.pose;
+  DRIVERS.foolhu_dhigu_handi.pose = (e, t, quiet) => {
+    const m = foolhuPose(e, t, quiet);
+    if (e.paintRest || !(e.tetherTimer > 0)) return m;
+    const k = Math.sin(Math.min(1, e.tetherTimer / 0.55) * PI);
+    if (!quiet) m.body.angle -= 0.1 * k;
+    // Replace the painted resting curve while it uncoils. These control
+    // points follow the painting, in source pixels relative to its ground.
+    const scale = 0.0567;
+    const coil = [
+      781, 546, 777, 568, 764, 590, 742, 633, 704, 674, 668, 704,
+      604, 756, 589, 824, 561, 904, 534, 985, 493, 1069, 443, 1114,
+      410, 1144, 351, 1159, 298, 1158, 246, 1159, 220, 1175, 232, 1190,
+      249, 1210, 353, 1213, 429, 1204, 505, 1195, 533, 1167, 488, 1158,
+      460, 1151, 415, 1156, 385, 1183
+    ];
+    let tipX = -47;
+    let tipY = -24;
+    const world = AG.World3D;
+    if (world && Number.isFinite(e.tetherTargetX)) {
+      const origin = world.project(e.wx, 0, e.wz);
+      const target = world.project(e.tetherTargetX, 0.42, e.wz);
+      const size = origin.scale / world.CAM.refScale * AG.SPIRIT_DEFS.foolhu_dhigu_handi.scale * 1.10;
+      tipX = Math.max(-50, (target.x - origin.x) / size);
+      tipY = (target.y - origin.y) / size;
+    }
+    m.parts.reach = { sx: -1, sy: -1 };
+    m.afterPart = {
+      ...m.afterPart,
+      // The board's older reach hook continues the orange lasso.
+      reach: undefined,
+      body(ctx, hit) {
+        e.paintAfterPart?.body?.(ctx, hit);
+        const rootX = (786 - 806) * scale;
+        const rootY = (529 - 1215) * scale;
+        const uncoil = Math.pow(k, 0.7);
+        const path = new Path2D();
+        const points = [];
+        for (let i = 0; i < coil.length; i += 2) {
+          const p = (i + 2) / coil.length;
+          const x = rootX + (tipX - rootX) * p;
+          const y = rootY + (tipY - rootY) * p + 5 * Math.sin(2 * PI * p) * (1 - 0.4 * p);
+          points.push((1 - uncoil) * (coil[i] - 806) * scale + uncoil * x,
+            (1 - uncoil) * (coil[i + 1] - 1215) * scale + uncoil * y);
+        }
+        path.moveTo(rootX, rootY);
+        for (let i = 0; i < points.length; i += 6) {
+          path.bezierCurveTo(points[i], points[i + 1], points[i + 2], points[i + 3], points[i + 4], points[i + 5]);
+        }
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = hit ? "#999497" : "#16151a";
+        ctx.lineWidth = 1.95;
+        ctx.stroke(path);
+        ctx.strokeStyle = hit ? "#b7b2b5" : "#414049";
+        ctx.lineWidth = 0.64;
+        ctx.stroke(path);
+      }
+    };
+    return m;
+  };
 
   /* Safaru Kaiydha: the sea-mist matriarch. The ladle dips with each step and rises high when she summons. */
   def("safaru_kaiydha", { bob: 0.8, tilt: 0.03, sway: 2.2, lean: 0.12, lunge: 1.6,
