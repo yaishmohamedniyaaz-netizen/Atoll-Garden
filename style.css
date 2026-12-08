@@ -1,9 +1,11 @@
-/* ==========================================================================
-   Atoll Garden — Flat Dark Lacquer HUD Blockout (CSS-Only Restyle)
-   Flat obsidian lacquer panels · Thin vermilion/gold trim ONLY on the 3 hero
-   frames (seed rail, top-right Iru pill, bottom-right wave pill) · Quiet
-   secondary controls · Zero glossy gradients, zero box-shadow glow, zero SVG
-   ========================================================================== */
+/* Atoll Garden interface materials and controls. */
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("assets/fraunces-latin.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+}
 
 @font-face {
   font-family: "Noto Sans Thaana";
@@ -13,33 +15,35 @@
 }
 
 :root {
-  --lacquer: #150e14;
+  --lacquer: #4a3022;
   --lacquer-deep: #0f0a0e;
-  --lacquer-panel: #1c141b;
-  --lacquer-hover: #271c25;
-  --lacquer-line: #3a2a33;
+  --lacquer-panel: #70432c;
+  --lacquer-line: #8d5f40;
 
-  --vermilion: #a82a1e;
-  --vermilion-dark: #5e1814;
-  --turmeric: #df9e38;
+  --vermilion: #a75234;
+  --vermilion-dark: #713b24;
+  --turmeric: #f2c573;
   --turmeric-dim: #8f6425;
 
   --ivory: #efe1c4;
-  --ivory-muted: #bfb199;
+  --ivory-muted: #f8dcb0;
   --vellum: #e5d6b7;
-  --vellum-selected: #f2e5c9;
-  --ink-text: #1a1218;
-  --ink-soft: #43353e;
+  --ink-text: #352318;
+  --ink-soft: #54402f;
 
-  --stage-frame: #17262a;
+  --wood-grain: url("assets/ui-wood.webp");
+  --coral-stone: url("assets/ui-coral.webp");
+  --paper-grain: url("assets/ui-paper.webp");
+  --coir-weave: url("assets/ui-coir.webp");
+  --wood-edge: #4a2c1e;
+  --carved-shadow: 0 2px 0 #41261c, 0 3px 3px #3820163b;
 
-  --font-display: Georgia, "Palatino Linotype", "Book Antiqua", Cambria, serif;
+  --font-display: "Fraunces", Georgia, serif;
   --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-thaana: "Noto Sans Thaana", "MV Boli", sans-serif;
 
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-pill: 999px;
 }
 
 *,
@@ -114,9 +118,7 @@ kbd {
   background: var(--lacquer-deep);
 }
 
-/* --------------------------------------------------------------------------
-   HERO FRAME 1: Floating Flat Dark-Lacquer Seed Rail (Thin Vermilion + Gold)
-   -------------------------------------------------------------------------- */
+/* Coconut-wood seed rack and printed paper packets */
 .seed-dock {
   position: absolute;
   top: max(8px, env(safe-area-inset-top, 0px));
@@ -124,19 +126,33 @@ kbd {
   left: max(8px, env(safe-area-inset-left, 0px));
   z-index: 12;
   width: 96px;
-  padding: 9px 7px;
+  padding: 11px 7px;
   display: flex;
   flex-direction: column;
-  background: var(--lacquer);
-  border: 1.5px solid var(--vermilion);
-  border-radius: 14px;
-  outline: 1px solid var(--turmeric);
-  outline-offset: -3.5px;
+  background: var(--wood-grain) center / 255px auto repeat, #794729;
+  border: 1px solid var(--wood-edge);
+  border-radius: 7px 5px 9px 4px;
+  box-shadow: inset 0 0 0 2px #a97146, inset 0 0 8px 3px #3b2118, var(--carved-shadow);
 }
 
-/* Remove legacy SVG scroll stripe */
-.seed-dock-accent {
-  display: none;
+.seed-dock::before,
+.seed-dock::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 1px auto auto 2px;
+  width: 9px;
+  height: 21px;
+  border: 1px solid #704424;
+  border-radius: 3px;
+  background: var(--coir-weave) center / 56px auto, #ad7742;
+  box-shadow: 0 1px 2px #3b2118;
+  transform: rotate(31deg);
+  pointer-events: none;
+}
+
+.seed-dock::after {
+  inset: auto 2px 1px auto;
 }
 
 .shelf-plants {
@@ -152,8 +168,8 @@ kbd {
   display: none;
 }
 
-/* Recessed flat vellum botanical plaque inside flat dark lacquer rail */
 .seed-card {
+  --packet: #f3dfb0;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -161,42 +177,55 @@ kbd {
   align-items: stretch;
   min-width: 0;
   min-height: 0;
-  padding: 4px 5px;
-  font-family: var(--font-ui);
+  padding: 4px 4px 3px;
   text-align: left;
   color: var(--ink-text);
-  background: var(--vellum);
-  border: 1px solid #2b1d26;
-  border-radius: 7px;
+  background: var(--paper-grain) center / 100% 100% no-repeat, var(--packet);
+  background-blend-mode: multiply;
+  border: 1px solid #573720;
+  border-radius: 5px 3px 5px 3px;
+  box-shadow: inset 0 0 0 1px #fff4cf9c, inset 0 -3px #86613729, 0 2px 0 #442519;
   cursor: pointer;
   overflow: hidden;
   touch-action: manipulation;
-  transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.seed-card[data-tool="mirihi"] { --packet: #fae4a1; }
+.seed-card[data-tool="ruh"] { --packet: #c9d6ab; }
+.seed-card[data-tool="kashikeyo"] { --packet: #f7c79e; }
+.seed-card[data-tool="bilamagu"] { --packet: #d4daa3; }
+.seed-card[data-tool="mirus"] { --packet: #f2bb9f; }
+.seed-card[data-tool="banbukeyo"] { --packet: #eed599; }
+.seed-card[data-tool="dhunburi"] { --packet: #e2cfaa; }
+
+.seed-card::before {
+  content: "";
+  position: absolute;
+  inset: 4px 4px 15px;
+  border: 1px solid color-mix(in srgb, var(--plant-accent, #9d6540) 62%, #7c5634);
+  border-radius: 4px 2px 4px 2px;
+  opacity: .45;
+  pointer-events: none;
 }
 
 .seed-card:hover {
-  background: var(--vellum-selected);
-  border-color: var(--turmeric);
+  border-color: #a77332;
 }
 
 .seed-card.is-selected {
-  background: var(--vellum-selected);
-  border-color: var(--vermilion);
-  outline: 1.5px solid var(--turmeric);
-  outline-offset: -2px;
+  border-color: #4a2c1b;
+  outline: 2px solid #ffdb77;
+  outline-offset: -3px;
   z-index: 2;
 }
 
-.seed-card.is-unaffordable {
-  background: #8c8276;
-  color: #2b2329;
-  opacity: 0.72;
+.seed-card.is-unaffordable .seed-portrait {
+  filter: saturate(.45) opacity(.72);
 }
 
 .seed-card.is-unaffordable .seed-cost {
-  color: var(--ivory);
-  background: var(--vermilion-dark);
-  border-color: var(--vermilion);
+  color: #fff3d2;
+  background: #793e2d;
 }
 
 .seed-card.is-recharging {
@@ -205,12 +234,10 @@ kbd {
 
 .seed-cd-curtain {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  inset: 0 0 auto;
   height: 0%;
-  background: rgba(21, 14, 20, 0.72);
-  border-bottom: 1px solid var(--turmeric);
+  background: #4b3b2d8f;
+  border-bottom: 2px solid #ffe1a0;
   pointer-events: none;
   z-index: 4;
 }
@@ -222,21 +249,15 @@ kbd {
 
 .hotkey-tag {
   position: absolute;
-  top: 2px;
-  left: 3px;
+  top: 3px;
+  left: 4px;
   z-index: 5;
-  padding: 0 3px;
-  font-size: 0.54rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--ivory-muted);
-  background: var(--lacquer);
+  padding: 0 2px;
+  font: 800 9px/1.3 var(--font-display);
+  background: #523322;
+  color: #ffdda5;
   border-radius: 2px;
   pointer-events: none;
-}
-
-.hotkey-ochre {
-  color: var(--turmeric);
 }
 
 .seed-top-row {
@@ -251,33 +272,56 @@ kbd {
 }
 
 .seed-portrait {
-  width: 38px;
-  height: 38px;
+  width: 43px;
+  height: 49px;
   max-height: 100%;
   object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  filter: drop-shadow(0 1px 0 #68452535);
 }
 
 .seed-cost {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  place-items: center;
   flex: 0 0 auto;
-  padding: 1px 5px;
-  font-family: var(--font-display);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  color: var(--turmeric);
-  background: var(--lacquer);
-  border: 1px solid var(--turmeric-dim);
-  border-radius: var(--radius-pill);
+  width: 31px;
+  height: 25px;
+  font: 900 14px/1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #412311;
+  background: #744024;
+  clip-path: polygon(50% 0, 62% 9%, 77% 7%, 83% 22%, 97% 31%, 93% 46%, 100% 59%, 87% 68%, 85% 83%, 70% 83%, 59% 99%, 46% 91%, 32% 99%, 24% 85%, 8% 82%, 12% 66%, 0 56%, 8% 42%, 4% 28%, 21% 23%, 27% 8%, 40% 11%);
+}
+
+.seed-cost::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: #dda14b;
+  clip-path: inherit;
+}
+
+.seed-cost::after {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  z-index: -1;
+  border: 1px solid #a86728;
+  border-radius: 50%;
+  background: #f7c968;
+  box-shadow: inset 0 1px #ffe3a1, inset 0 -1px #c58735;
+}
+
+.is-unaffordable .seed-cost::after {
+  background: #794a32;
 }
 
 .seed-info {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   width: 100%;
   min-width: 0;
   position: relative;
@@ -287,9 +331,7 @@ kbd {
 .seed-name {
   display: block;
   width: 100%;
-  font-size: 0.64rem;
-  font-weight: 700;
-  line-height: 1.1;
+  font: 850 11px/1.15 var(--font-display);
   color: var(--ink-text);
   white-space: nowrap;
   overflow: hidden;
@@ -342,176 +384,203 @@ kbd {
   touch-action: manipulation;
 }
 
-/* ==========================================================================
-   Top Floating HUD (CSS-Only Reorder: Tools Left, Quiet Menu, Iru Top-Right)
-   ========================================================================== */
-.hud-top {
+/* Carved top toolbar and contextual actions */
+.hud-art {
   position: absolute;
-  top: max(8px, env(safe-area-inset-top, 0px));
+  pointer-events: none;
+}
+
+.hud-top,
+.hud-bottom {
+  position: absolute;
   left: calc(max(8px, env(safe-area-inset-left, 0px)) + 104px);
-  right: max(10px, env(safe-area-inset-right, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
   z-index: 10;
   display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: 6px;
   pointer-events: none;
 }
 
-/* Unwrap hud-top-left in flex flow so tools sit left and Iru sits far top-right */
-.hud-top-left {
-  display: contents;
+.hud-top {
+  top: max(8px, env(safe-area-inset-top, 0px));
+  align-items: start;
 }
 
-.hud-tools {
-  order: 1;
-  margin-right: auto;
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px;
-  background: rgba(21, 14, 20, 0.88);
-  border: 1px solid var(--lacquer-line);
-  border-radius: 8px;
+.hud-tools,
+.hud-top-right,
+.gaadiyaa-pill,
+.wave-meter {
+  background: var(--wood-grain) center / 205px auto, #744425;
+  border: 1px solid var(--wood-edge);
+  box-shadow: inset 0 0 0 1px #c08a58, inset 0 -3px #321c166e, var(--carved-shadow);
+  border-radius: 6px 4px 7px 4px;
+  color: var(--ivory);
 }
 
+.hud-tools,
 .hud-top-right {
-  order: 2;
-  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  padding: 3px;
+  gap: 2px;
+}
+
+.hud-tools,
+.hud-menu,
+.iru-meta {
+  position: relative;
+}
+
+.hud-tools::after,
+.hud-menu::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 5px;
+  background: var(--coir-weave) center / 35px auto, #bc8547;
+  border-inline: 1px solid #84582c;
+  box-shadow: 0 1px 2px #472d1d;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hud-tools::after {
+  left: calc(50% - 2px);
+}
+
+.hud-menu::before {
+  left: -4px;
+}
+
+.hud-menu {
+  display: flex;
+  gap: 2px;
+  margin-left: 3px;
+}
+
+.iru-bank {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 101px;
+  padding: 2px 7px 2px 3px;
+  background: #522e2054;
+  border-radius: 4px 2px 4px 2px;
 }
 
-/* HERO FRAME 2: Top-Right Flat Dark-Lacquer Iru Pill (Thin Vermilion + Gold) */
-.iru-bank {
-  order: 3;
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  min-width: 96px;
-  padding: 4px 13px 4px 9px;
-  background: var(--lacquer);
-  border: 1.5px solid var(--vermilion);
-  border-radius: var(--radius-pill);
-  outline: 1px solid var(--turmeric);
-  outline-offset: -3.5px;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-
-.iru-bank.is-gain {
-  background: #271b16;
-  border-color: var(--turmeric);
-}
-
-.iru-bank.is-warn {
-  background: var(--vermilion-dark);
-  border-color: var(--vermilion);
-}
-
-.hud-pixel-icon {
-  width: 24px;
-  height: 24px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+.iru-icon {
+  width: 30px;
+  height: 30px;
   flex: 0 0 auto;
+  filter: drop-shadow(0 1px 0 #2b170f);
 }
 
 .iru-meta {
   display: flex;
   flex-direction: column;
-  line-height: 1.05;
+  gap: 1px;
+  line-height: .9;
+  padding-bottom: 2px;
 }
 
 .iru-label {
-  font-size: 0.58rem;
-  font-weight: 700;
+  color: #ffe0a9;
+  font: 750 10px/1 var(--font-display);
+  letter-spacing: .06em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ivory-muted);
 }
 
 .thaana-micro {
-  display: none;
+  margin-left: 3px;
+  font-size: 10px;
+  letter-spacing: 0;
 }
 
 .iru-value {
-  font-family: var(--font-display);
-  font-size: 1.12rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--ivory);
+  color: #fff0c9;
+  font: 900 27px/.95 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.025em;
+  text-shadow: 0 1px #2d180d;
 }
 
-/* Quiet Subordinate Yard Tool Buttons (Iloshi & Udhali — No hero trim/glow) */
-.yard-tool-btn {
+.iru-bank.is-gain {
+  background: #a96125;
+}
+
+.iru-bank.is-gain .iru-icon {
+  animation: iru-bump 320ms cubic-bezier(.2,.75,.25,1.4);
+}
+
+@keyframes iru-bump {
+  45% { transform: rotate(-9deg) scale(1.16); }
+}
+
+.iru-bank.is-warn {
+  background: #983e2c;
+}
+
+.yard-tool-btn,
+.hud-menu-btn,
+.stage-action {
+  pointer-events: auto;
   position: relative;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 2px 9px 2px 6px;
-  font-family: var(--font-ui);
-  color: var(--ivory-muted);
-  background: var(--lacquer-panel);
-  border: 1px solid var(--lacquer-line);
-  border-radius: 6px;
+  justify-content: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font: 800 13px/1.1 var(--font-display);
+  color: #fff0ce;
+  background: #50301e64;
+  border: 1px solid #54311d;
+  box-shadow: inset 0 1px #d194597a, inset 0 -2px #45251694;
+  border-radius: 4px 2px 4px 2px;
+  white-space: nowrap;
   cursor: pointer;
-  overflow: hidden;
   touch-action: manipulation;
-  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
 }
 
-.yard-tool-btn:hover {
-  background: var(--lacquer-hover);
-  border-color: #5b454d;
-  color: var(--ivory);
+.yard-tool-btn {
+  min-width: 77px;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.yard-tool-btn .hotkey-tag {
+  left: 1px;
+  top: 1px;
 }
 
 .yard-tool-btn.is-selected {
-  color: var(--ink-text);
-  background: var(--vellum);
-  border-color: var(--turmeric);
-}
-
-.yard-tool-btn.is-selected .yard-tool-name {
-  color: var(--ink-text);
+  color: #412819;
+  background: #e8bb76;
+  border-color: #5c351d;
 }
 
 .yard-tool-btn.is-selected .yard-tool-sub {
-  color: var(--vermilion-dark);
-}
-
-.broom-card.is-ready {
-  border-color: #4f3b43;
+  color: #654020;
 }
 
 .broom-card.is-cooling {
-  border-style: dashed;
-  border-color: var(--lacquer-line);
-  opacity: 0.7;
+  opacity: .8;
 }
 
 .tool-cooldown-fill {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  inset: auto auto 0 0;
   width: 100%;
-  background: rgba(223, 158, 56, 0.10);
+  height: 3px;
+  background: #e7ad52;
   pointer-events: none;
-  z-index: 0;
 }
 
-.tool-pixel-icon {
-  width: 24px;
-  height: 24px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  position: relative;
-  z-index: 1;
+.tool-icon {
+  width: 27px;
+  height: 27px;
   flex: 0 0 auto;
 }
 
@@ -519,85 +588,26 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.06;
-  position: relative;
-  z-index: 1;
-}
-
-.yard-tool-name {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--ivory);
+  gap: 1px;
 }
 
 .yard-tool-sub {
-  font-size: 0.58rem;
-  font-weight: 600;
-  color: var(--ivory-muted);
-  white-space: nowrap;
+  font: 700 10px/1.05 var(--font-ui);
+  color: #f7d6a6;
 }
 
-.yard-tool-btn .hotkey-tag {
-  top: 1px;
-  left: 2px;
+.hud-menu-btn {
+  min-width: 38px;
+  padding-inline: 4px;
 }
 
-/* Quiet Secondary Top-Right Controls (Foth, Mute, Pause — No red/gold trim) */
-.icon-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 4px 10px;
-  font-family: var(--font-ui);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--ivory-muted);
-  background: rgba(21, 14, 20, 0.88);
-  border: 1px solid var(--lacquer-line);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
-}
-
-.icon-pill-btn:hover {
-  background: var(--lacquer-hover);
-  border-color: #5b454d;
-  color: var(--ivory);
-}
-
-.almanac-btn {
-  color: var(--ivory-muted);
-  background: rgba(21, 14, 20, 0.88);
-  border-color: var(--lacquer-line);
-}
-
-.pause-btn {
-  color: var(--ivory);
-  border-color: var(--lacquer-line);
-}
-
-.pause-btn[aria-pressed="true"] {
-  background: var(--vermilion-dark);
-  border-color: var(--vermilion);
-  color: var(--ivory);
-}
-
-.mute-btn {
-  padding: 4px 8px;
-}
-
-.mute-btn[aria-pressed="false"] {
-  opacity: 0.62;
+.hud-menu-btn[aria-pressed="true"].pause-btn {
+  background: #8f4230;
 }
 
 .ui-svg {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
 }
 
 .mute-btn[aria-pressed="true"] .icon-sound-off,
@@ -607,111 +617,83 @@ kbd {
   display: none;
 }
 
-/* Quiet Contextual Quick Action Chips (Flat dark lacquer, no glow/gradients) */
-.stage-quick-chips {
+.stage-actions {
   position: absolute;
-  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 46px);
-  right: max(10px, env(safe-area-inset-right, 0px));
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 43px);
+  right: max(8px, env(safe-area-inset-right, 0px));
   z-index: 10;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 2px;
   pointer-events: none;
 }
 
-.chip-btn {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 3px 10px;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  font-weight: 700;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  touch-action: manipulation;
-  white-space: nowrap;
+.stage-action {
+  min-height: 31px;
+  padding: 1px 7px 2px 5px;
+  background: var(--paper-grain) center / 100% 100%, var(--action-color);
+  background-blend-mode: multiply;
+  box-shadow: inset 0 1px #fff5ce9c, inset 0 -2px #38271c58, var(--carved-shadow);
 }
 
-.chip-btn[hidden] {
+.stage-action[hidden] {
   display: none;
 }
 
-.chip-gold {
-  color: var(--ink-text);
-  background: var(--turmeric);
-  border: 1px solid var(--lacquer);
+.collect-action {
+  --action-color: #eab04f;
+  color: #412410;
 }
 
-.chip-green {
-  color: var(--ivory);
-  background: rgba(21, 14, 20, 0.90);
-  border: 1px solid #59393c;
+.send-action {
+  --action-color: #3b725e;
+  color: #fff3d5;
+  text-shadow: 0 1px #25392a;
 }
 
-.chip-count {
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: rgba(15, 10, 14, 0.45);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.action-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
 }
 
-/* ==========================================================================
-   Bottom Floating HUD (Quiet Gaadiyaa/Toast Left · Hero Wave Pill Right)
-   ========================================================================== */
+.action-count {
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid currentColor;
+  font: 900 13px/1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Coral status slate and engraved tide gauge */
 .hud-bottom {
-  position: absolute;
   bottom: max(8px, env(safe-area-inset-bottom, 0px));
-  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 104px);
-  right: max(10px, env(safe-area-inset-right, 0px));
-  z-index: 10;
-  display: flex;
   align-items: flex-end;
-  justify-content: space-between;
   gap: 8px;
-  pointer-events: none;
 }
 
 .hud-bottom-left {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   flex: 1 1 auto;
 }
 
-/* Quiet Subordinate Gaadiyaa Counter */
 .gaadiyaa-pill {
   pointer-events: auto;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 34px;
-  padding: 2px 9px 2px 6px;
-  font-family: var(--font-ui);
-  color: var(--ivory-muted);
-  background: rgba(21, 14, 20, 0.88);
-  border: 1px solid var(--lacquer-line);
-  border-radius: 8px;
+  min-height: 39px;
+  padding: 2px 7px 3px 4px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 100ms ease, background-color 100ms ease;
-}
-
-.gaadiyaa-pill:hover {
-  background: var(--lacquer-hover);
-  border-color: #5b454d;
 }
 
 .gaadiyaa-hud-icon {
-  width: 34px;
-  height: 24px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  width: 30px;
+  height: 23px;
   flex: 0 0 auto;
 }
 
@@ -719,52 +701,31 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.05;
+  gap: 1px;
 }
 
 .gaadiyaa-pill-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.6rem;
-  font-weight: 600;
-  color: var(--ivory-muted);
-  white-space: nowrap;
-}
-
-.gaadiyaa-pill-tag {
-  padding: 0 3px;
-  font-size: 0.52rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--ivory-muted);
-  background: #281c24;
-  border: 1px solid var(--lacquer-line);
-  border-radius: 3px;
+  font: 750 10px/1 var(--font-display);
+  color: #ffdd9e;
 }
 
 .gaadiyaa-pill-count {
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--ivory);
+  font: 900 16px/1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Whisper-Quiet Status Toast */
 .feedback-bar {
-  pointer-events: none;
   min-width: 0;
-  max-width: 400px;
-  padding: 5px 11px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--ivory-muted);
-  background: rgba(21, 14, 20, 0.84);
-  border: 1px solid var(--lacquer-line);
-  border-radius: 14px;
-  /* Counter tips wrap to two lines instead of cutting off the useful half. */
+  max-width: 416px;
+  padding: 4px 8px 5px;
+  font: 650 12px/1.2 var(--font-ui);
+  color: #412719;
+  background: var(--coral-stone) center / 172px auto, #f5dbb0;
+  border: 1px solid #a67348;
+  border-radius: 4px 8px 6px 3px;
+  box-shadow: inset 0 1px #fff3cc, inset 0 -2px #a66f4144, var(--carved-shadow);
+  pointer-events: none;
+  /* Keep both halves of a counter tip visible at phone size. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -773,31 +734,23 @@ kbd {
 }
 
 .feedback-bar.is-error {
-  color: #ebd0c8;
-  background: rgba(56, 22, 22, 0.92);
-  border-color: #823029;
+  color: #532016;
+  border-color: #8d3d29;
+  box-shadow: inset 3px 0 #ac583e, inset 0 1px #fff1d4, var(--carved-shadow);
 }
 
 .feedback-bar.is-good {
-  color: var(--ivory);
-  border-color: var(--turmeric-dim);
+  box-shadow: inset 3px 0 #628357, inset 0 1px #fff1d4, var(--carved-shadow);
 }
 
-/* HERO FRAME 3: Bottom-Right Flat Dark-Lacquer Wave Pill (Thin Vermilion + Gold) */
 .wave-meter {
-  pointer-events: auto;
   flex: 0 0 auto;
   width: 214px;
-  padding: 5px 12px 7px;
-  background: var(--lacquer);
-  border: 1.5px solid var(--vermilion);
-  border-radius: 18px;
-  outline: 1px solid var(--turmeric);
-  outline-offset: -3.5px;
+  padding: 4px 10px 7px;
 }
 
 .wave-meter.is-surge {
-  border-color: var(--turmeric);
+  box-shadow: inset 0 0 0 2px #e2a64a, var(--carved-shadow);
 }
 
 .wave-meter-top {
@@ -806,50 +759,47 @@ kbd {
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 4px;
-  line-height: 1.25;
 }
 
 .wave-num {
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--turmeric);
+  font: 900 15px/1.1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #ffedc8;
   white-space: nowrap;
 }
 
 .wave-stage {
-  font-size: 0.62rem;
-  font-weight: 600;
-  color: var(--ivory-muted);
+  font: 700 10px/1.2 var(--font-ui);
+  color: #ffdb9f;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Pure flat dark progress track & burnished gold fill (zero SVG ornament) */
 .wave-track {
   position: relative;
   width: 100%;
-  height: 10px;
-  background: #231820;
-  border: 1px solid #4d393f;
-  border-radius: var(--radius-pill);
-  overflow: visible;
+  height: 9px;
+  border: 1px solid #bf8b56;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #503020 0 1px, #31231b 1px 12.5%);
+  box-shadow: inset 0 1px #2a1b15;
 }
 
 .wave-fill {
   height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--turmeric);
+  border-radius: 2px;
+  background: #499787;
+  box-shadow: inset 0 1px #b2dfae, inset 0 -2px #316e64;
   transition: width 220ms ease;
 }
 
 .wave-flag-marker {
   position: absolute;
-  top: -4px;
+  top: -3px;
   transform: translateX(-50%);
-  width: 8px;
-  height: 14px;
+  width: 6px;
+  height: 12px;
   pointer-events: none;
   z-index: 2;
 }
@@ -857,48 +807,61 @@ kbd {
 .wave-flag-pole {
   position: absolute;
   left: 2px;
-  top: 0;
-  width: 1.5px;
-  height: 14px;
-  background: var(--turmeric);
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: #f0c07c;
 }
 
 .wave-flag-cloth {
   position: absolute;
-  left: 3.5px;
-  top: 0;
-  width: 7px;
-  height: 5px;
-  background: var(--vermilion);
+  left: 4px;
+  width: 9px;
+  height: 7px;
+  background: #df8051;
+  clip-path: polygon(0 0, 100% 30%, 65% 61%, 100% 90%, 0 100%);
 }
 
 .wave-head-marker {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: var(--lacquer);
-  border: 1.5px solid var(--turmeric);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #493025;
+  border: 1px solid #dda663;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   z-index: 3;
   transition: left 220ms ease;
 }
 
 #icon-wave-spirit {
-  width: 14px;
-  height: 14px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  width: 13px;
+  height: 13px;
 }
 
-/* ==========================================================================
-   Flat Dark Lacquer Overlays (Title, Pause, Victory, Defeat — Zero Glow)
-   ========================================================================== */
+/* Compress the material face on press, then let it spring back. */
+:where(.seed-card, .yard-tool-btn, .hud-menu-btn, .stage-action,
+  .gaadiyaa-pill, .primary-btn, .secondary-btn, .menu-chip-btn, .foth-tab, .modal-close) {
+  transition: transform 200ms cubic-bezier(.2,.75,.25,1.55), filter 120ms ease;
+}
+
+@media (hover: hover) {
+  :where(.yard-tool-btn, .hud-menu-btn, .stage-action, .gaadiyaa-pill):hover {
+    filter: brightness(1.14);
+  }
+}
+
+:where(.seed-card, .yard-tool-btn, .hud-menu-btn, .stage-action,
+  .gaadiyaa-pill, .primary-btn, .secondary-btn, .menu-chip-btn, .foth-tab, .modal-close):enabled:active {
+  transform: translateY(1px) scale(.96, .92);
+  transition-duration: 60ms;
+}
+
+/* Title and menu plaques */
 .stage-overlay {
   position: fixed;
   inset: 0;
@@ -906,8 +869,8 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
-  background: rgba(15, 10, 14, 0.66);
+  padding: 14px;
+  background: #251c168c;
 }
 
 .stage-overlay[hidden] {
@@ -915,33 +878,47 @@ kbd {
 }
 
 .app-shell.is-title-phase .stage-overlay {
-  background: rgba(15, 10, 14, 0.44);
+  background: linear-gradient(90deg, #30231c4d, #30231c14 65%);
 }
 
 .overlay-card {
   position: relative;
   width: 100%;
-  max-width: 492px;
+  max-width: 502px;
   max-height: calc(100% - 8px);
+  padding: 20px 22px;
   overflow-y: auto;
-  padding: 18px 20px 16px;
-  color: var(--ivory);
-  background: var(--lacquer);
-  border: 1.5px solid var(--vermilion);
-  border-radius: var(--radius-md);
-  outline: 1px solid var(--turmeric);
-  outline-offset: -4px;
   text-align: center;
-}
-
-/* Remove legacy SVG bar */
-.overlay-lacquer-bar {
-  display: none;
+  background: linear-gradient(#542c1f44, #381c14b3), var(--wood-grain) center / 430px auto, #714027;
+  border: 2px solid #442619;
+  border-radius: 9px 16px 10px 15px;
+  box-shadow: inset 0 0 0 2px #c58d58, inset 0 0 0 5px #603725, inset 0 -8px #633822, 0 5px 0 #372219, 0 9px 18px #33211364;
 }
 
 .overlay-title {
-  max-width: 520px;
+  max-width: 515px;
+  padding: 23px 26px 26px;
   text-align: left;
+}
+
+@media (orientation: landscape) {
+  .app-shell.is-title-phase .stage-overlay {
+    justify-content: flex-start;
+    padding-left: clamp(114px, 15vw, 192px);
+  }
+}
+
+.title-crest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.title-crest svg {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 0 #442519);
 }
 
 .overlay-title .overlay-actions {
@@ -949,7 +926,7 @@ kbd {
 }
 
 .overlay-pause {
-  max-width: 400px;
+  max-width: 417px;
 }
 
 .overlay-win {
@@ -957,95 +934,64 @@ kbd {
 }
 
 .overlay-kicker {
-  margin: 2px 0 3px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  margin: 0 0 4px;
+  font: 750 11px/1.25 var(--font-display);
+  letter-spacing: .09em;
   text-transform: uppercase;
-  color: var(--turmeric);
+  color: #ffda99;
 }
 
+.title-crest .overlay-kicker { margin: 0; }
+
 .overlay-heading {
-  margin: 0 0 7px;
-  font-family: var(--font-display);
-  font-size: 1.48rem;
-  font-weight: 700;
-  line-height: 1.12;
-  color: var(--ivory);
+  margin: 0 0 8px;
+  font: 900 1.65rem/1.06 var(--font-display);
+  color: #fff1cb;
+  text-shadow: 0 2px #3e2114;
 }
 
 .overlay-title-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
+  font-size: clamp(2.38rem, 7vw, 4.6rem);
+  letter-spacing: -.055em;
+  line-height: .97;
+  margin-bottom: 12px;
+  text-shadow: 0 2px #985b33, 0 5px #3b1e14;
 }
 
 .title-thaana {
-  font-size: 0.96rem;
+  display: block;
+  width: max-content;
+  margin-top: 9px;
+  font-family: var(--font-thaana);
+  font-size: 1.13rem;
   font-weight: 700;
-  color: var(--turmeric);
+  letter-spacing: 0;
+  line-height: 1.45;
+  color: #ffca79;
+  text-shadow: 0 1px #452414;
 }
 
 .overlay-copy {
-  margin: 0 0 11px;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--ivory-muted);
-}
-
-.overlay-copy strong {
-  color: var(--ivory);
+  max-width: 39em;
+  margin: 0 0 12px;
+  font: 600 .9rem/1.4 var(--font-ui);
+  color: #ffe8c3;
 }
 
 .pause-summary-pill {
-  padding: 7px 10px;
-  background: var(--lacquer-panel);
-  border: 1px solid var(--lacquer-line);
-  border-radius: var(--radius-sm);
-  font-weight: 700;
-  color: var(--turmeric);
-}
-
-.gaadiyaa-callout {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  background: var(--lacquer-panel);
-  border: 1px solid var(--lacquer-line);
-  border-left: 3px solid var(--vermilion);
-  border-radius: var(--radius-sm);
-}
-
-.gaadiyaa-callout-icon {
-  width: 56px;
-  height: 40px;
-  flex: 0 0 56px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  background: #231922;
-  border: 1px solid var(--lacquer-line);
+  padding: 7px 9px;
+  background: #47251986;
+  border: 1px solid #ab6e43;
   border-radius: 4px;
-}
-
-.gaadiyaa-callout-copy {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.38;
-  color: var(--ivory-muted);
-}
-
-.gaadiyaa-callout-copy strong {
-  color: var(--ivory);
+  font-weight: 700;
+  color: #ffdfa9;
 }
 
 .overlay-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .overlay-subactions {
@@ -1055,98 +1001,46 @@ kbd {
   gap: 6px;
   margin-top: 9px;
   padding-top: 9px;
-  border-top: 1px solid var(--lacquer-line);
+  border-top: 1px solid #ab6e43;
+}
+
+.primary-btn,
+.secondary-btn,
+.menu-chip-btn {
+  min-height: 40px;
+  padding: 7px 12px;
+  font: 850 .9rem/1.15 var(--font-display);
+  color: #452819;
+  background: var(--paper-grain) center / 100% 100%, #efcc9b;
+  background-blend-mode: multiply;
+  border: 1px solid #57301c;
+  box-shadow: inset 0 1px #ffeabd, inset 0 -3px #9d633d68, 0 2px #442418;
+  border-radius: 4px 6px 5px 4px;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .primary-btn {
-  min-height: 40px;
-  padding: 8px 18px;
-  font-family: var(--font-display);
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--ivory);
-  background: var(--vermilion);
-  border: 1px solid var(--turmeric);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  touch-action: manipulation;
+  padding-inline: 14px;
+  color: #ffefce;
+  background-color: #a4482f;
+  box-shadow: inset 0 1px #f4a973, inset 0 -3px #793725, 0 2px #442418;
+  text-shadow: 0 1px #4a2415;
 }
 
-.primary-btn:hover {
-  background: #be3325;
-}
-
-.secondary-btn {
-  min-height: 40px;
-  padding: 8px 14px;
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--ivory);
-  background: var(--lacquer-panel);
-  border: 1px solid var(--lacquer-line);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.secondary-btn:hover {
-  background: var(--lacquer-hover);
-  border-color: var(--turmeric-dim);
+.primary-btn:hover,
+.secondary-btn:hover,
+.menu-chip-btn:hover {
+  filter: brightness(1.09);
 }
 
 .menu-chip-btn {
   min-height: 34px;
-  padding: 4px 11px;
-  font-family: var(--font-ui);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--ivory-muted);
-  background: var(--lacquer-panel);
-  border: 1px solid var(--lacquer-line);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.menu-chip-btn:hover {
-  color: var(--ivory);
-  border-color: var(--turmeric-dim);
-}
-
-.result-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px 10px;
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  background: var(--lacquer-panel);
-  border: 1px solid var(--lacquer-line);
-  border-radius: var(--radius-sm);
-  text-align: left;
-}
-
-.result-stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 0.76rem;
-}
-
-.result-stat-item dt {
-  color: var(--ivory-muted);
-  font-size: 0.68rem;
-}
-
-.result-stat-item dd {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--turmeric);
+  font-size: .8rem;
 }
 
 /* ==========================================================================
-   Modals (How to Play & Rashuge Foth — Flat Lacquer Framed Folio)
+   How to Play and Rashuge Foth field guide
    ========================================================================== */
 .modal-backdrop {
   position: fixed;
@@ -1156,7 +1050,7 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(15, 10, 14, 0.82);
+  background: #251b15c7;
 }
 
 .modal-backdrop[hidden] {
@@ -1187,7 +1081,7 @@ kbd {
   gap: 10px;
   padding: 11px 16px;
   color: var(--ivory);
-  background: var(--lacquer);
+  background: var(--wood-grain) center / 330px auto, var(--lacquer);
   border-bottom: 2px solid var(--vermilion);
 }
 
@@ -1215,7 +1109,7 @@ kbd {
   color: var(--ivory);
   background: var(--lacquer-panel);
   border: 1px solid var(--turmeric-dim);
-  border-radius: var(--radius-pill);
+  border-radius: 3px 5px 5px 3px;
   cursor: pointer;
 }
 
@@ -1241,7 +1135,7 @@ kbd {
   color: var(--ink-text);
   background: var(--ivory);
   border: 1px solid #967a58;
-  border-radius: var(--radius-pill);
+  border-radius: 3px 5px 5px 3px;
   cursor: pointer;
 }
 
@@ -1297,8 +1191,8 @@ kbd {
   flex: 0 0 70px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: rgba(21, 14, 20, 0.08);
-  border: 1px solid rgba(21, 14, 20, 0.25);
+  background: #7c4b2613;
+  border: 1px solid #7c4b2640;
   border-radius: var(--radius-sm);
 }
 
@@ -1310,8 +1204,8 @@ kbd {
 }
 
 .foth-card-spirit {
-  background: #ebe7ec;
-  border-color: #968b9f;
+  background: #e2e5ce;
+  border-color: #a2a581;
 }
 
 .foth-card-head {
@@ -1327,8 +1221,8 @@ kbd {
   flex: 0 0 56px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: rgba(21, 14, 20, 0.08);
-  border: 1px solid rgba(21, 14, 20, 0.24);
+  background: #7c4b2613;
+  border: 1px solid #7c4b2640;
   border-radius: var(--radius-sm);
 }
 
@@ -1422,59 +1316,29 @@ kbd {
   color: var(--vermilion-dark);
 }
 
-/* ==========================================================================
-   Compact Phone Landscape (844x390, 667x375)
-   Docked 84px dark lacquer rail flush left of 693x390 canvas, zero overflow
-   ========================================================================== */
+/* Compact landscape keeps the existing 86px rack and full-height board. */
 @media (max-height: 540px) and (orientation: landscape) {
   .seed-dock {
     position: relative;
-    top: auto;
-    bottom: auto;
-    left: auto;
+    inset: auto;
     flex: 0 0 86px;
     width: 86px;
     height: 100%;
     padding:
-      max(4px, env(safe-area-inset-top, 0px))
-      5px
-      max(4px, env(safe-area-inset-bottom, 0px))
-      max(5px, env(safe-area-inset-left, 0px));
+      max(6px, env(safe-area-inset-top, 0px))
+      6px
+      max(6px, env(safe-area-inset-bottom, 0px))
+      max(6px, env(safe-area-inset-left, 0px));
     border-radius: 0;
     border-width: 0 1.5px 0 0;
-    border-color: var(--vermilion);
-    outline: 1px solid var(--turmeric);
-    outline-offset: -3px;
   }
 
-  .shelf-plants {
-    gap: 3px;
-  }
-
-  .seed-card {
-    padding: 2px 4px;
-    border-radius: 5px;
-  }
-
+  .shelf-plants { gap: 3px; }
+  .seed-card { padding: 2px 4px 3px; }
   .seed-card .hotkey-tag,
-  .yard-tool-btn .hotkey-tag {
-    display: none;
-  }
-
-  .seed-portrait {
-    width: 30px;
-    height: 30px;
-  }
-
-  .seed-cost {
-    padding: 1px 4px;
-    font-size: 0.62rem;
-  }
-
-  .seed-name {
-    font-size: 0.58rem;
-    line-height: 1.05;
-  }
+  .yard-tool-btn .hotkey-tag { display: none; }
+  .seed-portrait { width: 33px; height: 35px; }
+  .seed-name { font-size: 10.5px; }
 
   .play-stage {
     flex: 1 1 auto;
@@ -1482,234 +1346,64 @@ kbd {
     background: var(--lacquer-deep);
   }
 
-  /* On compact landscape fill the viewport beyond the seed rail. Input uses the canvas rect. */
   #game-canvas { width: 100cqw; height: 100cqh; }
-  .field-viewport {
-    justify-content: flex-start;
-  }
+  .field-viewport { justify-content: flex-start; }
 
-  .hud-top {
-    top: max(4px, env(safe-area-inset-top, 0px));
-    left: 6px;
-    right: max(6px, env(safe-area-inset-right, 0px));
-    gap: 4px;
-  }
-
-  .hud-top-right {
-    gap: 4px;
-  }
-
-  .iru-bank {
-    min-height: 32px;
-    min-width: 74px;
-    padding: 2px 9px 2px 6px;
-    gap: 5px;
-  }
-
-  .hud-pixel-icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .iru-label {
-    font-size: 0.5rem;
-  }
-
-  .iru-value {
-    font-size: 0.92rem;
-  }
-
-  .hud-tools {
-    padding: 2px;
-    gap: 3px;
-    border-radius: 7px;
-  }
-
-  .yard-tool-btn {
-    min-height: 30px;
-    padding: 2px 7px 2px 5px;
-    gap: 4px;
-  }
-
-  .tool-pixel-icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .yard-tool-name {
-    font-size: 0.62rem;
-  }
-
-  .yard-tool-sub {
-    font-size: 0.52rem;
-  }
-
-  .icon-pill-btn {
-    min-width: 32px;
-    min-height: 32px;
-    padding: 3px 8px;
-    font-size: 0.68rem;
-  }
-
-  /* Icon-only Foth chip: keeps the top-right cluster clear of the painted sun and moon (x ~590-625). */
-  .almanac-btn .icon-btn-label {
-    display: none;
-  }
-
-  .ui-svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .stage-quick-chips {
-    top: calc(max(4px, env(safe-area-inset-top, 0px)) + 36px);
-    right: max(6px, env(safe-area-inset-right, 0px));
-    gap: 4px;
-  }
-
-  .chip-btn {
-    min-height: 26px;
-    padding: 2px 9px;
-    font-size: 0.66rem;
-  }
-
+  .hud-top,
   .hud-bottom {
-    bottom: max(4px, env(safe-area-inset-bottom, 0px));
     left: 6px;
     right: max(6px, env(safe-area-inset-right, 0px));
-    gap: 5px;
   }
 
-  .gaadiyaa-pill {
-    min-height: 30px;
-    padding: 2px 7px 2px 5px;
-    gap: 4px;
+  .hud-top { top: max(4px, env(safe-area-inset-top, 0px)); }
+  .hud-bottom { bottom: max(5px, env(safe-area-inset-bottom, 0px)); }
+
+  .hud-tools,
+  .hud-top-right { padding: 2px; }
+
+  .hud-tools::after,
+  .hud-menu::before { inset-block: -2px; }
+
+  .iru-bank { min-width: 79px; }
+  .iru-icon { width: 24px; height: 24px; }
+  .iru-value { font-size: 21px; }
+  .iru-label { font-size: 9px; }
+  .thaana-micro { font-size: 9px; }
+
+  .yard-tool-btn,
+  .hud-menu-btn { min-height: 31px; }
+
+  .yard-tool-btn { min-width: 69px; }
+  .tool-icon { width: 22px; height: 22px; }
+  .yard-tool-name { font-size: 12px; }
+  .hud-menu-btn { min-width: 32px; }
+  .ui-svg { width: 22px; height: 22px; }
+
+  .stage-actions {
+    top: calc(max(4px, env(safe-area-inset-top, 0px)) + 37px);
+    right: max(6px, env(safe-area-inset-right, 0px));
   }
 
-  .gaadiyaa-hud-icon {
-    width: 30px;
-    height: 20px;
-  }
+  .stage-action { font-size: 12px; min-height: 29px; }
+  .action-icon { width: 17px; height: 17px; }
+  .gaadiyaa-pill { min-height: 32px; }
+  .feedback-bar { max-width: 350px; font-size: 11px; }
+  .wave-meter { width: 174px; padding: 3px 9px 6px; }
+  .wave-num { font-size: 13px; }
+  .wave-meter-top { margin-bottom: 3px; }
 
-  .gaadiyaa-pill-label {
-    font-size: 0.54rem;
-  }
-
-  .gaadiyaa-pill-tag {
-    display: none;
-  }
-
-  .gaadiyaa-pill-count {
-    font-size: 0.72rem;
-  }
-
-  .feedback-bar {
-    padding: 3px 8px;
-    font-size: 0.64rem;
-    line-height: 1.2;
-    max-width: 330px;
-  }
-
-  .wave-meter {
-    width: 174px;
-    padding: 3px 10px 5px;
-    border-radius: 14px;
-  }
-
-  .wave-meter-top {
-    margin-bottom: 3px;
-    gap: 4px;
-  }
-
-  .wave-num {
-    font-size: 0.64rem;
-  }
-
-  .wave-stage {
-    font-size: 0.55rem;
-  }
-
-  .wave-track {
-    height: 8px;
-  }
-
-  .wave-head-marker {
-    width: 14px;
-    height: 14px;
-  }
-
-  #icon-wave-spirit {
-    width: 12px;
-    height: 12px;
-  }
-
-  /* Compact non-scrolling overlays for 390px tall landscape */
-  .stage-overlay {
-    padding: 8px;
-  }
-
-  .overlay-card {
-    padding: 13px 15px 11px;
-    max-width: 490px;
-  }
-
-  .overlay-kicker {
-    font-size: 0.6rem;
-  }
-
-  .overlay-heading {
-    font-size: 1.18rem;
-    margin-bottom: 4px;
-  }
-
-  .title-thaana {
-    font-size: 0.84rem;
-  }
-
-  .overlay-copy {
-    font-size: 0.72rem;
-    line-height: 1.35;
-    margin-bottom: 8px;
-  }
-
-  .gaadiyaa-callout {
-    margin-bottom: 8px;
-    padding: 5px 8px;
-    gap: 8px;
-  }
-
-  .gaadiyaa-callout-icon {
-    width: 46px;
-    height: 32px;
-    flex-basis: 46px;
-  }
-
-  .gaadiyaa-callout-copy {
-    font-size: 0.67rem;
-    line-height: 1.28;
-  }
-
-  .primary-btn,
-  .secondary-btn {
-    min-height: 34px;
-    padding: 5px 13px;
-    font-size: 0.76rem;
-  }
-
-  .menu-chip-btn {
-    min-height: 30px;
-    padding: 3px 9px;
-    font-size: 0.7rem;
-  }
+  .overlay-card { max-height: 100%; padding: 15px 16px; }
+  .overlay-heading { font-size: 1.4rem; }
+  .overlay-title { max-width: 455px; padding: 18px 20px 20px; }
+  .overlay-title-heading { font-size: clamp(2.25rem, 7vw, 3.65rem); }
+  .overlay-copy { font-size: .82rem; }
+  .primary-btn, .secondary-btn { min-height: 34px; font-size: .8rem; }
+  .menu-chip-btn { min-height: 30px; }
 }
 
-/* ==========================================================================
-   Portrait Layout Adaptation (390x844, 375x667)
-   ========================================================================== */
+/* Portrait uses the same board sizing and a four-column thumb tray. */
 @media (orientation: portrait) and (max-width: 900px) {
-  .app-shell {
-    flex-direction: column;
-  }
+  .app-shell { flex-direction: column; }
 
   .play-stage {
     order: 1;
@@ -1722,80 +1416,34 @@ kbd {
 
   .hud-top {
     position: relative;
-    top: auto;
-    left: auto;
-    right: auto;
+    inset: auto;
     flex: 0 0 auto;
-    padding: max(6px, env(safe-area-inset-top, 0px)) 8px 6px 8px;
+    min-height: 51px;
+    padding: max(6px, env(safe-area-inset-top, 0px)) 8px 6px;
     background: var(--lacquer);
-    border-bottom: 1.5px solid var(--vermilion);
-    pointer-events: auto;
+    border-bottom: 1px solid #8f5d3b;
     align-items: center;
-    gap: 5px;
-  }
-
-  .hud-top-right {
     gap: 4px;
   }
 
-  .iru-bank {
-    min-height: 34px;
-    min-width: 66px;
-    padding: 2px 9px 2px 5px;
-    gap: 4px;
-  }
+  .hud-tools,
+  .hud-top-right { padding: 2px; }
 
-  .hud-pixel-icon {
-    width: 20px;
-    height: 20px;
-  }
+  .hud-tools::after,
+  .hud-menu::before { inset-block: -2px; }
 
-  .iru-label {
-    font-size: 0.5rem;
-  }
-
-  .iru-value {
-    font-size: 0.92rem;
-  }
-
-  .hud-tools {
-    padding: 2px;
-    gap: 3px;
-  }
-
-  .yard-tool-btn {
-    min-height: 32px;
-    padding: 2px 5px 2px 4px;
-    gap: 3px;
-  }
-
-  .yard-tool-btn .hotkey-tag {
-    display: none;
-  }
-
-  .tool-pixel-icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .yard-tool-name {
-    font-size: 0.6rem;
-  }
-
-  .yard-tool-sub {
-    font-size: 0.5rem;
-  }
-
-  .icon-pill-btn {
-    min-width: 34px;
-    min-height: 34px;
-    padding: 4px 6px;
-  }
-
-  .almanac-btn .icon-btn-label,
-  .pause-btn .icon-btn-label {
-    display: none;
-  }
+  .iru-bank { min-width: 78px; padding: 0 4px; }
+  .iru-icon { width: 22px; height: 22px; }
+  .iru-label { font-size: 9px; }
+  .iru-value { font-size: 21px; }
+  .thaana-micro { font-size: 9px; }
+  .yard-tool-btn .hotkey-tag { display: none; }
+  .yard-tool-btn { min-width: 62px; padding: 1px 4px; gap: 3px; }
+  .tool-icon { width: 20px; height: 20px; }
+  .yard-tool-name { font-size: 11px; }
+  .yard-tool-sub { font-size: 9px; }
+  .hud-menu-btn { min-width: 32px; }
+  .ui-svg { width: 21px; height: 21px; }
 
   .field-viewport {
     flex: 1 1 auto;
@@ -1804,168 +1452,73 @@ kbd {
     background: var(--lacquer-deep);
   }
 
-  .stage-quick-chips {
+  .stage-actions {
     top: calc(max(6px, env(safe-area-inset-top, 0px)) + 52px);
     right: 8px;
   }
 
   .hud-bottom {
     position: relative;
-    bottom: auto;
-    left: auto;
-    right: auto;
+    inset: auto;
     flex: 0 0 auto;
     flex-direction: column;
     align-items: stretch;
     gap: 5px;
     padding: 6px 8px;
     background: var(--lacquer);
-    border-top: 1px solid var(--lacquer-line);
-    pointer-events: auto;
+    border-top: 1px solid #8f5d3b;
   }
 
-  .hud-bottom-left {
-    width: 100%;
-    order: 2;
-  }
-
-  .gaadiyaa-pill {
-    display: none;
-  }
-
-  .feedback-bar {
-    width: 100%;
-    max-width: none;
-    border-radius: var(--radius-sm);
-    padding: 4px 8px;
-    font-size: 0.7rem;
-  }
-
-  .wave-meter {
-    order: 1;
-    width: 100%;
-    padding: 5px 10px 7px;
-  }
+  .hud-bottom-left { width: 100%; order: 2; }
+  .gaadiyaa-pill { display: none; }
+  .feedback-bar { width: 100%; max-width: none; font-size: 11px; }
+  .wave-meter { order: 1; width: 100%; }
 
   .seed-dock {
     position: relative;
-    top: auto;
-    bottom: auto;
-    left: auto;
+    inset: auto;
     order: 2;
     flex: 0 0 auto;
     width: 100%;
     height: auto;
-    padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)) 8px;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
     border-radius: 0;
-    border-width: 1.5px 0 0 0;
-    border-color: var(--vermilion);
-    outline: 1px solid var(--turmeric);
-    outline-offset: -3px;
+    border-width: 1.5px 0 0;
   }
 
-  .shelf-plants {
-    display: contents;
-  }
-
-  .seed-card {
-    min-height: 66px;
-    padding: 4px 5px;
-    text-align: center;
-  }
-
-  .seed-card .hotkey-tag {
-    display: none;
-  }
-
-  .seed-top-row {
-    justify-content: space-between;
-    align-items: flex-start;
-  }
-
-  .seed-portrait {
-    width: 34px;
-    height: 34px;
-  }
-
-  .seed-cost {
-    padding: 1px 5px;
-    font-size: 0.66rem;
-  }
-
-  .seed-info {
-    align-items: center;
-  }
-
-  .seed-name {
-    font-size: 0.63rem;
-    text-align: center;
-  }
+  .shelf-plants { display: contents; }
+  .seed-card { min-height: 66px; padding: 4px 5px; }
+  .seed-card .hotkey-tag { display: none; }
+  .seed-portrait { width: 38px; height: 39px; }
+  .seed-name { text-align: center; }
 
   .seed-card.gaadiyaa-slot-card {
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     align-items: center;
-    background: var(--vellum);
-    border-color: var(--vermilion-dark);
+    justify-content: flex-end;
+    --packet: #d4c1a1;
   }
 
-  .gaadiyaa-slot-badge {
-    position: absolute;
-    top: 3px;
-    right: 4px;
-    padding: 0 3px;
-    font-size: 0.52rem;
-    font-weight: 700;
-    color: var(--turmeric);
-    background: var(--lacquer);
-    border-radius: 3px;
-    z-index: 2;
-  }
-
-  .gaadiyaa-slot-portrait {
-    width: 46px;
-    height: 32px;
-    margin-top: 2px;
-  }
-
-  .gaadiyaa-slot-card .seed-info {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 3px;
-  }
-
-  .gaadiyaa-slot-card .seed-name {
-    width: auto;
-    font-size: 0.6rem;
-    text-align: left;
-  }
-
+  .gaadiyaa-slot-portrait { width: 46px; height: 32px; }
+  .gaadiyaa-slot-card .seed-info { align-items: center; gap: 1px; }
   .gaadiyaa-slot-count {
-    font-size: 0.62rem;
-    padding: 1px 4px;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    background: none;
+    color: #56351f;
+    font-size: 14px;
   }
 
-  .help-grid,
-  .culture-grid,
-  .foth-grid-inner {
-    grid-template-columns: 1fr;
-  }
+  .gaadiyaa-slot-count::before,
+  .gaadiyaa-slot-count::after { content: none; }
 
-  .result-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .gaadiyaa-help-card {
-    flex-direction: column;
-    text-align: left;
-    align-items: flex-start;
-  }
+  .help-grid, .culture-grid, .foth-grid-inner { grid-template-columns: 1fr; }
+  .result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gaadiyaa-help-card { flex-direction: column; text-align: left; align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

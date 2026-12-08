@@ -234,13 +234,9 @@
       cardRefs[id] = { btn: btn, cdOverlay: cdOverlay };
     });
 
-    /* Paint crisp pixel-art icons onto tools, resources, and Gaadiyaa callouts */
-    renderPortraitCanvas(document.getElementById("icon-broom-canvas"), Sprites.props.broom, true);
-    renderPortraitCanvas(document.getElementById("icon-udhali-canvas"), Sprites.props.udhali, true);
-    renderPortraitCanvas(document.getElementById("icon-iru-canvas"), Sprites.iru[0], true);
+    /* Paint Gaadiyaa portraits for the HUD and field guide. */
     renderPortraitCanvas(document.getElementById("icon-cart-canvas"), Sprites.gaadiyaa[0], true);
     renderPortraitCanvas(document.getElementById("icon-cart-portrait-canvas"), Sprites.gaadiyaa[0], true);
-    renderPortraitCanvas(document.getElementById("icon-title-cart-canvas"), Sprites.gaadiyaa[0], true);
     renderPortraitCanvas(document.getElementById("icon-help-cart-canvas"), Sprites.gaadiyaa[0], true);
     renderPortraitCanvas(iconWaveSpirit, Sprites.spirits.kuda_fureytha[0], true);
   }
