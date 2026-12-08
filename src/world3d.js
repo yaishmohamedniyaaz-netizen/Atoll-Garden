@@ -37,6 +37,12 @@
   }, { once: true });
   paintedCart.src = "assets/gaadiyaa-painted.png";
 
+  const paintedBroom = new Image();
+  paintedBroom.src = "art/paintings/iloshi-fathi.png";
+  const broomReady = paintedBroom.decode().catch(function () {
+    // Keep the original sand spray available if the painting cannot load.
+  });
+
   /* Empirically selected overhead camera: 39.50 deg pitch (+3.47 deg more
      overhead than the original 36.03 deg camera atan2(11.4, 15.675)).
      Tested side-by-side against 38.0 deg and 41.0 deg captures. */
@@ -2058,6 +2064,18 @@
           const sc = p.scale / CAM.refScale;
           const h = 30 * sc;
           const w = 16 * sc;
+          if (paintedBroom.complete && paintedBroom.naturalWidth) {
+            const contact = project(bw.wx, 0, bw.wz);
+            const swish = Math.sin(bw.wx * 3.8) * (quiet ? 0.25 : 1);
+            const size = 72 * sc;
+            ctx.save();
+            ctx.translate(contact.x + (-7 + swish * 5) * sc, contact.y - 2 * sc);
+            ctx.rotate(-0.12 + swish * 0.30);
+            ctx.scale(-1, 1);
+            // Mirror the card painting so its tips lead, and pivot at the tips.
+            ctx.drawImage(paintedBroom, -size * 0.25, -size * 0.87, size, size);
+            ctx.restore();
+          }
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(p.x + w * 0.4, p.y - h * 0.48);
@@ -2678,6 +2696,7 @@
   AG.World3D = {
     CAM: CAM,
     GEOM: GEOM,
+    broomReady: broomReady,
     setCameraPan: setCameraPan,
     setDebugOverlay: setDebugOverlay,
     project: project,
