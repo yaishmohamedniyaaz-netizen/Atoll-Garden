@@ -64,6 +64,7 @@
     let open = 1;
     let grab = 0;
     let reach = 0;
+    let grin = 0;
 
     if (plant.animState === "windup") {
       const progress = 1 - clamp01((plant.windupTimer || 0) / def.windupTime);
@@ -83,6 +84,7 @@
       sweep -= 0.5 * swing;
       squash += 0.05 * Math.max(0, swing);
       open = 0.65 + 0.35 * progress;
+      grin = reach * actionGain;
     }
 
     const frond = i => idle * 0.085 * Math.sin(phase * 1.3 + i * 1.1);
@@ -95,6 +97,7 @@
       parts: {
         head: { angle: head },
         face: { sx: 0.19, sy: 0.16 },
+        grin: { sx: 0.2 * grin, sy: 0.25 * grin },
         "left-low": { angle: frond(0) + sweep },
         "left-wide": { angle: frond(1) + sweep * 0.8 },
         "left-up": { angle: frond(2) + sweep * 0.75 },

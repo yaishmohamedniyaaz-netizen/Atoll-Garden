@@ -224,12 +224,8 @@
    ],
    "sway": 0.08
   },
-    {"id":"eye-near","pivot":[252,455],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
-      "points": [[218,435],[244,419],[281,410],[310,418],[283,434],[276,461],[262,486],[232,485],[220,471]],
-      "colors": ["#3d1c0a","#fff5de"]},
-    {"id":"eye-far","pivot":[178,466],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
-      "points": [[151,441],[168,436],[190,447],[195,475],[189,492],[168,491],[160,479]],
-      "colors": ["#3d1c0a","#fff5de"]}
+    {"id":"eye-near","pivot":[289,459],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[230,460],[268,447],[310,410],[330,427],[329,463],[309,487],[258,493],[233,475]],"colors":["#3a1b0b","#fff1cc"]},
+    {"id":"eye-far","pivot":[186,467],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[161,442],[177,453],[207,453],[213,472],[201,492],[174,491],[162,472]],"colors":["#3a1b0b","#fff1cc"]}
  ],
  "inkWidth": 0.5,
  "trace": {

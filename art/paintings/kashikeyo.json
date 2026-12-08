@@ -2,6 +2,7 @@
   "id": "kashikeyo",
   "name": "Kashikeyo",
   "height": 35.7,
+  "hitBlink": 0.22,
   "ground": [635, 1141],
   "parts": [
     {
@@ -65,48 +66,8 @@
       "hideBelow": 0.35,
       "sway": 0
     },
-    {
-      "id": "near-eye",
-      "pivot": [886, 773],
-      "points": [
-        [786, 719],
-        [853, 736],
-        [936, 757],
-        [949, 786],
-        [924, 819],
-        [878, 832],
-        [828, 819],
-        [798, 794]
-      ],
-      "blink": true,
-      "colors": [
-        "#442108",
-        "#fffbed"
-      ],
-      "tolerance": 39,
-      "expand": 7
-    },
-    {
-      "id": "far-eye",
-      "pivot": [1058, 757],
-      "points": [
-        [1003, 752],
-        [1045, 727],
-        [1104, 706],
-        [1137, 719],
-        [1124, 773],
-        [1091, 803],
-        [1058, 807],
-        [1024, 790]
-      ],
-      "blink": true,
-      "colors": [
-        "#442108",
-        "#fffbed"
-      ],
-      "tolerance": 39,
-      "expand": 7
-    }
+    {"id":"near-eye","pivot":[840,778],"points":[[726,743],[837,755],[949,754],[950,778],[926,801],[786,809],[747,793]],"blink":true,"colors":["#361904","#fffbed"],"tolerance":32,"expand":3},
+    {"id":"far-eye","pivot":[1026,773],"points":[[951,744],[1030,744],[1098,736],[1104,767],[1084,795],[985,802],[953,783]],"blink":true,"colors":["#361904","#fffbed"],"tolerance":32,"expand":3}
   ],
   "action": {
     "timer": "animTimer",

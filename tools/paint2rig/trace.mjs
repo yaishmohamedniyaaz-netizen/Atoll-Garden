@@ -212,13 +212,15 @@ export async function compile(png, config, imageDir) {
     const own = original.map((present, i) => Number(present && owner[i] === layerIndex));
     const under = spread(own, width, height, Math.ceil((part.underlap ?? 0.65) / scale),
       i => original[i] && owner[i] > layerIndex);
-    const underEyes = spread(own, width, height, width + height,
-      i => original[i] && parts[owner[i]].blink && parts[owner[i]].parent === layerIndex);
+    // Moving expression ink needs a complete patch of the parent's paint behind it.
+    const underFace = spread(own, width, height, width + height,
+      i => original[i] && (parts[owner[i]].blink || parts[owner[i]].fillBehind) &&
+        parts[owner[i]].parent === layerIndex);
     const occupied = original.map((present, i) => {
       if (own[i]) {
         pixels.copy(output, i * 4, i * 4, i * 4 + 4);
-      } else if (present && (under[i] >= 0 || underEyes[i] >= 0)) {
-        const k = (underEyes[i] >= 0 ? underEyes[i] : under[i]) * 4;
+      } else if (present && (under[i] >= 0 || underFace[i] >= 0)) {
+        const k = (underFace[i] >= 0 ? underFace[i] : under[i]) * 4;
         pixels.copy(output, i * 4, k, k + 4);
       } else if (!present && exterior[i] >= 0 && owner[exterior[i]] === layerIndex) {
         output.set(INK, i * 4);

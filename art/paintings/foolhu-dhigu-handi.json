@@ -13,12 +13,8 @@
     {"id": "cord", "pivot": [800, 880],
      "points": [[370,660],[1010,660],[1010,1035],[370,1035]],
      "colors": ["#2fe8f0","#00c0d0","#80ffff","#0a7aa0","#20d0e0","#bfffff"], "tolerance": 52, "expand": 6, "sway": 0.04},
-    {"id":"eye-near","pivot":[637,510],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
-      "points": [[598,498],[621,489],[675,461],[688,473],[683,512],[674,537],[644,549],[613,540],[600,526]],
-      "colors": ["#3d1c0a","#fff5de"]},
-    {"id":"eye-far","pivot":[536,514],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":49,"expand":2,
-      "points": [[505,493],[524,493],[557,504],[562,527],[539,547],[517,537],[509,521]],
-      "colors": ["#3d1c0a","#fff5de"]}
+    {"id":"eye-near","pivot":[651,522],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[596,506],[650,508],[710,492],[710,524],[688,549],[623,554],[596,539]],"colors":["#372016","#fff1cd"]},
+    {"id":"eye-far","pivot":[544,526],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[494,507],[536,512],[583,502],[593,518],[567,550],[523,552],[497,534]],"colors":["#372016","#fff1cd"]}
  ],
   "inkWidth": 0.5,
   "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}

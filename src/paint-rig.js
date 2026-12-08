@@ -67,7 +67,7 @@
   }
 
   function registerPainting(config, art) {
-    const { id, name, height, action, kind } = config;
+    const { id, name, height, action, kind, hitBlink = 1 } = config;
     const { scale, ground, box } = art;
     const layers = art.layers.map(layer => ({
       ...layer,
@@ -205,7 +205,7 @@
           drawIdle(ctx, x, y, size, phase);
           return;
         }
-        paint(ctx, x, y, size, { idle, phase, hp, open: Math.min(open, motion?.open ?? 1), hit, amount, motion, t, hide: motion?.hiddenParts });
+        paint(ctx, x, y, size, { idle, phase, hp, open: Math.min(open, motion?.open ?? 1, hit ? hitBlink : 1), hit, amount, motion, t, hide: motion?.hiddenParts });
       }
     });
   }
