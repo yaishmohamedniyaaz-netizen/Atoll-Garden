@@ -1833,9 +1833,11 @@
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
           const sc = (pGround.scale / CAM.refScale) * def.scale * 1.10;
+                    const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
+          const tethering = e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null;
           drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80, 0.27);
 
-          if (e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null) {
+          if (tethering && !spiritRig) {
             const pStart = project(e.wx - 0.15, 0.48, e.wz);
             const pEnd = project(e.tetherTargetX, 0.42, e.wz);
             const frac = Math.sin(Math.min(1, e.tetherTimer / 0.55) * Math.PI);
@@ -1886,12 +1888,45 @@
           else if (e.slowTimer > 0) img = sp.chill;
 
           const wobbleY = e.stunTimer > 0 ? Math.sin(t * 28) * 1.2 : 0;
-          const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
           const sb = (spiritRig && spiritRig.box) || { w: 120, h: 140, ax: 60, ay: 120 };
+          let ropeTip;
           drawGraded(ctx, pBody.x - (sb.ax + 16) * sc, pBody.y + wobbleY - (sb.ay + 16) * sc, (sb.w + 32) * sc, (sb.h + 32) * sc, function (c, dx, dy) {
-            if (spiritRig) spiritRig.draw(c, pBody.x + dx, pBody.y + wobbleY + dy, sc, e, t, quiet);
-            else blitSprite(c, img, sp.ax, sp.ay, pBody.x + dx, pBody.y + wobbleY + dy, sc, 1);
+            if (!spiritRig) {
+              blitSprite(c, img, sp.ax, sp.ay, pBody.x + dx, pBody.y + wobbleY + dy, sc, 1);
+              return;
+            }
+            let drawState = e;
+            if (tethering) {
+              const toBoard = c.getTransform().inverse();
+              drawState = { ...e, paintAfterPart: {
+                reach(paint) {
+                  // Tip of the painted loose end, in Foolhu's rig coordinates.
+                  const tip = toBoard.multiply(paint.getTransform()).transformPoint({ x: -36.1, y: -26.6 });
+                  ropeTip = { x: tip.x - dx, y: tip.y - dy };
+                }
+              }};
+            }
+            spiritRig.draw(c, pBody.x + dx, pBody.y + wobbleY + dy, sc, drawState, t, quiet);
           });
+
+          if (ropeTip) {
+            const target = project(e.tetherTargetX, 0.42, e.wz);
+            const lash = Math.sin(Math.min(1, e.tetherTimer / 0.55) * Math.PI);
+            const x = ropeTip.x + (target.x - ropeTip.x) * lash;
+            const y = ropeTip.y + (target.y - ropeTip.y) * lash;
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(ropeTip.x, ropeTip.y);
+            ctx.quadraticCurveTo((ropeTip.x + x) / 2, (ropeTip.y + y) / 2 + 5 * sc * lash, x, y);
+            ctx.strokeStyle = "#421c0b";
+            ctx.lineWidth = 3.2 * sc;
+            ctx.stroke();
+            ctx.strokeStyle = "#cf682c";
+            ctx.lineWidth = 1.55 * sc;
+            ctx.stroke();
+            ctx.restore();
+          }
 
           if (e.stunTimer > 0) {
             const sy = Math.round(pBody.y - sp.h * sc * 0.95);

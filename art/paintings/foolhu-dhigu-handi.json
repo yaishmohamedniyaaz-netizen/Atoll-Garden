@@ -2,36 +2,41 @@
   "id": "foolhu_dhigu_handi",
   "name": "Foolhu Dhigu Handi",
   "kind": "spirit",
-  "height": 50,
-  "ground": [700, 1200],
-  "bodyUnderlap": 1.5,
+  "height": 66,
+  "ground": [806, 1215],
+  "whiteThreshold": 212,
+  "backgroundHoles": [[315, 798], [546, 644], [924, 374]],
+  "bodyUnderlap": 0.6,
   "parts": [
-    {"id": "reach", "pivot": [560, 700],
-     "points": [[0,580],[420,660],[560,650],[600,780],[430,830],[250,855],[0,855]], "sway": 0.05},
-    {"id": "hood-tip", "pivot": [960, 220],
-     "points": [[980,55],[1235,55],[1235,425],[1100,425],[980,300],[940,200]], "sway": 0.07},
-    {"id": "cord", "pivot": [800, 880],
-     "points": [[370,660],[1010,660],[1010,1035],[370,1035]],
-     "colors": ["#2fe8f0","#00c0d0","#80ffff","#0a7aa0","#20d0e0","#bfffff"], "tolerance": 52, "expand": 6, "sway": 0.04},
     {
-      "id": "eye-near", "parent": "body", "pivot": [651,522],
-      "blink": true, "sway": 0, "underlap": 0,
+      "id": "reach", "pivot": [385, 658], "sway": 0, "underlap": 0,
       "points": [
-        [596,506], [650,508], [710,492], [710,524],
-        [688,549], [623,554], [596,539]
-      ],
-      "colors": ["#372016","#fff1cd"], "tolerance": 32, "expand": 3
+        [0, 541], [270, 541], [349, 541], [385, 565], [400, 599], [405, 631],
+        [396, 654], [425, 693], [450, 717], [451, 754], [486, 986], [0, 986]
+      ]
     },
     {
-      "id": "eye-far", "parent": "body", "pivot": [544,526],
-      "blink": true, "sway": 0, "underlap": 0,
+      "id": "hair", "pivot": [420, 226], "sway": 0,
       "points": [
-        [494,507], [536,512], [583,502], [593,518],
-        [567,550], [523,552], [497,534]
-      ],
-      "colors": ["#372016","#fff1cd"], "tolerance": 32, "expand": 3
+        [371, 219], [432, 218], [433, 258], [428, 290], [434, 338], [425, 445], [371, 445]
+      ]
+    },
+    {
+      "id": "eye-far", "pivot": [488, 283], "blink": true, "underlap": 0,
+      "points": [[474, 260], [500, 263], [503, 289], [498, 303], [482, 303], [473, 286]],
+      "colors": ["#e01004", "#ffe5d6"], "tolerance": 35, "expand": 3
+    },
+    {
+      "id": "eye-near", "pivot": [547, 264], "blink": true, "underlap": 0,
+      "points": [[518, 252], [550, 237], [568, 245], [569, 280], [552, 289], [525, 283]],
+      "colors": ["#e81404", "#ffe5d6"], "tolerance": 35, "expand": 3
+    },
+    {
+      "id": "navel-glow", "pivot": [791, 520], "sway": 0, "underlap": 0, "fillBehind": true,
+      "points": [[762, 494], [807, 491], [822, 512], [816, 541], [791, 550], [791, 533], [772, 536], [763, 522]],
+      "colors": ["#d81a04", "#fff0ce"], "tolerance": 42, "expand": 3
     }
- ],
-  "inkWidth": 0.5,
-  "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}
+  ],
+  "inkWidth": 0.2,
+  "trace": {"resolution": 600, "layerDifference": 14, "filterSpeckle": 7, "colorPrecision": 6}
 }

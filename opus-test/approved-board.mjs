@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 export const APPROVED_TAG = "plants-painted-v1";
 
 // Serve the tagged files directly from Git, without checking out another tree.
-export async function serveApprovedBoard(root) {
+export async function serveApprovedBoard(root, ref = APPROVED_TAG) {
   const types = {
     html: "text/html",
     js: "text/javascript",
@@ -20,7 +20,7 @@ export async function serveApprovedBoard(root) {
     const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname.slice(1)) || "index.html";
     try {
       if (!files.has(path)) {
-        files.set(path, execFileSync("git", ["show", APPROVED_TAG + ":" + path], {
+        files.set(path, execFileSync("git", ["show", ref + ":" + path], {
           cwd: root, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"]
         }));
       }
