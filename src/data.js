@@ -225,10 +225,10 @@
       id: "santhi_mariyambu",
       name: "Santhi Mariyambu",
       thaana: "ސަންތި މަރިޔަނބު",
-      subtitle: "Keeper of the Tooth-Sack",
+      subtitle: "Keeper of the Gunny Sack",
       hp: 165,
       armor: 95,
-      armorName: "Dhaiygoani Sack",
+      armorName: "Gunny Sack",
       speed: 0.36,
       damage: 20,
       attackRate: 1.0,
@@ -239,7 +239,7 @@
       iruDropChance: 0.28,
       threat: "Tough sack · Hushes plants",
       loreFact: "Documented in Hasan Ahmed Manik's Maldivian Myths and Dhivehi children's fables (like Angagadha Mithuraai Angamadu Mithuru): a hunched old woman carrying a woven goani sack of teeth who visits on moonlit nights and exchanges teeth for those who stay silent.",
-      loreAdapt: "Her bursting pearly dhaiygoani sack shields her like armor, and her stern shushing rattle momentarily slows the attack tempo of any plant she tussles with."
+      loreAdapt: "With her face hidden by long black curls, she walks in a faded red libaas. The burlap gunny sack slung over her shoulder shields her, and her shush slows the attacks of plants she tussles with."
     },
     kashi_handi: {
       id: "kashi_handi",
@@ -578,7 +578,7 @@
         S(2.0, 0, K),
         S(7.0, 4, K),
         S(12.0, 2, KH, { banner: "Rashu Foiy · Kashi-Handi vaults the first low plant", announce: "Kashi-Handi leaps over low plants. A tall Dhivehi Ruh stops her jump." }),
-        S(17.0, 1, SM, { banner: "Rashu Foiy · Santhi Mariyambu and her tooth-sack", announce: "Santhi Mariyambu carries a sack that soaks up hits. Keep lobbing." }),
+        S(17.0, 1, SM, { banner: "Rashu Foiy · Santhi Mariyambu and her gunny sack", announce: "Santhi Mariyambu carries a sack that soaks up hits. Keep lobbing." }),
         ...RUN(22, 4.0, [3, 0, 4, 2, 1], [K, KH, SM, K, KH]),
         S(42.0, 2, K, HUGE),
         ...RUN(43.5, 1.4, [0, 4, 1, 3, 2], [KH, K, SM, K, KH, K])

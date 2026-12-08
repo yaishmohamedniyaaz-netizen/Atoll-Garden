@@ -93,10 +93,15 @@
   }
 
   def("santhi_mariyambu", { bob: 0.9, tilt: 0.045, sway: 2.0, lean: 0.15, lunge: 1.8,
-    atk: { arm: { angle: -0.3 }, head: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 } } },
+    atk: { arm: { angle: -0.3 }, hair: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 } } },
   (e, t, m, c) => {
-    stride(e, m, c, "foot-left", "foot-right", 1.6);
-    part(m, "knot", { angle: 0.12 * Math.sin(c.ph * 0.5 + 1) });
+    if (e.stunTimer > 0) return;
+    stride(e, m, c, "leg-far", "leg-near", 1);
+    const drag = Math.sin(c.ph - 0.8);
+    part(m, "hair", { angle: 0.065 * drag });
+    part(m, "sack", { angle: 0.055 * drag });
+    part(m, "sack-hand", { angle: 0.025 * drag });
+    part(m, "arm", { angle: 0.045 * Math.sin(c.ph) });
   }, [{ label: "Sack burst", pose: { maxArmor: 95, armor: 0 }, t: 1 }]);
 
   /* Kashi-Handi: a runner. Legs scissor, the scarf streams, and the vault tucks her into a leap. */
