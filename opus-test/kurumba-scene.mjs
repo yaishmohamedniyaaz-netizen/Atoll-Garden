@@ -42,7 +42,7 @@ async function setUp({ send, nav, evaluate, tap, tapEl }, url, type, extraSpirit
     stepBoard();
   })()`);
   await tapEl("#btn-start-game", true);
-  await evaluate("stepBoard(150)");
+  await evaluate("stepBoard(5); if (document.querySelector('.app-shell.is-intro')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); stepBoard(260); } stepBoard(150)");
 
   for (const [type, col] of [["ruh", 1], ["kashikeyo", 4]]) {
     await tapEl(`[data-tool="${type}"]`, true);

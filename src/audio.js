@@ -334,6 +334,55 @@
       }
     },
 
+    /* ---- Level intro & wave warnings ---- */
+    /* low conch swell as the camera leaves the garden */
+    playIntroSting: function () {
+      if (!this.canPlay("introSting", 1)) return;
+      this.tone(98, 110, 1.6, "sawtooth", 0.035, 0.1);
+      this.tone(147, 165, 1.6, "triangle", 0.03, 0.1);
+      this.boduBeruBeat(84, 0.1, 0.05);
+    },
+    /* soft wind whoosh for each camera slide */
+    playIntroWhoosh: function () {
+      if (!this.canPlay("introWhoosh", 0.4)) return;
+      this.noiseBurst(1.1, 520, 0.6, 0.05, 0, "lowpass");
+      this.noiseBurst(0.8, 1400, 0.9, 0.025, 0.15);
+    },
+    /* Ready… (0) / Set… (1): two rising drum calls */
+    playReadyCall: function (step) {
+      const p = step ? 132 : 104;
+      this.boduBeruBeat(p, 0.16, 0);
+      this.tone(p * 3, p * 3.3, 0.22, "triangle", 0.05, 0.01);
+    },
+    /* PLANT!: a big drum roll-off with a bright chord and sparkle */
+    playPlantCall: function () {
+      this.boduBeruBeat(150, 0.18, 0);
+      this.boduBeruBeat(110, 0.16, 0.08);
+      this.boduBeruBeat(84, 0.2, 0.16);
+      this.tone(523, 523, 0.5, "triangle", 0.06, 0.02);
+      this.tone(659, 659, 0.5, "triangle", 0.05, 0.05);
+      this.tone(784, 784, 0.6, "triangle", 0.045, 0.08);
+      this.sub(55, 0.5, 0.2, 0.16);
+      this.shimmer(0.05, 0.1);
+    },
+    /* huge wave: a rising-falling conch siren over the drums */
+    playHugeWaveSiren: function () {
+      if (!this.canPlay("siren", 2)) return;
+      for (let i = 0; i < 2; i++) {
+        const d = 0.2 + i * 0.9;
+        this.tone(220, 440, 0.45, "sawtooth", 0.045, d);
+        this.tone(440, 220, 0.45, "sawtooth", 0.045, d + 0.45);
+      }
+    },
+    /* final wave: three heavy hits and a long low horn */
+    playFinalWave: function () {
+      this.boduBeruBeat(80, 0.2, 0);
+      this.boduBeruBeat(80, 0.2, 0.32);
+      this.boduBeruBeat(64, 0.24, 0.64);
+      this.tone(82, 73, 2.0, "sawtooth", 0.05, 0.64);
+      this.sub(41, 1.2, 0.24, 0.64);
+    },
+
     playSpiritDefeat: function () {
       if (!this.canPlay("defeat", 0.1)) return;
       this.tone(340, 190, 0.09, "sine", 0.04, 0);

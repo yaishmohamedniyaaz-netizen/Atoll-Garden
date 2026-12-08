@@ -477,6 +477,9 @@
 
     cameraPan: 1.35,
     cameraTargetPan: 0,
+    calloutTimer: 0,
+    calloutQueue: [],
+    introT: 0,
     screenShake: 0,
     banner: null,
 
@@ -551,6 +554,145 @@
     if (tone === "error") feedbackBar.classList.add("is-error");
     else if (tone === "good") feedbackBar.classList.add("is-good");
     else if (tone === "info") feedbackBar.classList.add("is-info");
+  }
+
+  /* ------------------------------------------------------------------------
+     Centered stage callouts (Griffy lettering in the middle of the field):
+     wave titles, Ready… Set… PLANT!, huge-wave and final-wave warnings.
+     ------------------------------------------------------------------------ */
+  const stageCallout = document.getElementById("stage-callout");
+  function showCallout(text, sub, kind, duration) {
+    if (!stageCallout) return;
+    stageCallout.querySelector(".callout-text").textContent = text;
+    const subEl = stageCallout.querySelector(".callout-sub");
+    subEl.textContent = sub || "";
+    subEl.hidden = !sub;
+    stageCallout.className = "stage-callout is-" + (kind || "title");
+    stageCallout.hidden = false;
+    void stageCallout.offsetWidth; /* restart the pop-in animation */
+    stageCallout.classList.add("is-on");
+    state.calloutTimer = duration || 2.2;
+  }
+  function hideCallout() {
+    state.calloutTimer = 0;
+    state.calloutQueue = [];
+    if (stageCallout) { stageCallout.hidden = true; stageCallout.className = "stage-callout"; }
+  }
+  function queueCallout(delay, text, sub, kind, duration, sfx) {
+    state.calloutQueue.push({ delay: delay, text: text, sub: sub, kind: kind, duration: duration, sfx: sfx });
+  }
+  function tickCallouts(dt) {
+    if (state.calloutTimer > 0) {
+      state.calloutTimer -= dt;
+      if (state.calloutTimer <= 0 && stageCallout) stageCallout.hidden = true;
+    }
+    for (let i = state.calloutQueue.length - 1; i >= 0; i--) {
+      const q = state.calloutQueue[i];
+      q.delay -= dt;
+      if (q.delay > 0) continue;
+      state.calloutQueue.splice(i, 1);
+      showCallout(q.text, q.sub, q.kind, q.duration);
+      if (q.sfx && AudioFX[q.sfx]) AudioFX[q.sfx]();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Level intro, PvZ-style: look at the garden, the camera slides right to
+     show the spirits waiting past the coral wall, holds on them with the wave
+     name, slides back, the HUD drops in, then Ready… Set… PLANT!
+     Tap or any key skips straight to Ready… Set… PLANT!
+     ------------------------------------------------------------------------ */
+  const INTRO_PAN = 4.3;
+  function introTimeline(first) {
+    const t = {};
+    t.panOut = first ? 0.8 : 0.35;           /* hold on the garden first */
+    t.look = t.panOut + 1.7;                 /* arrive at the spirits */
+    t.title = t.look + 0.15;
+    t.back = t.look + (first ? 2.4 : 1.7);   /* start sliding home */
+    t.home = t.back + 1.5;
+    t.hud = t.home - 0.35;
+    t.ready = t.home + 0.25;
+    t.set = t.ready + 0.62;
+    t.plant = t.set + 0.62;
+    return t;
+  }
+  function easeInOut(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  function seedIntroSpirits(waveObj) {
+    const spawns = waveObj.spawns || [];
+    const types = [];
+    spawns.forEach(function (sp) { if (types.indexOf(sp.type) < 0) types.push(sp.type); });
+    /* every kind in the wave at least once, padded with repeats like a crowd */
+    const crowd = types.slice();
+    for (let i = 0; crowd.length < Math.min(8, Math.max(types.length, Math.ceil(spawns.length / 3))); i++) {
+      crowd.push(spawns[(i * 7 + 3) % spawns.length].type);
+    }
+    crowd.forEach(function (type, i) {
+      const row = (i * 2 + 1) % CFG.ROWS;
+      const wx = 9.15 + (i % 3) * 0.95 + ((i * 37) % 10) / 22;
+      const e = spawnSpirit(type, row, wx, {});
+      if (e) { e.introPreview = true; e.animSeed = i * 1.7 + 0.4; }
+    });
+  }
+
+  function startIntro(waveObj) {
+    state.phase = "intro";
+    state.introT = 0;
+    state.introFirst = waveObj.number === 1 && !state.endless;
+    state.intro = introTimeline(state.introFirst);
+    state.introSkipped = false;
+    state.cameraPan = state.cameraTargetPan = 0;
+    hideCallout();
+    seedIntroSpirits(waveObj);
+    if (appShell) appShell.classList.add("is-intro");
+    AudioFX.playIntroSting && AudioFX.playIntroSting();
+  }
+
+  function skipIntro() {
+    if (state.phase !== "intro" || state.introSkipped) return;
+    state.introSkipped = true;
+    hideCallout();
+    state.introT = Math.max(state.introT, state.intro.hud - 0.001); /* just before the HUD mark so it still fires */
+  }
+
+  function updateIntro(dt) {
+    const T = state.intro;
+    const prev = state.introT;
+    const t = (state.introT += dt);
+    const crossed = function (mark) { return prev < mark && t >= mark; };
+    let pan;
+    if (state.introSkipped) pan = Math.max(0, state.cameraPan - dt * 9);
+    else if (t < T.panOut) pan = 0;
+    else if (t < T.look) pan = INTRO_PAN * easeInOut((t - T.panOut) / (T.look - T.panOut));
+    else if (t < T.back) pan = INTRO_PAN;
+    else pan = INTRO_PAN * (1 - easeInOut((t - T.back) / (T.home - T.back)));
+    state.cameraPan = state.cameraTargetPan = pan;
+    W3D.setCameraPan(pan);
+
+    if (crossed(T.panOut) && !state.introSkipped) AudioFX.playIntroWhoosh && AudioFX.playIntroWhoosh();
+    if (crossed(T.title) && !state.introSkipped) {
+      const w = state.currentWave;
+      showCallout(state.endless ? "Endless · Wave " + w.number : "Wave " + w.number, w.stage || "", "title", T.back - T.title - 0.1);
+    }
+    if (crossed(T.back) && !state.introSkipped) AudioFX.playIntroWhoosh && AudioFX.playIntroWhoosh();
+    if (crossed(T.hud)) {
+      /* the preview crowd steps back out of sight before play starts */
+      state.spirits = state.spirits.filter(function (e) { return !e.introPreview; });
+      if (appShell) appShell.classList.remove("is-intro");
+    }
+    if (crossed(T.ready)) { showCallout("Ready…", "", "ready", 0.6); AudioFX.playReadyCall && AudioFX.playReadyCall(0); }
+    if (crossed(T.set)) { showCallout("Set…", "", "ready", 0.6); AudioFX.playReadyCall && AudioFX.playReadyCall(1); }
+    if (crossed(T.plant)) {
+      showCallout("PLANT!", "", "plant", 1.0);
+      AudioFX.playPlantCall && AudioFX.playPlantCall();
+      state.phase = "prep";
+      state.cameraPan = state.cameraTargetPan = 0;
+      setFeedback("Wave " + state.currentWave.number + ": " + state.currentWave.tip, "info");
+      syncHUD();
+      syncShelfState();
+      syncPrepControls();
+      syncOverlay();
+    }
   }
 
   function showBanner(text, urgent, duration, extra) {
@@ -806,21 +948,16 @@
     state.projectiles = [];
     state.broomWaves = [];
 
-    /* Gentle dramatic 3D camera intro pan on wave 1 */
-    if (!reducedMotion && waveObj.number === 1) {
-      state.cameraPan = 1.45;
-      state.cameraTargetPan = 0;
-    } else {
-      state.cameraPan = 0;
-      state.cameraTargetPan = 0;
-    }
+    state.cameraPan = 0;
+    state.cameraTargetPan = 0;
+    state.banner = null;
 
-    showBanner(
-      waveObj.number === 1 ? "THAYYAARU! · WAVE 1" : "RAALHU " + waveObj.number + " · WAVE " + waveObj.number,
-      false,
-      2.3,
-      { epic: true, sub: waveObj.stage.toUpperCase(), thaana: waveObj.dhivehi || "" }
-    );
+    if (!reducedMotion) {
+      startIntro(waveObj);
+    } else {
+      hideCallout();
+      showCallout("Wave " + waveObj.number, "PLANT!", "plant", 1.6);
+    }
     setFeedback("Wave " + waveObj.number + ": " + waveObj.tip, "info");
     syncHUD();
     syncShelfState();
@@ -879,11 +1016,7 @@
     state.waveElapsed = 0;
     state.spawnCursor = 0;
     AudioFX.playWaveBanner(false);
-    showBanner("FUREYTHA AN'NANEE!", false, 2.5, {
-      epic: true,
-      sub: state.currentWave.intro || "THE SPIRITS APPROACH THE GOATHI!",
-      thaana: "ފުރޭތަ އަންނަނީ!"
-    });
+    showCallout("The Fureytha are coming!", "", "warn", 2.4);
     setFeedback("Wave " + state.currentWave.number + " underway — " + state.currentWave.tip, "info");
     syncPrepControls();
     syncHUD();
@@ -1075,8 +1208,8 @@
     };
     state.spirits.push(e);
 
-    if (type === "kashi_handi") AudioFX.playSpurClack();
-    else if (type === "santhi_mariyambu") AudioFX.playSackRattle();
+    if (state.phase === "wave" && type === "kashi_handi") AudioFX.playSpurClack();
+    else if (state.phase === "wave" && type === "santhi_mariyambu") AudioFX.playSackRattle();
     return e;
   }
 
@@ -1429,6 +1562,8 @@
     updateAmbient(dt);
 
     if (state.paused || state.dialogPaused) return;
+    tickCallouts(dt);
+    if (state.phase === "intro") { updateIntro(dt); return; }
     if (state.phase !== "prep" && state.phase !== "wave") return;
 
     /* HUD timers & card cooldowns */
@@ -1483,12 +1618,14 @@
         spawnSpirit(sp.type, sp.row, undefined, sp);
         if (sp.flag) {
           AudioFX.playWaveBanner(true);
+          AudioFX.playHugeWaveSiren && AudioFX.playHugeWaveSiren();
           if (!reducedMotion) state.screenShake = Math.max(state.screenShake, 0.32);
-          showBanner(sp.banner || "BODU FUREYTHA RAALHEH!", true, 3.2, {
-            epic: true,
-            sub: sp.sub || "A HUGE WAVE OF SPIRITS APPROACHES!",
-            thaana: sp.thaana || "ބޮޑު ފުރޭތަ ރާޅެއް!"
-          });
+          showCallout("A huge wave of Fureytha is approaching!", "", "warn", 3.2);
+          let lastFlag = true;
+          for (let k = state.spawnCursor; k < spawns.length; k++) if (spawns[k].flag) { lastFlag = false; break; }
+          if (lastFlag && !state.endless && state.waveIndex === AG.WAVES.length - 1) {
+            queueCallout(3.4, "FINAL WAVE", "", "final", 2.6, "playFinalWave");
+          }
         } else if (sp.banner) {
           showBanner(sp.banner, !!sp.urgent, 3.0, {
             epic: !!sp.epic,
@@ -2340,6 +2477,7 @@
 
     if (appShell) {
       appShell.classList.toggle("is-title-phase", state.phase === "title");
+      if (state.phase !== "intro") appShell.classList.remove("is-intro");
     }
 
     const anyOpen = !overlayTitle.hidden || !overlayPause.hidden || !overlayWin.hidden || !overlayLose.hidden;
@@ -2467,6 +2605,7 @@
   canvas.addEventListener("pointerdown", function (e) {
     if (e.button === 2) return;
     AudioFX.unlock();
+    if (state.phase === "intro") { e.preventDefault(); skipIntro(); return; }
     pointerDown = { x: e.clientX, y: e.clientY, type: e.pointerType, id: e.pointerId };
   });
 
@@ -2828,6 +2967,7 @@
   /* Keyboard Controls */
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state.phase === "intro" && !state.activeModalId && (e.key.length === 1 || e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); skipIntro(); return; }
 
     if (state.activeModalId) {
       if (e.key === "Escape") {

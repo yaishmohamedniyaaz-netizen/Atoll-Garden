@@ -87,6 +87,8 @@ async function openBoard(url, width, height, touch) {
     };
     document.getElementById("btn-start-game").click();
     await proof.raf();
+    await new Promise(function(res){if(document.querySelector(".app-shell.is-intro"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));var n=0;(function w(){var b=document.getElementById("btn-send-wave");if((b&&!b.hidden)||n++>600)return res(n);if(window.__tick)window.__tick(4);setTimeout(w,16)})()});
+    await proof.raf();
     proof.state.iru = 2000;
     proof.state.prepRemaining = 100;
     proof.state.cameraPan = proof.state.cameraTargetPan;

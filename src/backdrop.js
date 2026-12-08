@@ -63,7 +63,17 @@
     const rec = images[key];
     if (!rec || !rec.ok) return false;
     ctx.globalAlpha = alpha;
-    ctx.drawImage(rec.img, FIT.ox + shiftX, FIT.oy, IMG_W * FIT.s, IMG_H * FIT.s);
+    const dw = IMG_W * FIT.s, dh = IMG_H * FIT.s, x0 = FIT.ox + shiftX;
+    ctx.drawImage(rec.img, x0, FIT.oy, dw, dh);
+    /* the intro pans right past the painting: continue it with a mirrored copy
+       so sand, wall and sea carry on seamlessly instead of ending in a void */
+    if (x0 + dw < AG.CONFIG.PIXEL_W) {
+      ctx.save();
+      ctx.translate(x0 + 2 * dw, FIT.oy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(rec.img, 0, 0, dw, dh);
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
     return true;
   }

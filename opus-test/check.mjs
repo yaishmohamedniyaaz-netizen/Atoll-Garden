@@ -84,7 +84,7 @@ async function runViewport(name, width, height, touch, shotsOnly) {
   await shot(`${outPrefix}-${name}-title.png`);
   const start = await tapEl("#btn-start-game", touch);
   ok("start button reachable", start.top);
-  await sleep(2600); // let wave-1 intro camera pan settle
+  await sleep(300); await evaluate("new Promise(function(res){if(document.querySelector(\".app-shell.is-intro\"))document.dispatchEvent(new KeyboardEvent(\"keydown\",{key:\"Enter\",bubbles:true}));var n=0;(function w(){var b=document.getElementById(\"btn-send-wave\");if((b&&!b.hidden)||n++>600)return res(n);if(window.__tick)window.__tick(4);setTimeout(w,16)})()})"); await sleep(300); // skip the level intro
   const layout = await evaluate(`(function(){const cv=document.getElementById('game-canvas').getBoundingClientRect();const dock=document.querySelector('.seed-dock').getBoundingClientRect();return {canvas:[cv.left,cv.top,cv.width,cv.height].map(Math.round),dock:[dock.left,dock.top,dock.width,dock.height].map(Math.round),scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight}})()`);
   report.layout = layout;
   ok("no page overflow", layout.scrollW <= width && layout.scrollH <= height, `${layout.scrollW}x${layout.scrollH}`);

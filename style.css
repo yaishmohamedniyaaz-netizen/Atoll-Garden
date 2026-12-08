@@ -1930,3 +1930,81 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 }
 .overlay-title-heading .title-vs { font-family: "Griffy", var(--font-display); font-size: 0.5em; vertical-align: 0.35em; }
 .overlay-title-heading .title-thaana { white-space: normal; }
+
+
+/* ---- Level intro (Dec 8): HUD slides away while the camera previews the spirits ---- */
+.seed-dock, .hud-top, .hud-bottom {
+  transition: translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.35s ease;
+}
+.is-intro .seed-dock { translate: -125% 0; opacity: 0; pointer-events: none; }
+.is-intro .hud-top { translate: 0 -150%; opacity: 0; pointer-events: none; }
+.is-intro .hud-bottom { translate: 0 150%; opacity: 0; pointer-events: none; }
+@media (orientation: portrait) and (max-width: 900px) {
+  .is-intro .seed-dock { translate: 0 125%; }
+}
+
+/* ---- Centered Griffy callouts: wave title, Ready… Set… PLANT!, warnings ---- */
+.stage-callout {
+  --co: #2a120a; --outline: 0.04em 0 0 var(--co), -0.04em 0 0 var(--co), 0 0.04em 0 var(--co), 0 -0.04em 0 var(--co), 0.03em 0.03em 0 var(--co), -0.03em 0.03em 0 var(--co), 0.03em -0.03em 0 var(--co), -0.03em -0.03em 0 var(--co), 0 0.1em 0 #1a0b06, 0 0.14em 0.3em rgba(0, 0, 0, 0.55);
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  padding: 0 6%;
+}
+.stage-callout[hidden] { display: none; }
+.stage-callout .callout-text {
+  font-family: "Griffy", var(--font-display);
+  font-size: clamp(24px, min(15cqh, 8.4cqw), 104px);
+  line-height: 1.05;
+  color: #f3e6c4;
+  text-shadow: var(--outline), 0 0 0.35em rgba(120, 255, 150, 0.25);
+}
+.stage-callout .callout-sub {
+  margin-top: 0.3em;
+  font-family: "Griffy", var(--font-display);
+  font-size: clamp(14px, min(6cqh, 3.4cqw), 40px);
+  color: #ffe2a6;
+  text-shadow: var(--outline);
+}
+.stage-callout.is-on .callout-text { animation: callout-pop 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.stage-callout.is-on .callout-sub { animation: callout-pop 0.42s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.stage-callout.is-ready .callout-text { font-size: clamp(24px, min(17cqh, 9.6cqw), 120px); }
+.stage-callout.is-plant .callout-text {
+  font-size: clamp(24px, min(24cqh, 13.5cqw), 170px);
+  color: #c8f27a;
+  text-shadow: var(--outline), 0 0 0.4em rgba(190, 255, 110, 0.45);
+}
+.stage-callout.is-on.is-plant .callout-text { animation: callout-slam 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.stage-callout.is-warn .callout-text {
+  font-size: clamp(22px, min(10cqh, 5.6cqw), 76px);
+  color: #ff8a5c;
+  text-shadow: var(--outline), 0 0 0.4em rgba(255, 70, 40, 0.5);
+}
+.stage-callout.is-on.is-warn .callout-text { animation: callout-pop 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both, callout-throb 0.7s 0.45s ease-in-out infinite; }
+.stage-callout.is-final .callout-text {
+  font-size: clamp(24px, min(20cqh, 11.3cqw), 140px);
+  color: #ff5a3c;
+  text-shadow: var(--outline), 0 0 0.5em rgba(255, 40, 20, 0.6);
+}
+.stage-callout.is-on.is-final .callout-text { animation: callout-slam 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both, callout-throb 0.8s 0.6s ease-in-out infinite; }
+@keyframes callout-pop {
+  from { opacity: 0; transform: scale(0.55) translateY(12%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes callout-slam {
+  0% { opacity: 0; transform: scale(2.2) rotate(-4deg); }
+  60% { opacity: 1; transform: scale(0.92) rotate(1deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes callout-throb {
+  50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-callout.is-on .callout-text, .stage-callout.is-on .callout-sub { animation: none; }
+}
