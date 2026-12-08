@@ -2614,6 +2614,18 @@
     if (b) { AudioFX.unlock(); AudioFX.playUiClick(); }
   });
 
+  /* Fit the one-line Griffy title to its card. */
+  function fitTitle() {
+    const h = document.querySelector(".overlay-title-heading");
+    if (!h || !h.offsetParent) return;
+    let size = 72;
+    h.style.fontSize = size + "px";
+    while (h.scrollWidth > h.clientWidth + 1 && size > 16) { size -= 1; h.style.fontSize = size + "px"; }
+  }
+  if (document.fonts && document.fonts.load) document.fonts.load('40px "Griffy"').then(fitTitle, fitTitle);
+  global.addEventListener("resize", fitTitle);
+  fitTitle();
+
   /* Tool & UI Button Listeners */
   btnBroom.addEventListener("click", function (e) {
     if (state.paused || state.dialogPaused || (state.phase !== "prep" && state.phase !== "wave")) return;

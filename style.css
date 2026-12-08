@@ -8,6 +8,12 @@
 }
 
 @font-face {
+  font-family: "Griffy";
+  src: url("assets/griffy.ttf") format("truetype");
+  font-display: block;
+}
+
+@font-face {
   font-family: "Faruma";
   src: url("assets/faruma.ttf") format("truetype");
   font-display: swap;
@@ -1908,3 +1914,19 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   text-shadow: 0 1px 0 #4a1a0e;
   letter-spacing: 0.02em;
 }
+
+/* Title (Dec 8): one line, Griffy (OFL) spooky lettering, fitted to the card width by game.js. */
+.overlay-title-heading {
+  font-family: "Griffy", var(--font-display);
+  font-weight: 400;
+  white-space: nowrap;
+  letter-spacing: 0.005em;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.05;
+  color: #f3e6c4;
+  text-shadow: 0 2px 0 #2a120a, 0 4px 0 #1a0b06, 0 0 16px rgba(120, 255, 150, 0.16);
+}
+.overlay-title-heading .title-vs { font-family: "Griffy", var(--font-display); font-size: 0.5em; vertical-align: 0.35em; }
+.overlay-title-heading .title-thaana { white-space: normal; }
