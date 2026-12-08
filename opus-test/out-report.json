@@ -27,7 +27,7 @@
       {
         "label": "seed card reachable",
         "pass": true,
-        "detail": "80x93"
+        "detail": "82x94"
       },
       {
         "label": "seed card selects",
@@ -48,35 +48,35 @@
         "detail": [
           {
             "s": "#btn-broom",
-            "w": 74,
-            "h": 34,
+            "w": 84,
+            "h": 36,
             "top": true,
-            "name": "Q Iloshi Ready"
+            "name": "Iloshi Fathi broom"
           },
           {
             "s": "#btn-udhali",
-            "w": 81,
-            "h": 34,
+            "w": 90,
+            "h": 36,
             "top": true,
-            "name": "X Udhali Dig 50%"
+            "name": "Udhali uproot hoe"
           },
           {
             "s": "#btn-almanac",
-            "w": 66,
+            "w": 38,
             "h": 36,
             "top": true,
-            "name": "Foth"
+            "name": "Foth almanac"
           },
           {
             "s": "#btn-mute",
-            "w": 36,
+            "w": 38,
             "h": 36,
             "top": true,
             "name": "Sound: On"
           },
           {
             "s": "#btn-pause",
-            "w": 73,
+            "w": 38,
             "h": 36,
             "top": true,
             "name": "Pause"
@@ -158,7 +158,7 @@
       {
         "label": "seed card reachable",
         "pass": true,
-        "detail": "75x52"
+        "detail": "70x52"
       },
       {
         "label": "seed card selects",
@@ -179,35 +179,35 @@
         "detail": [
           {
             "s": "#btn-broom",
-            "w": 63,
-            "h": 30,
+            "w": 38,
+            "h": 32,
             "top": true,
-            "name": "Q Iloshi Ready"
+            "name": "Iloshi Fathi broom"
           },
           {
             "s": "#btn-udhali",
-            "w": 70,
-            "h": 30,
+            "w": 38,
+            "h": 32,
             "top": true,
-            "name": "X Udhali Dig 50%"
+            "name": "Udhali uproot hoe"
           },
           {
             "s": "#btn-almanac",
-            "w": 59,
+            "w": 33,
             "h": 32,
             "top": true,
-            "name": "Foth"
+            "name": "Foth almanac"
           },
           {
             "s": "#btn-mute",
-            "w": 32,
+            "w": 33,
             "h": 32,
             "top": true,
             "name": "Sound: On"
           },
           {
             "s": "#btn-pause",
-            "w": 66,
+            "w": 33,
             "h": 32,
             "top": true,
             "name": "Pause"
@@ -246,15 +246,15 @@
     ],
     "layout": {
       "canvas": [
-        86,
+        80,
         0,
-        758,
+        764,
         390
       ],
       "dock": [
         0,
         0,
-        86,
+        80,
         390
       ],
       "scrollW": 844,
@@ -280,15 +280,15 @@
     "layout": {
       "canvas": [
         0,
-        218,
+        255,
         390,
         219
       ],
       "dock": [
         0,
-        690,
+        687,
         390,
-        154
+        157
       ],
       "scrollW": 390,
       "scrollH": 844
