@@ -1833,7 +1833,7 @@
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
           const sc = (pGround.scale / CAM.refScale) * def.scale * 1.10;
-                    const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
+          const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
           const tethering = e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null;
           drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80, 0.27);
 
