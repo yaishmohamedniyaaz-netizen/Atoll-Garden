@@ -2135,6 +2135,7 @@
     }
     worldGrade = painted && AG.Backdrop.grade ? AG.Backdrop.grade() : null;
     drawGroundPlane3D(ctx, state, painted);
+    if (painted && AG.Backdrop.drawGround) AG.Backdrop.drawGround(ctx, state, project);
     if (!painted) {
       drawBackCoralWall3D(ctx);
       drawVerandaBaseAndWalls3D(ctx);

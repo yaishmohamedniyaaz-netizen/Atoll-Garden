@@ -107,6 +107,85 @@
     ctx.restore();
   }
 
+
+  /* Fire Land courtyard: faint lava cracks and smoulder patches on the lane
+     seams (never under a cell centre), a slow warm pulse, and a few embers
+     drifting low over the sand. The static cracks are cached on an offscreen
+     canvas and rebuilt only when the camera pan changes. */
+  const ground = { cvs: null, pan: null };
+  function hash(n) { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+
+  function buildCracks(W, H, project) {
+    if (!ground.cvs) { ground.cvs = global.document.createElement("canvas"); ground.cvs.width = W; ground.cvs.height = H; }
+    const g = ground.cvs.getContext("2d");
+    g.clearRect(0, 0, W, H);
+    const cfg = AG.CONFIG, cx = cfg.CELL_X, cz = cfg.CELL_Z;
+    g.lineCap = "round"; g.lineJoin = "round";
+    let seed = 1;
+    for (let r = 1; r < cfg.ROWS; r++) {
+      /* a few crack runs per lane seam, wandering at most 0.2 of a lane off it */
+      for (let k = 0; k < 3; k++) {
+        let x = (k * 2.7 + hash(seed++) * 1.6 + 0.3) * cx;
+        const pts = [];
+        const len = 3 + Math.floor(hash(seed++) * 3);
+        for (let i = 0; i < len; i++) {
+          pts.push(project(x, 0, r * cz + (hash(seed++) - 0.5) * 0.4));
+          x += (0.35 + hash(seed++) * 0.4) * cx;
+        }
+        if (pts.some(function (p) { return !p.visible; })) continue;
+        [[4, "rgba(255,90,25,0.12)"], [1.5, "rgba(255,160,60,0.42)"]].forEach(function (st) {
+          g.lineWidth = st[0]; g.strokeStyle = st[1]; g.beginPath();
+          pts.forEach(function (p, i) { if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); });
+          g.stroke();
+        });
+      }
+      /* smoulder patches where a seam crosses a column edge */
+      for (let c = 1; c < cfg.COLS; c++) {
+        if (hash(seed++) < 0.55) continue;
+        const p = project(c * cx, 0, r * cz);
+        if (!p.visible) continue;
+        const rad = 9 * p.scale / 40 + 5;
+        const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.6);
+        gr.addColorStop(0, "rgba(255,120,40,0.45)"); gr.addColorStop(1, "rgba(255,80,20,0)");
+        g.save(); g.translate(p.x, p.y); g.scale(1.7, 0.7); g.translate(-p.x, -p.y);
+        g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rad * 1.6, 0, 6.2832); g.fill(); g.restore();
+      }
+    }
+  }
+
+  function fireWeight() {
+    const ease = fade.t * fade.t * (3 - 2 * fade.t);
+    const fireNow = fade.cur === "fireland" ? (fade.t < 1 ? ease : 1) : 0;
+    const firePrev = fade.prev === "fireland" && fade.t < 1 ? 1 - ease : 0;
+    return Math.max(fireNow, firePrev);
+  }
+
+  function drawGround(ctx, state, project) {
+    const w = fireWeight();
+    if (w <= 0.01) return;
+    const cfg = AG.CONFIG, W = cfg.PIXEL_W, H = cfg.PIXEL_H;
+    const pan = Math.round(((state && state.cameraPan) || 0) * 20);
+    if (!ground.cvs || ground.pan !== pan) { ground.pan = pan; buildCracks(W, H, project); }
+    const t = (state && state.time) || global.performance.now() / 1000;
+    const pulse = 0.65 + 0.35 * Math.sin(t * 1.6) + 0.08 * Math.sin(t * 5.3);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = Math.min(1, 0.55 + 0.45 * pulse) * w;
+    ctx.drawImage(ground.cvs, 0, 0, W, H);
+    ctx.globalAlpha = 1;
+    /* embers rising low over the sand */
+    for (let i = 0; i < 14; i++) {
+      const life = (t * (0.06 + (i % 4) * 0.015) + hash(i * 3.1)) % 1;
+      const x = hash(i * 7.7) * (cfg.COLS + 0.5) + Math.sin(t * 0.7 + i) * 0.12 + life * 0.5;
+      const z = hash(i * 5.3 + 2) * cfg.ROWS * cfg.CELL_Z;
+      const p = project(x, 0.05 + life * 0.55, z);
+      if (!p.visible) continue;
+      ctx.fillStyle = "rgba(255," + (140 + (i % 4) * 25) + ",55," + (Math.sin(life * Math.PI) * 0.5 * w).toFixed(3) + ")";
+      ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, state) {
     const wave = state && state.currentWave;
     const want = override || (wave && FILES[wave.palette] ? wave.palette : "hendhunu");
@@ -167,5 +246,5 @@
     return g.a < 0.01 && g.rim < 0.01 ? null : g;
   }
 
-  AG.Backdrop = { draw: draw, grade: grade, ready: firstReady, preloadRest: preloadRest, FIT: FIT, FILES: FILES, current: function () { return fade.cur; } };
+  AG.Backdrop = { draw: draw, drawGround: drawGround, grade: grade, ready: firstReady, preloadRest: preloadRest, FIT: FIT, FILES: FILES, current: function () { return fade.cur; } };
 })(window);

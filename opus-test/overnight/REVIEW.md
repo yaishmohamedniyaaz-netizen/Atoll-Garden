@@ -73,3 +73,9 @@ Done on this worktree's branch `pass/overnight-review` (the `pass/overnight` bra
 5. **Health-bar placement (REVIEW #2, spirits).** Spirit bars now sit 5 px above the rig's painted `height` instead of the old sprite-frame height. Plant bars stay under the feet. Shot: `fix-bars-maghrib.png` (`DAMAGE=1` in `board-shots.mjs` pins spirits at 60%).
 
 Not touched: crowd legibility and frame pacing (#2/#3 beyond bar height), portrait board size (#4), pacing (#7), Bodu's club drop (#8), paint2rig README (#10).
+
+### Later pass (branch pass/overnight)
+
+- **Fire Land ground.** `Backdrop.drawGround` (called from World3D after the ground plane, Fire Land only) adds faint lava cracks and smoulder patches on the lane seams, away from cell centres, with a slow warm pulse and about 14 embers drifting low over the sand. Cracks are cached on an offscreen canvas (rebuilt only when the camera pan changes); per frame it is one drawImage plus 14 small rects. Shot: `final-fireland-2.png`. Still subtle by design; not measured on a real phone.
+- **Bodu's club (REVIEW #8).** The club is no longer in his armour-drop list, so only the plates fall and he keeps the beam he attacks with.
+- **Wave 1 pacing (REVIEW #7), partial.** The first Kuda now arrives at 3 s of the wave (about 19 s after Start, was 22 s). Pulling the rest of the wave, or the flag (41 s), earlier made check-waves' scripted player lose wave 2 and break the cart-free wave 1 check, so that part was left alone; the flag still lands at 41 s.
