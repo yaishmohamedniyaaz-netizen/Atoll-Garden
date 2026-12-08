@@ -213,8 +213,9 @@ kbd {
 }
 
 .seed-card.is-selected {
-  border-color: #4a2c1b;
-  outline: 2px solid #ffdb77;
+  border-color: #3f5940;
+  box-shadow: inset 0 0 0 2px #3f5940, 0 2px 0 #442519;
+  outline: 2px solid #ffdc7e;
   outline-offset: -3px;
   z-index: 2;
 }
@@ -272,11 +273,13 @@ kbd {
 }
 
 .seed-portrait {
-  width: 43px;
+  /* Resizing the backing canvas must not change the portrait's layout size. */
+  contain: size;
+  width: min(43px, calc(100% - 33px));
   height: 49px;
   max-height: 100%;
   object-fit: contain;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   filter: drop-shadow(0 1px 0 #68452535);
 }
 
@@ -331,11 +334,9 @@ kbd {
 .seed-name {
   display: block;
   width: 100%;
-  font: 850 11px/1.15 var(--font-display);
+  font: 850 11px/1.02 var(--font-display);
   color: var(--ink-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 
 .seed-thaana {
@@ -427,6 +428,7 @@ kbd {
 }
 
 .hud-tools,
+.hud-top-right,
 .hud-menu,
 .iru-meta {
   position: relative;
@@ -486,6 +488,9 @@ kbd {
 }
 
 .iru-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
   color: #ffe0a9;
   font: 750 10px/1 var(--font-display);
   letter-spacing: .06em;
@@ -493,8 +498,8 @@ kbd {
 }
 
 .thaana-micro {
-  margin-left: 3px;
   font-size: 10px;
+  line-height: 1;
   letter-spacing: 0;
 }
 
@@ -619,9 +624,8 @@ kbd {
 
 .stage-actions {
   position: absolute;
-  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 43px);
-  right: max(8px, env(safe-area-inset-right, 0px));
-  z-index: 10;
+  top: calc(100% + 3px);
+  right: -1px;
   display: flex;
   align-items: stretch;
   gap: 2px;
@@ -744,8 +748,9 @@ kbd {
 }
 
 .wave-meter {
+  pointer-events: auto;
   flex: 0 0 auto;
-  width: 214px;
+  width: 245px;
   padding: 4px 10px 7px;
 }
 
@@ -881,6 +886,15 @@ kbd {
   background: linear-gradient(90deg, #30231c4d, #30231c14 65%);
 }
 
+.is-title-phase .hud-top,
+.is-title-phase .hud-bottom {
+  visibility: hidden;
+}
+
+.is-title-phase .seed-dock {
+  opacity: .48;
+}
+
 .overlay-card {
   position: relative;
   width: 100%;
@@ -899,6 +913,20 @@ kbd {
   max-width: 515px;
   padding: 23px 26px 26px;
   text-align: left;
+}
+
+.overlay-title::before {
+  content: "";
+  position: absolute;
+  inset: 6px 8px auto auto;
+  width: 9px;
+  height: 32px;
+  transform: rotate(-35deg);
+  background: var(--coir-weave) center / 42px auto;
+  border: 1px solid #704424;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px #382316;
+  pointer-events: none;
 }
 
 @media (orientation: landscape) {
@@ -1037,6 +1065,30 @@ kbd {
 .menu-chip-btn {
   min-height: 34px;
   font-size: .8rem;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: #47251986;
+  border: 1px solid #ab6e43;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.result-stat-item dt {
+  color: #ffe1b3;
+  font: 650 11px/1.2 var(--font-ui);
+}
+
+.result-stat-item dd {
+  margin: 2px 0 0;
+  color: #ffdb94;
+  font: 900 16px/1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ==========================================================================
@@ -1337,8 +1389,8 @@ kbd {
   .seed-card { padding: 2px 4px 3px; }
   .seed-card .hotkey-tag,
   .yard-tool-btn .hotkey-tag { display: none; }
-  .seed-portrait { width: 33px; height: 35px; }
-  .seed-name { font-size: 10.5px; }
+  .seed-portrait { width: min(33px, calc(100% - 33px)); height: 35px; }
+  .seed-name { font-size: 10px; letter-spacing: -.025em; }
 
   .play-stage {
     flex: 1 1 auto;
@@ -1379,15 +1431,10 @@ kbd {
   .hud-menu-btn { min-width: 32px; }
   .ui-svg { width: 22px; height: 22px; }
 
-  .stage-actions {
-    top: calc(max(4px, env(safe-area-inset-top, 0px)) + 37px);
-    right: max(6px, env(safe-area-inset-right, 0px));
-  }
-
   .stage-action { font-size: 12px; min-height: 29px; }
   .action-icon { width: 17px; height: 17px; }
   .gaadiyaa-pill { min-height: 32px; }
-  .feedback-bar { max-width: 350px; font-size: 11px; }
+  .feedback-bar { max-width: 408px; font-size: 11px; }
   .wave-meter { width: 174px; padding: 3px 9px 6px; }
   .wave-num { font-size: 13px; }
   .wave-meter-top { margin-bottom: 3px; }
@@ -1438,23 +1485,18 @@ kbd {
   .iru-value { font-size: 21px; }
   .thaana-micro { font-size: 9px; }
   .yard-tool-btn .hotkey-tag { display: none; }
-  .yard-tool-btn { min-width: 62px; padding: 1px 4px; gap: 3px; }
+  .yard-tool-btn { min-width: 62px; min-height: 32px; padding: 1px 4px; gap: 3px; }
   .tool-icon { width: 20px; height: 20px; }
   .yard-tool-name { font-size: 11px; }
   .yard-tool-sub { font-size: 9px; }
-  .hud-menu-btn { min-width: 32px; }
+  .hud-menu-btn { min-width: 32px; min-height: 32px; }
   .ui-svg { width: 21px; height: 21px; }
 
   .field-viewport {
     flex: 1 1 auto;
     min-height: 195px;
     justify-content: center;
-    background: var(--lacquer-deep);
-  }
-
-  .stage-actions {
-    top: calc(max(6px, env(safe-area-inset-top, 0px)) + 52px);
-    right: 8px;
+    background: linear-gradient(#2d241edc, #2d241eea), var(--wood-grain) center / 360px auto, #34251c;
   }
 
   .hud-bottom {
@@ -1471,8 +1513,15 @@ kbd {
 
   .hud-bottom-left { width: 100%; order: 2; }
   .gaadiyaa-pill { display: none; }
-  .feedback-bar { width: 100%; max-width: none; font-size: 11px; }
-  .wave-meter { order: 1; width: 100%; }
+  .feedback-bar {
+    width: 100%;
+    max-width: none;
+    padding-block: 4px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+  /* Preserve the portrait footer height and the board's vertical centre. */
+  .wave-meter { order: 1; width: 100%; min-height: 42.8px; }
 
   .seed-dock {
     position: relative;
@@ -1490,10 +1539,10 @@ kbd {
   }
 
   .shelf-plants { display: contents; }
-  .seed-card { min-height: 66px; padding: 4px 5px; }
+  .seed-card { height: 66px; padding: 4px 5px; }
   .seed-card .hotkey-tag { display: none; }
-  .seed-portrait { width: 38px; height: 39px; }
-  .seed-name { text-align: center; }
+  .seed-portrait { width: min(38px, calc(100% - 33px)); height: 39px; }
+  .seed-name { font-size: 10.5px; letter-spacing: -.025em; text-align: center; }
 
   .seed-card.gaadiyaa-slot-card {
     display: flex;
@@ -1502,7 +1551,7 @@ kbd {
     --packet: #d4c1a1;
   }
 
-  .gaadiyaa-slot-portrait { width: 46px; height: 32px; }
+  .gaadiyaa-slot-portrait { width: 46px; height: 29px; }
   .gaadiyaa-slot-card .seed-info { align-items: center; gap: 1px; }
   .gaadiyaa-slot-count {
     width: auto;

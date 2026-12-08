@@ -158,21 +158,20 @@
               <span id="btn-pause-label" class="sr-only">Pause</span>
             </button>
           </div>
+          <div class="stage-actions" aria-label="Quick actions">
+            <button id="btn-collect-iru" type="button" class="stage-action collect-action" hidden title="Collect all Iru sun orbs (C)">
+              <svg class="action-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-iru"/></svg>
+              <span>Collect Iru</span>
+              <strong id="iru-count-badge" class="action-count">0</strong>
+            </button>
+            <button id="btn-send-wave" type="button" class="stage-action send-action" hidden title="Start the wave immediately (G)">
+              <svg class="action-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-pennant"/></svg>
+              <span>Start Wave</span>
+              <strong id="prep-timer" class="action-count">16s</strong>
+            </button>
+          </div>
         </div>
       </header>
-
-      <div class="stage-actions" aria-label="Quick actions">
-        <button id="btn-collect-iru" type="button" class="stage-action collect-action" hidden title="Collect all Iru sun orbs (C)">
-          <svg class="action-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-iru"/></svg>
-          <span>Collect Iru</span>
-          <strong id="iru-count-badge" class="action-count">0</strong>
-        </button>
-        <button id="btn-send-wave" type="button" class="stage-action send-action" hidden title="Start the wave immediately (G)">
-          <svg class="action-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-pennant"/></svg>
-          <span>Start Wave</span>
-          <strong id="prep-timer" class="action-count">16s</strong>
-        </button>
-      </div>
 
       <!-- Dominant 3D Pixel-Art Courtyard Canvas -->
       <section class="field-viewport" aria-label="3D pixel-art Atoll Garden courtyard with five lanes and eight plots per lane">
