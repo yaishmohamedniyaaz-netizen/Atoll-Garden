@@ -2142,3 +2142,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .layout-tray-tools .seed-dock { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 .layout-tray-tools .seed-dock .hud-tools { display: contents; }
 .layout-tray-tools .seed-dock .yard-tool-btn { height: 68px !important; min-width: 0 !important; width: auto !important; }
+
+/* layout-top: the wave meter sits at the left edge, so hang its quick actions
+   off its left side instead of its right (Collect Iru was cut off). */
+.layout-top .stage-actions { right: auto !important; left: 0 !important; }

@@ -649,6 +649,8 @@
     handhuvaru: "#7680a4",
     fireland: "#a8604c"
   };
+  /* night only: pull the hue toward the moonlit sky before the multiply */
+  const GROUND_HUE = { handhuvaru: ["#8f86c4", 0.6] };
 
   /* Draws an image onto a projected quad by splitting it into small cells, each
      mapped with an affine transform (perspective is near-affine at this size). */
@@ -709,6 +711,15 @@
       m.drawImage(sandCache.cvs, 0, 0);
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
+      const hue = GROUND_HUE[paletteKey];
+      if (hue) {
+        /* shift the warm sand toward the sky colour first (multiply alone only darkens) */
+        g.globalCompositeOperation = "color";
+        g.globalAlpha = hue[1];
+        g.fillStyle = hue[0];
+        g.fillRect(0, 0, sandCache.cvs.width, sandCache.cvs.height);
+        g.globalAlpha = 1;
+      }
       g.globalCompositeOperation = "multiply";
       g.fillStyle = GROUND_TINT[paletteKey];
       g.fillRect(0, 0, sandCache.cvs.width, sandCache.cvs.height);
