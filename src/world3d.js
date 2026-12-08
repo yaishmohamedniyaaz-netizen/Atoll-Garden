@@ -1858,32 +1858,34 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       /* Sits over the wall and sea band, clear of the five lanes (lanes start at y~135). */
-      const bannerLines = wrapBannerText(ctx, state.banner.text, 374);
+      const bannerLines = wrapBannerText(ctx, state.banner.text, 332);
       const by = 84;
-      const bw = 390;
-      const bh = bannerLines.length > 1 ? 42 : 30;
+      const bw = Math.max(...bannerLines.map(line => ctx.measureText(line).width), 110) + 24;
+      const bh = bannerLines.length > 1 ? 34 : 23;
       const bx = (AG.CONFIG.PIXEL_W - bw) * 0.5;
-      const r = 8;
+      const top = by - bh / 2;
 
       ctx.beginPath();
-      ctx.roundRect(bx, by - bh / 2, bw, bh, r);
-      ctx.fillStyle = "rgba(21, 14, 20, 0.94)";
+      ctx.moveTo(bx + 6, top);
+      ctx.lineTo(bx + bw - 5, top + 1);
+      ctx.lineTo(bx + bw, top + 5);
+      ctx.lineTo(bx + bw - 1, top + bh - 4);
+      ctx.lineTo(bx + bw - 7, top + bh);
+      ctx.lineTo(bx + 3, top + bh - 1);
+      ctx.lineTo(bx, top + bh - 6);
+      ctx.lineTo(bx + 1, top + 5);
+      ctx.closePath();
+      ctx.fillStyle = state.banner.urgent ? "#eebc8d" : "#f4d8ad";
       ctx.fill();
-      ctx.strokeStyle = VAL.vermilion;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = state.banner.urgent ? "#8d462b" : "#84573b";
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      ctx.beginPath();
-      ctx.roundRect(bx + 2.5, by - bh / 2 + 2.5, bw - 5, bh - 5, r - 2);
-      ctx.strokeStyle = VAL.turmeric;
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-
-      ctx.fillStyle = VAL.ivory;
+      ctx.fillStyle = "#44291b";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (let li = 0; li < bannerLines.length; li++) {
-        ctx.fillText(bannerLines[li], 320, by + 0.5 + (li - (bannerLines.length - 1) / 2) * 13);
+        ctx.fillText(bannerLines[li], 320, by + 0.5 + (li - (bannerLines.length - 1) / 2) * 12);
       }
       ctx.restore();
     }
@@ -1947,7 +1949,7 @@
   }
 
   function wrapBannerText(ctx, text, maxW) {
-    ctx.font = '700 11.5px Georgia, "Palatino Linotype", serif';
+    ctx.font = '800 11.5px Fraunces, Georgia, serif';
     const words = String(text).split(" ");
     const lines = [];
     let line = "";
