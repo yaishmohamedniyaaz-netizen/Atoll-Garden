@@ -89,9 +89,15 @@
   }
   initCameraBasis();
 
+  /* Camera pan is a flat 2D scroll of the whole picture (like PvZ), not a 3D
+     camera move: moving the 3D camera made the board shift with perspective while
+     the painted backdrop slid flat, so the ground looked like it was warping. */
+  const SCROLL_PX_PER_PAN = 48;
+  CAM.scrollPan = 0;
   function setCameraPan(panX) {
-    CAM.panX = panX;
+    CAM.scrollPan = panX;
   }
+  function scrollPx() { return CAM.scrollPan * SCROLL_PX_PER_PAN; }
 
   function setDebugOverlay(enabled) {
     DEBUG_OVERLAY = !!enabled;
@@ -119,7 +125,7 @@
 
   /* Exact closed-form 3D ray intersection with ground plane Y = 0 */
   function unprojectGround(sx, sy) {
-    const rx = (sx - CAM.cx) / CAM.focal;
+    const rx = (sx + scrollPx() - CAM.cx) / CAM.focal;
     const ry = -(sy - CAM.cy) / CAM.focal;
     const dirY = CAM.fy + ry * CAM.uy;
     if (dirY >= -0.005) return null;
@@ -623,7 +629,97 @@
     return v - Math.floor(v);
   }
 
+  /* Painted courtyard sand (Dec 8): one hand-painted top-down texture laid onto the
+     ground plane in true perspective. The image spans world x -0.5..8.5 and
+     z -0.2..6.45; its soft transparent margin melts into the backdrop's sand. */
+  const GROUND_TEX = { x0: -0.5, x1: 8.5, z0: -0.2, z1: 6.45, img: null, ok: false };
+  (function loadGroundTexture() {
+    if (typeof Image === "undefined") return;
+    const img = new Image();
+    img.onload = function () { GROUND_TEX.ok = true; sandCache.key = ""; };
+    img.src = "art/ground/courtyard-sand.png";
+    GROUND_TEX.img = img;
+  })();
+  /* time-of-day tint multiplied over the daylight painting */
+  const GROUND_TINT = {
+    hendhunu: null,
+    mendhuru: "#fffaf0",
+    hulhangu: "#bdb6ad",
+    maghrib: "#eab0a0",
+    handhuvaru: "#7680a4",
+    fireland: "#a8604c"
+  };
+
+  /* Draws an image onto a projected quad by splitting it into small cells, each
+     mapped with an affine transform (perspective is near-affine at this size). */
+  function drawGroundTexture(g) {
+    const T = GROUND_TEX, img = T.img;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const NX = 36, NZ = 24;
+    for (let j = 0; j < NZ; j++) {
+      for (let i = 0; i < NX; i++) {
+        const u0 = i / NX, u1 = (i + 1) / NX, v0 = j / NZ, v1 = (j + 1) / NZ;
+        const wx0 = T.x0 + (T.x1 - T.x0) * u0, wx1 = T.x0 + (T.x1 - T.x0) * u1;
+        const wz0 = T.z0 + (T.z1 - T.z0) * v0, wz1 = T.z0 + (T.z1 - T.z0) * v1;
+        const a = project(wx0, 0, wz0), b = project(wx1, 0, wz0), c = project(wx1, 0, wz1), d = project(wx0, 0, wz1);
+        if (!a.visible || !b.visible || !c.visible || !d.visible) continue;
+        /* affine from image cell (sx,sy,sw,sh) to the screen cell, using corners a, b, d */
+        const sx = u0 * iw, sy = v0 * ih, sw = (u1 - u0) * iw, sh = (v1 - v0) * ih;
+        g.save();
+        /* clip slightly larger than the cell so neighbours overlap and no seams show */
+        const cx = (a.x + b.x + c.x + d.x) / 4, cy = (a.y + b.y + c.y + d.y) / 4;
+        const grow = function (p) { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return [p.x + dx / l * 0.6, p.y + dy / l * 0.6]; };
+        const A = grow(a), B = grow(b), C = grow(c), D = grow(d);
+        g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); g.closePath();
+        g.clip();
+        /* average the two triangles' affine maps for a better fit to the trapezoid */
+        const ex = ((b.x - a.x) + (c.x - d.x)) / 2, ey = ((b.y - a.y) + (c.y - d.y)) / 2;
+        const fx = ((d.x - a.x) + (c.x - b.x)) / 2, fy = ((d.y - a.y) + (c.y - b.y)) / 2;
+        g.transform(ex / sw, ey / sw, fx / sh, fy / sh, a.x - (ex * sx / sw + fx * sy / sh) + 0, a.y - (ey * sx / sw + fy * sy / sh));
+        g.drawImage(img, sx - 1, sy - 1, sw + 2, sh + 2, sx - 1, sy - 1, sw + 2, sh + 2);
+        g.restore();
+      }
+    }
+  }
+
+  function buildPaintedSandCanvas(paletteKey) {
+    const W = AG.CONFIG.PIXEL_W, H = AG.CONFIG.PIXEL_H;
+    if (!sandCache.cvs) {
+      sandCache.cvs = document.createElement("canvas");
+      sandCache.cvs.width = W * RENDER_SCALE;
+      sandCache.cvs.height = H * RENDER_SCALE;
+    }
+    if (!sandCache.mask) {
+      sandCache.mask = document.createElement("canvas");
+      sandCache.mask.width = W * RENDER_SCALE;
+      sandCache.mask.height = H * RENDER_SCALE;
+    }
+    const g = sandCache.cvs.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, sandCache.cvs.width, sandCache.cvs.height);
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    drawGroundTexture(g);
+    if (GROUND_TINT[paletteKey]) {
+      /* keep an untinted copy as an alpha mask, tint, then cut back to the mask */
+      const m = sandCache.mask.getContext("2d");
+      m.setTransform(1, 0, 0, 1, 0, 0);
+      m.clearRect(0, 0, sandCache.mask.width, sandCache.mask.height);
+      m.drawImage(sandCache.cvs, 0, 0);
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = GROUND_TINT[paletteKey];
+      g.fillRect(0, 0, sandCache.cvs.width, sandCache.cvs.height);
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(sandCache.mask, 0, 0);
+      g.restore();
+    }
+  }
+
   function buildCheckeredSandCanvas(paletteKey) {
+    if (GROUND_TEX.ok) { buildPaintedSandCanvas(paletteKey); return; }
     const W = AG.CONFIG.PIXEL_W;
     const H = AG.CONFIG.PIXEL_H;
     const cfg = AG.CONFIG;
@@ -2663,6 +2759,9 @@
     const shX = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     const shY = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     if (shX || shY) ctx.translate(shX, shY);
+    const scroll = scrollPx();
+    ctx.save();
+    if (scroll) ctx.translate(-scroll, 0);
 
     /* Painted backdrop replaces sky, sea, palms, house, wall and ground fill.
        The code-drawn scenery stays as a fallback until the painting has loaded. */
@@ -2685,6 +2784,7 @@
     }
     drawIruOrbs(ctx, state, sprites);
     drawParticlesAndBanner(ctx, state);
+    ctx.restore();
 
     if (DEBUG_OVERLAY) {
       drawGeometryRegistrationOverlay(ctx, state);
@@ -2704,6 +2804,7 @@
     cellToWorldCenter: cellToWorldCenter,
     screenToCell: screenToCell,
     screenToRow: screenToRow,
-    render: renderWorld
+    render: renderWorld,
+    scrollPx: scrollPx
   };
 })(window);

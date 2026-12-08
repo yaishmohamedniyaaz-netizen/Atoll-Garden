@@ -620,7 +620,7 @@
      name, slides back, the HUD drops in, then Ready… Set… PLANT!
      Tap or any key skips straight to Ready… Set… PLANT!
      ------------------------------------------------------------------------ */
-  const INTRO_PAN = 4.3;
+  const INTRO_PAN = 5.5; /* x48 px of flat scroll */
   function introTimeline(first) {
     const t = {};
     t.panOut = first ? 0.8 : 0.35;           /* hold on the garden first */
@@ -647,7 +647,7 @@
     }
     crowd.forEach(function (type, i) {
       const row = (i * 2 + 1) % CFG.ROWS;
-      const wx = 9.15 + (i % 3) * 0.95 + ((i * 37) % 10) / 22;
+      const wx = 8.75 + (i % 3) * 0.6 + ((i * 37) % 10) / 30;
       const e = spawnSpirit(type, row, wx, {});
       if (e) { e.introPreview = true; e.animSeed = i * 1.7 + 0.4; }
     });

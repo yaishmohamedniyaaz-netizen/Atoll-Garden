@@ -2129,7 +2129,9 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .layout-top .gaadiyaa-slot-card { display: none !important; }
 .layout-top .play-stage { flex: 1 1 auto !important; min-height: 0; width: 100% !important; }
 .layout-top .hud-top-left { display: none !important; }
-.layout-top.is-intro .seed-dock { translate: 0 -125%; }
+.layout-top.is-intro .seed-dock { translate: none; opacity: 1; }
+.layout-top .seed-dock > * { transition: translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.35s ease; }
+.layout-top.is-intro .seed-dock > * { translate: 0 -140%; opacity: 0; }
 .layout-top.is-title-phase .seed-dock { opacity: 0.48; }
 @media (max-width: 720px) {
   .layout-top .seed-dock .hud-menu-btn { min-width: 30px; padding-inline: 3px; }

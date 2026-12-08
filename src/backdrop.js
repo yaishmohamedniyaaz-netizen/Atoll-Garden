@@ -25,7 +25,7 @@
   /* Alignment: exact 1.15x affine zoom + (-76, -34) shift paired with World3D.CAM
      so the checkered courtyard dominates the screen while preserving sunrise sky,
      palm crowns, porch eave, and 100% locked alignment across all 6 paintings. */
-  const FIT = { s: 0.483, ox: -94.4, oy: -47.8, panShift: 23.0 };
+  const FIT = { s: 0.483, ox: -94.4, oy: -47.8, panShift: 0 }; /* pan is a 2D scroll in world3d.js now */
   const FADE_SECONDS = 1.6;
 
   let override = null;
@@ -67,7 +67,7 @@
     ctx.drawImage(rec.img, x0, FIT.oy, dw, dh);
     /* the intro pans right past the painting: continue it with a mirrored copy
        so sand, wall and sea carry on seamlessly instead of ending in a void */
-    if (x0 + dw < AG.CONFIG.PIXEL_W) {
+    {
       ctx.save();
       ctx.translate(x0 + 2 * dw, FIT.oy);
       ctx.scale(-1, 1);
