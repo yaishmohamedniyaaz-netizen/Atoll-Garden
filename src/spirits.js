@@ -119,17 +119,32 @@
     if (shin) part(m, shin, { angle: -flex });
   }
 
-  def("santhi_mariyambu", { stepLen: 0.22, bob: 0.9, tilt: 0.045, sway: 2.0, lean: 0.15, lunge: 1.8,
+  /* Santhi Mariyambu limps under her dirty sack. The near leg is the bad one: it swings short and stiff,
+     barely lifts, and scuffs forward. Weight drops hard onto it (a hitch down and a lean), then she hurries
+     the good far leg through. The step timing is uneven, so the rhythm reads as a limp, not a walk. */
+  def("santhi_mariyambu", { stepLen: 0.2, bob: 0.5, tilt: 0.02, sway: 1.6, lean: 0.15, lunge: 1.8,
     atk: { arm: { angle: -0.3 }, hair: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 } } },
   (e, t, m, c) => {
-    /* Slow, heavy steps under the libaas; the sack drags a beat behind each step. */
-    leg(m, c, "leg-far", null, 0, { swing: 0.14, lift: 0.9, runSwing: 0.6 });
-    leg(m, c, "leg-near", null, 1, { swing: 0.14, lift: 0.9, runSwing: 0.6 });
-    const drag = c.walk * Math.sin(c.ph - 0.8);
-    part(m, "hair", { angle: 0.065 * drag });
-    part(m, "sack", { angle: 0.055 * drag });
-    part(m, "sack-hand", { angle: 0.025 * drag });
-    part(m, "arm", { angle: 0.045 * c.s });
+    if (!c.walk) {
+      part(m, "hair", { angle: 0.03 * Math.sin(t * 0.8 + (e.animSeed || 0)) });
+      return;
+    }
+    const w = c.ph + 0.5 * Math.sin(c.ph);          /* uneven cadence: long on the good leg, quick off the bad one */
+    const lc = { ...c, ph: w };
+    leg(m, lc, "leg-far", null, 0, { swing: 0.17, lift: 1.1, runSwing: 0.6 });
+    /* bad leg: short stiff swing, no knee, foot scuffs along the ground */
+    part(m, "leg-near", { angle: 0.07 * c.walk * Math.sin(w + PI), x: -0.35 * c.walk * Math.max(0, Math.cos(w + PI)) });
+    /* weight onto the bad leg: hitch down and tip toward it */
+    const onBad = Math.pow(Math.max(0, Math.sin(w)), 2) * c.walk;
+    m.body.y += 1.5 * onBad;
+    m.body.angle -= 0.06 * onBad;
+    m.body.x -= 0.4 * onBad;
+    /* the sack and hair swing a beat after the hitch; the free arm hangs and sways */
+    const drag = c.walk * Math.sin(w - 1.0);
+    part(m, "sack", { angle: 0.07 * drag + 0.03 * onBad });
+    part(m, "sack-hand", { angle: 0.03 * drag });
+    part(m, "hair", { angle: 0.08 * drag });
+    part(m, "arm", { angle: 0.06 * c.walk * Math.sin(w - 0.4) + 0.04 * onBad });
   }, [{ label: "Sack burst", pose: { maxArmor: 95, armor: 0 }, t: 1 }]);
 
   /* Kashi-Handi: a runner. Legs scissor, the scarf streams, and the vault tucks her into a leap. */
