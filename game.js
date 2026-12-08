@@ -2294,7 +2294,7 @@
     AudioFX.playPause(state.paused);
     syncOverlay();
     syncHUD();
-    setFeedback(state.paused ? "Paused. Press Space to resume." : "Back to defending the goathi!", "info");
+    setFeedback(state.paused ? "Paused. Tap Resume, or press Space / P." : "Back to defending the goathi!", "info");
     if (state.paused) btnResumeGame.focus({ preventScroll: true });
     else canvas.focus({ preventScroll: true });
   }
@@ -2458,10 +2458,12 @@
      Drag & drop: pull a seed packet, the Iloshi Fathi or the Udhali straight
      onto the board. A tap still selects, as before.
      ------------------------------------------------------------------------ */
-  const DRAG_START_PX = 7;
+  const DRAG_START_PX = 7;        /* mouse */
+  const DRAG_START_TOUCH_PX = 16; /* a thumb wobbles more than a mouse on a plain tap */
   const TOUCH_LIFT_PX = 30;
   let drag = null;
   let suppressClickUntil = 0;
+  let suppressClickEl = null;
 
   function boardIsLive() {
     return !state.paused && !state.dialogPaused && (state.phase === "prep" || state.phase === "wave");
@@ -2544,6 +2546,7 @@
     if (wasActive) {
       if (!cancelled) dropDrag(e);
       suppressClickUntil = performance.now() + 400;
+      suppressClickEl = drag.sourceEl;
       if (drag.ghost) drag.ghost.remove();
       drag.sourceEl.classList.remove("is-dragging");
       if (drag.pointerType !== "mouse") {
@@ -2566,7 +2569,8 @@
   window.addEventListener("pointermove", function (e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.active) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_START_PX) return;
+      const need = drag.pointerType === "mouse" ? DRAG_START_PX : DRAG_START_TOUCH_PX;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < need) return;
       startDrag(e);
     }
     e.preventDefault();
@@ -2581,11 +2585,15 @@
     if (drag && e.pointerId === drag.id) endDrag(e, true);
   });
   window.addEventListener("blur", function () { if (drag) endDrag(null, true); });
+  /* Rotating the phone mid-drag cancels the drag instead of leaving a ghost stuck on screen. */
+  global.addEventListener("orientationchange", function () { if (drag) endDrag(null, true); });
 
   /* A drag ends with a click on the packet it started from: swallow that one. */
   window.addEventListener("click", function (e) {
-    if (performance.now() < suppressClickUntil) {
+    /* Only the packet the drag came from: a quick tap on Pause right after a drop must still work. */
+    if (performance.now() < suppressClickUntil && suppressClickEl && suppressClickEl.contains(e.target)) {
       suppressClickUntil = 0;
+      suppressClickEl = null;
       e.stopPropagation();
       e.preventDefault();
     }
@@ -2648,11 +2656,8 @@
     /* On phones and tablets, go fullscreen and hold landscape where the browser allows it. */
     const root = document.documentElement;
     if (global.matchMedia && global.matchMedia("(pointer: coarse)").matches && root.requestFullscreen && !document.fullscreenElement) {
-      root.requestFullscreen({ navigationUI: "hide" }).then(function () {
-        if (global.screen && global.screen.orientation && global.screen.orientation.lock) {
-          global.screen.orientation.lock("landscape").catch(function () {});
-        }
-      }).catch(function () {});
+      /* Fullscreen only: no orientation lock, so the game can still turn between portrait and landscape. */
+      root.requestFullscreen({ navigationUI: "hide" }).catch(function () {});
     }
     if (AG.Backdrop && AG.Backdrop.preloadRest) AG.Backdrop.preloadRest();
   });
@@ -2696,6 +2701,16 @@
   if (btnGaadiyaaInfo) btnGaadiyaaInfo.addEventListener("click", showGaadiyaaInfo);
   if (btnGaadiyaaPortrait) btnGaadiyaaPortrait.addEventListener("click", showGaadiyaaInfo);
   global.addEventListener("resize", function () { syncHUD(); });
+  /* iOS can leave the page nudged or zoomed after a rotation, so taps land beside the buttons.
+     Snap it back after every turn and viewport change. */
+  function resetViewportAfterTurn() {
+    if (global.scrollX || global.scrollY) global.scrollTo(0, 0);
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    syncHUD();
+    fitTitle();
+  }
+  global.addEventListener("orientationchange", function () { setTimeout(resetViewportAfterTurn, 250); });
+  if (global.visualViewport) global.visualViewport.addEventListener("resize", resetViewportAfterTurn);
   btnSendWave.addEventListener("click", function () {
     if (state.paused || state.dialogPaused || state.phase !== "prep") return;
     AudioFX.unlock();
@@ -2771,12 +2786,16 @@
         }
       }
     }
+    if (lower === "p" && (state.phase === "prep" || state.phase === "wave")) { e.preventDefault(); togglePause(); return; }
     if (lower === "m") { e.preventDefault(); AudioFX.toggle(); syncMuteUI(); return; }
     if (lower === "f") { e.preventDefault(); openModal(modalAlmanac, btnAlmanac); return; }
     if (key === "Escape") {
       if (state.selectedTool === "broom" || state.selectedTool === "udhali") {
         e.preventDefault();
         selectTool("ruh");
+      } else if (state.phase === "prep" || state.phase === "wave") {
+        e.preventDefault();
+        togglePause();
       }
       return;
     }
