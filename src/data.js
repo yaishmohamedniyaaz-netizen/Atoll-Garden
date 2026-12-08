@@ -303,7 +303,7 @@
       iruDropChance: 0.30,
       threat: "Reaches 2 tiles · Fears chili",
       loreFact: "Famous female spirit from the Amina Bi & Hassan Thakuru tale (Xavier Romero-Frias; Aishath Naazneen oral version; Manik). Associated with an impossibly long umbilical cord thrust through hut walls, finally driven off when Hassan Thakuru cut it and Amina Bi smeared spicy chili-salt paste (lonumirus) on it.",
-      loreAdapt: "Stylized with a glowing coiled indigo sash-tether that whips 2 tiles forward to tap defenders from afar. Spicy Githeyo Mirus shots deal heavy bonus damage and knock her scrambling backward!"
+      loreAdapt: "Hunched and hairy, she lashes her long glowing umbilical cord 2 tiles ahead to strike defenders from afar, freezing to stare before she rushes. Spicy Githeyo Mirus shots deal heavy bonus damage and knock her scrambling backward!"
     },
     safaru_kaiydha: {
       id: "safaru_kaiydha",
