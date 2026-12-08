@@ -239,7 +239,7 @@
       iruDropChance: 0.28,
       threat: "Tough sack · Hushes plants",
       loreFact: "Documented in Hasan Ahmed Manik's Maldivian Myths and Dhivehi children's fables (like Angagadha Mithuraai Angamadu Mithuru): a hunched old woman carrying a woven goani sack of teeth who visits on moonlit nights and exchanges teeth for those who stay silent.",
-      loreAdapt: "With her face hidden by long black curls, she walks in a faded red libaas. The burlap gunny sack slung over her shoulder shields her, and her shush slows the attacks of plants she tussles with."
+      loreAdapt: "Long grey-black locks frame her ashen face, sunken eyes, and crooked teeth. She wears a bright red V-neck libaas and carries a gunny sack that shields her from hits. Her shush slows the attacks of nearby plants."
     },
     kashi_handi: {
       id: "kashi_handi",
