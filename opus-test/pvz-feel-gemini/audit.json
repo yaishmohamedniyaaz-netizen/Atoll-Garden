@@ -1,0 +1,553 @@
+{
+  "wave1Check": {
+    "orbValue": 50,
+    "firstSpawnSpeedMul": 0.56,
+    "firstSpawnEffectiveSpeed": 0.246,
+    "baseSpeed": 0.44
+  },
+  "audits": [
+    {
+      "name": "iPhone 16 Pro (874x402 @3x, safe-L 59, B 21)",
+      "viewport": [
+        874,
+        402
+      ],
+      "dpr": 3,
+      "uaMobile": true,
+      "safeLeftApplied": 59,
+      "overflow": [
+        874,
+        402
+      ],
+      "dock": [
+        59,
+        0,
+        80,
+        402
+      ],
+      "canvas": [
+        139,
+        0,
+        735,
+        402
+      ],
+      "topGap": 277,
+      "topOverlap": false,
+      "minCardW": 70,
+      "minCardH": 53,
+      "minPortW": 68,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 33,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": true
+    },
+    {
+      "name": "iPhone 16 Pro Max (932x430 @3x, safe-L 59, B 21)",
+      "viewport": [
+        932,
+        430
+      ],
+      "dpr": 3,
+      "uaMobile": true,
+      "safeLeftApplied": 59,
+      "overflow": [
+        932,
+        430
+      ],
+      "dock": [
+        59,
+        0,
+        84,
+        430
+      ],
+      "canvas": [
+        143,
+        0,
+        789,
+        430
+      ],
+      "topGap": 319,
+      "topOverlap": false,
+      "minCardW": 74,
+      "minCardH": 57,
+      "minPortW": 72,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 33,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": true
+    },
+    {
+      "name": "iPhone 14 (844x390 @3x, safe-L 47, B 21)",
+      "viewport": [
+        844,
+        390
+      ],
+      "dpr": 3,
+      "uaMobile": true,
+      "safeLeftApplied": 47,
+      "overflow": [
+        844,
+        390
+      ],
+      "dock": [
+        47,
+        0,
+        80,
+        390
+      ],
+      "canvas": [
+        127,
+        0,
+        717,
+        390
+      ],
+      "topGap": 259,
+      "topOverlap": false,
+      "minCardW": 70,
+      "minCardH": 51,
+      "minPortW": 68,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 33,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": true
+    },
+    {
+      "name": "iPhone X/Mini (812x375 @3x, safe-L 47, B 21)",
+      "viewport": [
+        812,
+        375
+      ],
+      "dpr": 3,
+      "uaMobile": true,
+      "safeLeftApplied": 47,
+      "overflow": [
+        812,
+        375
+      ],
+      "dock": [
+        47,
+        0,
+        80,
+        375
+      ],
+      "canvas": [
+        127,
+        0,
+        685,
+        375
+      ],
+      "topGap": 227,
+      "topOverlap": false,
+      "minCardW": 70,
+      "minCardH": 49,
+      "minPortW": 68,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 33,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": true
+    },
+    {
+      "name": "iPhone SE (667x375 @2x, no notch)",
+      "viewport": [
+        667,
+        375
+      ],
+      "dpr": 2,
+      "uaMobile": true,
+      "safeLeftApplied": 0,
+      "overflow": [
+        667,
+        375
+      ],
+      "dock": [
+        0,
+        0,
+        74,
+        375
+      ],
+      "canvas": [
+        74,
+        0,
+        593,
+        375
+      ],
+      "topGap": 183,
+      "topOverlap": false,
+      "minCardW": 64,
+      "minCardH": 50,
+      "minPortW": 62,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 34,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 34,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 31,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 31,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 31,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": true
+    },
+    {
+      "name": "Desktop (1280x720 @1x)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "dpr": 1,
+      "uaMobile": false,
+      "safeLeftApplied": 0,
+      "overflow": [
+        1280,
+        720
+      ],
+      "dock": [
+        8,
+        8,
+        96,
+        704
+      ],
+      "canvas": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "topGap": 498,
+      "topOverlap": false,
+      "minCardW": 82,
+      "minCardH": 94,
+      "minPortW": 76,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 84,
+          "h": 36,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 90,
+          "h": 36,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 38,
+          "h": 36,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 38,
+          "h": 36,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 38,
+          "h": 36,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": false
+    },
+    {
+      "name": "iPhone Portrait (390x844 @3x, safe-T 47, B 34)",
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "uaMobile": true,
+      "safeLeftApplied": 0,
+      "overflow": [
+        390,
+        844
+      ],
+      "dock": [
+        0,
+        661,
+        390,
+        183
+      ],
+      "canvas": [
+        0,
+        264,
+        390,
+        219
+      ],
+      "topGap": -374,
+      "topOverlap": false,
+      "minCardW": 90,
+      "minCardH": 68,
+      "minPortW": 84,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 67,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 72,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 34,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 34,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 34,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": [],
+      "nativeSafeAreaAPI": true
+    },
+    {
+      "name": "iPhone 16 Pro symmetric safe-L59/R59",
+      "viewport": [
+        874,
+        402
+      ],
+      "dpr": 3,
+      "uaMobile": true,
+      "safeLeftApplied": 59,
+      "overflow": [
+        874,
+        402
+      ],
+      "dock": [
+        59,
+        0,
+        80,
+        402
+      ],
+      "canvas": [
+        139,
+        0,
+        735,
+        402
+      ],
+      "topGap": 224,
+      "topOverlap": false,
+      "minCardW": 70,
+      "minCardH": 53,
+      "minPortW": 68,
+      "allPortraitsPainted": true,
+      "allCostsInside": true,
+      "badCells": [],
+      "sec": [
+        {
+          "sel": "#btn-broom",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-udhali",
+          "w": 38,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-almanac",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-mute",
+          "w": 33,
+          "h": 32,
+          "top": true
+        },
+        {
+          "sel": "#btn-pause",
+          "w": 33,
+          "h": 32,
+          "top": true
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

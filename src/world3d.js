@@ -2099,12 +2099,71 @@
       }
       ctx.restore();
 
+      /* Crisp hand-inked Maldivian Iru sun orb matching the painted world & vector rigs */
       ctx.save();
       ctx.globalAlpha = fade;
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(Math.round(p.x), Math.round(p.y));
+      ctx.translate(p.x, p.y);
       ctx.scale(sx, sy);
-      ctx.drawImage(sp.canvas, -sp.ax, -sp.ay);
+
+      const spin = quiet ? 0 : t * 0.55 + orb.phase;
+      const outerR = isDouble ? 13.8 : 11.8;
+      const innerR = isDouble ? 9.6 : 8.2;
+      const coreR = isDouble ? 8.0 : 6.9;
+
+      /* 8-point golden Maldivian sun star with warm cartoon ink outline */
+      ctx.save();
+      ctx.rotate(spin);
+      ctx.beginPath();
+      for (let k = 0; k < 16; k++) {
+        const ang = (k * Math.PI) / 8;
+        const rad = (k & 1) === 0 ? outerR : innerR;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = isDouble ? "#ffcf48" : "#f5ba3b";
+      ctx.fill();
+      ctx.strokeStyle = "#522b12";
+      ctx.lineWidth = 1.25;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.restore();
+
+      /* Warm golden sun disc */
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+      const discGrd = ctx.createRadialGradient(-coreR * 0.28, -coreR * 0.3, coreR * 0.1, 0, 0, coreR);
+      discGrd.addColorStop(0, "#fff8cf");
+      discGrd.addColorStop(0.55, "#ffd452");
+      discGrd.addColorStop(1, "#e89224");
+      ctx.fillStyle = discGrd;
+      ctx.fill();
+      ctx.strokeStyle = "#8a4a17";
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+
+      /* Crisp upper-left sunlit crescent glint */
+      ctx.beginPath();
+      ctx.arc(-coreR * 0.12, -coreR * 0.12, coreR * 0.62, Math.PI * 1.08, Math.PI * 1.72);
+      ctx.strokeStyle = "rgba(255, 252, 224, 0.88)";
+      ctx.lineWidth = 1.35;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      /* Center four-point warm sparkle */
+      ctx.fillStyle = "#fffbe0";
+      ctx.beginPath();
+      const sr = coreR * 0.38;
+      ctx.moveTo(0, -sr);
+      ctx.quadraticCurveTo(sr * 0.18, -sr * 0.18, sr, 0);
+      ctx.quadraticCurveTo(sr * 0.18, sr * 0.18, 0, sr);
+      ctx.quadraticCurveTo(-sr * 0.18, sr * 0.18, -sr, 0);
+      ctx.quadraticCurveTo(-sr * 0.18, -sr * 0.18, 0, -sr);
+      ctx.closePath();
+      ctx.fill();
+
       ctx.restore();
 
       orb.lastSx = p.x;

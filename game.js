@@ -2150,15 +2150,16 @@
       ? wave.stage.split(" · ")[0]
       : wave.stage;
 
-    const spawnFrac = wave && wave.spawns && wave.spawns.length
-      ? state.spawnCursor / wave.spawns.length
-      : 0;
+    const lastSpawnT = wave && wave.spawns && wave.spawns.length
+      ? Math.max(1, wave.spawns[wave.spawns.length - 1].t)
+      : 40;
+    const timeFrac = Math.min(1, state.waveElapsed / lastSpawnT);
     const defeatFrac = state.waveDefeatedSpirits / Math.max(1, state.waveTotalSpirits);
     const pct = state.phase === "win"
       ? 100
       : state.phase === "prep"
       ? 0
-      : Math.min(100, Math.round(Math.max(defeatFrac, spawnFrac * 0.84) * 100));
+      : Math.min(100, Math.round(Math.max(defeatFrac, timeFrac * 0.86) * 100));
     hudWaveBarEl.style.width = pct + "%";
     if (waveHeadMarker) {
       waveHeadMarker.style.left = pct + "%";
@@ -2179,9 +2180,8 @@
         }
       }
       if (waveFlagMarker) {
-        const flagPct = flagIdx >= 0
-          ? Math.min(84, Math.max(25, Math.round((flagIdx / wave.spawns.length) * 84)))
-          : 72;
+        const flagTimeFrac = flagIdx >= 0 ? wave.spawns[flagIdx].t / lastSpawnT : 0.78;
+        const flagPct = Math.min(84, Math.max(45, Math.round(flagTimeFrac * 86)));
         waveFlagMarker.style.left = flagPct + "%";
       }
       if (waveFinalFlag) {
