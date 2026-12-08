@@ -26,12 +26,53 @@
         }
       }
       if (this.ctx && !this.bus) this.buildBus(this.ctx);
-      if (this.ctx && this.ctx.state === "suspended") {
+      /* iOS also reports "interrupted" after a call or the app switcher: resume any non-running state. */
+      if (this.ctx && this.ctx.state !== "running" && this.ctx.state !== "closed") {
         this.ctx.resume().catch(function () {});
       }
       this.unlocked = true;
       return this.ctx;
     },
+
+    /* iPhone: Web Audio follows the ring/silent switch unless the page asks for media playback.
+       audioSession (Safari 16.4+) does that directly; on older iOS a silent looping <audio>
+       element moves the page into the playback category. Both must start from a tap. */
+    primed: false,
+    primeMobile: function () {
+      const ac = this.ctx;
+      try {
+        if (global.navigator && global.navigator.audioSession) global.navigator.audioSession.type = "playback";
+      } catch (_err) {}
+      if (ac) {
+        try {
+          const buf = ac.createBuffer(1, 1, 22050);
+          const src = ac.createBufferSource();
+          src.buffer = buf; src.connect(ac.destination); src.start(0);
+        } catch (_err) {}
+      }
+      if (!this.keepAlive && global.Audio) {
+        try {
+          const rate = 8000, n = 800, b = new ArrayBuffer(44 + n), v = new DataView(b);
+          const w = function (o, str) { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+          w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt ");
+          v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+          v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+          w(36, "data"); v.setUint32(40, n, true);
+          for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+          let bin = ""; const u = new Uint8Array(b);
+          for (let i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
+          const el = new global.Audio("data:audio/wav;base64," + global.btoa(bin));
+          el.loop = true; el.volume = 0.01; el.setAttribute("playsinline", "");
+          this.keepAlive = el;
+        } catch (_err) {}
+      }
+      if (this.keepAlive && this.keepAlive.paused) {
+        const p = this.keepAlive.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+      this.primed = true;
+    },
+    keepAlive: null,
 
     /* Full-range master bus: everything feeds a gentle glue compressor; a short coral-courtyard
        reverb gives hits a room, and a sub-bass shelf lets drums thump on phones with decent speakers. */
@@ -78,7 +119,8 @@
     },
 
     unlock: function () {
-      this.ensure();
+      if (!this.ensure()) return;
+      this.primeMobile();
     },
 
     toggle: function () {
@@ -88,6 +130,7 @@
         this.playIruCollect();
       } else {
         this.stopAmbience();
+        if (this.keepAlive) this.keepAlive.pause();
       }
       return this.enabled;
     },
@@ -464,4 +507,14 @@
   };
 
   AG.Audio = AudioEngine;
+
+  /* Any real tap, click or key unlocks sound: iOS only counts touchend/click, not pointerdown. */
+  ["touchend", "click", "keydown"].forEach(function (type) {
+    global.document.addEventListener(type, function () {
+      if (AudioEngine.enabled && (!AudioEngine.ctx || AudioEngine.ctx.state !== "running" || !AudioEngine.primed)) AudioEngine.unlock();
+    }, { capture: true, passive: true });
+  });
+  global.document.addEventListener("visibilitychange", function () {
+    if (global.document.visibilityState === "visible" && AudioEngine.enabled && AudioEngine.unlocked) AudioEngine.unlock();
+  });
 })(window);
