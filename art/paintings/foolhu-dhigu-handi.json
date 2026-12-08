@@ -2,7 +2,7 @@
   "id": "foolhu_dhigu_handi",
   "name": "Foolhu Dhigu Handi",
   "kind": "spirit",
-  "height": 50,
+  "height": 66,
   "ground": [806, 1215],
   "whiteThreshold": 212,
   "backgroundHoles": [[315, 798], [546, 644], [924, 374]],

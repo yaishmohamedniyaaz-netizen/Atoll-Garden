@@ -67,8 +67,18 @@
     DRIVERS[id] = { pose: makePose(spec, extra), demo: [...demoBase.slice(0, 1), ...demo, ...demoBase.slice(1)] };
   }
 
-  def("kuda_fureytha", { bob: 1.5, tilt: 0.05, sway: 2.6, lean: 0.12, lunge: 2.2,
-    atk: { "front-arm": { angle: -0.6 }, crest: { angle: 0.12 } } });
+  /* Kuda shuffles in short steps, with reaching hands that lag behind the footfalls. */
+  def("kuda_fureytha", { bob: 0.65, tilt: 0.035, lean: 0.12, lunge: 2.2,
+    atk: { "arm-front": { angle: 0.31, sx: 0.09 }, "arm-back": { angle: 0.12 } } },
+  (e, t, m, c) => {
+    const step = e.stunTimer > 0 ? 0 : Math.sin(c.ph);
+    part(m, "leg-front", { angle: 0.14 * step, y: -1.15 * Math.max(0, step) });
+    part(m, "leg-back", { angle: -0.12 * step, y: -1.15 * Math.max(0, -step) });
+    const swing = e.stunTimer > 0 ? 0 : Math.sin(c.ph - 0.65);
+    part(m, "arm-front", { angle: -0.09 * swing });
+    part(m, "arm-back", { angle: 0.06 * swing });
+    part(m, "hair-tuft", { angle: 0.08 * Math.sin(c.ph * 0.5 + 1) });
+  });
 
   /* Alternate two feet: one lifts while the other plants. */
   function stride(e, m, c, left, right, lift) {

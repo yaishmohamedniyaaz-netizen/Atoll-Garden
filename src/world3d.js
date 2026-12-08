@@ -1658,7 +1658,7 @@
               drawState = { ...e, paintAfterPart: {
                 reach(paint) {
                   // Tip of the painted loose end, in Foolhu's rig coordinates.
-                  const tip = toBoard.multiply(paint.getTransform()).transformPoint({ x: -27.3, y: -20.1 });
+                  const tip = toBoard.multiply(paint.getTransform()).transformPoint({ x: -36.1, y: -26.6 });
                   ropeTip = { x: tip.x - dx, y: tip.y - dy };
                 }
               }};
@@ -1677,10 +1677,10 @@
             ctx.moveTo(ropeTip.x, ropeTip.y);
             ctx.quadraticCurveTo((ropeTip.x + x) / 2, (ropeTip.y + y) / 2 + 5 * sc * lash, x, y);
             ctx.strokeStyle = "#421c0b";
-            ctx.lineWidth = 2.6 * sc;
+            ctx.lineWidth = 3.2 * sc;
             ctx.stroke();
             ctx.strokeStyle = "#cf682c";
-            ctx.lineWidth = 1.25 * sc;
+            ctx.lineWidth = 1.55 * sc;
             ctx.stroke();
             ctx.restore();
           }
