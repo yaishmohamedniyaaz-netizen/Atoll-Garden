@@ -193,7 +193,7 @@
     return k < 0.09 ? Math.sin(k / 0.09 * PI) : 0;
   };
   def("foolhu_dhigu_handi", { stepLen: 0.26, bob: 1.1, tilt: 0.05, sway: 1.6, lean: 0.1, lunge: 1.6, runLean: 0.2,
-    atk: { reach: { angle: 0.12, sx: 0.12, sy: -0.08 } } },
+    atk: { reach: { angle: 0.12 } } },
   (e, t, m, c) => {
     const seed = e.animSeed || 0;
     const mode = e.paceMode;
@@ -209,7 +209,7 @@
     m.body.y += 0.9 * fall;
     m.body.angle -= 0.035 * fall;
 
-    /* Keep the cord rooted at the navel and let the coil lag behind each stride. */
+    /* Swing the forearm from the shoulder and let the held slack lag behind it. */
     part(m, "reach", { angle: 0.025 * c.walk * Math.sin(c.ph + 0.6) - 0.065 * rush * c.walk });
     part(m, "cord-tail", { angle: 0.025 * c.walk * Math.sin(c.ph - 0.8), sy: -0.1 * rush * c.walk });
     /* Wet hair lags behind the head: swings after each step and streams back when he runs. */
@@ -241,63 +241,98 @@
       { label: "Freeze", pose: { paceMode: "freeze", paceK: 0.6, walkDist: 0, gaitSpeed: 0, speed: 0.4 }, t: 1 },
       { label: "Rush", pose: { walkDist: 0.13, gaitSpeed: 1.04, speed: 0.4 }, t: 1 }]);
   const foolhuPose = DRIVERS.foolhu_dhigu_handi.pose;
+  // Cord curves use the Foolhu painting's source coordinates.
+  const foolhuScale = 0.0567;
+  const foolhuX = x => (x - 806) * foolhuScale;
+  const foolhuY = y => (y - 1215) * foolhuScale;
+  const foolhuSlack = [
+    [257, 698, 245, 756, 249, 813],
+    [253, 932, 295, 1057, 395, 1138],
+    [448, 1180, 422, 1208, 338, 1217],
+    [264, 1225, 183, 1210, 204, 1180],
+    [225, 1150, 315, 1147, 347, 1171],
+    [369, 1188, 342, 1198, 310, 1191]
+  ];
+  function drawFoolhuCord(ctx, path, width, e) {
+    const hit = e.hitFlash > 0;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const [fraction, dark, light] of [[1, "#151419", "#919095"], [0.72, "#292830", "#a5a3aa"], [0.34, "#484650", "#bcb9c1"]]) {
+      ctx.strokeStyle = hit ? light : dark;
+      ctx.lineWidth = width * foolhuScale * fraction;
+      ctx.stroke(path);
+    }
+  }
   DRIVERS.foolhu_dhigu_handi.pose = (e, t, quiet) => {
     const m = foolhuPose(e, t, quiet);
-    if (e.paintRest || !(e.tetherTimer > 0)) return m;
-    const k = Math.sin(Math.min(1, e.tetherTimer / 0.55) * PI);
-    if (!quiet) m.body.angle -= 0.1 * k;
-    // Replace the painted resting curve while it uncoils. These control
-    // points follow the painting, in source pixels relative to its ground.
-    const scale = 0.0567;
-    const coil = [
-      781, 546, 777, 568, 764, 590, 742, 633, 704, 674, 668, 704,
-      604, 756, 589, 824, 561, 904, 534, 985, 493, 1069, 443, 1114,
-      410, 1144, 351, 1159, 298, 1158, 246, 1159, 220, 1175, 232, 1190,
-      249, 1210, 353, 1213, 429, 1204, 505, 1195, 533, 1167, 488, 1158,
-      460, 1151, 415, 1156, 385, 1183
-    ];
-    let tipX = -47;
-    let tipY = -24;
+    if (e.paintRest) return m;
+    const progress = e.tetherTimer > 0 ? 1 - Math.min(1, e.tetherTimer / 0.55) : 0;
+    const pullback = Math.sin(PI * Math.min(1, progress / 0.33));
+    const throwPhase = Math.max(0, (progress - 0.16) / 0.84);
+    const swing = Math.sin(PI * throwPhase) ** 1.3;
+    const loopPhase = Math.max(0, (progress - 0.23) / 0.77);
+    const lift = Math.sin(PI * loopPhase) ** 1.15;
+    part(m, "reach", { angle: (0.53 * swing - 0.24 * pullback) * (quiet ? 0.46 : 1) });
+    if (!quiet) m.body.angle -= 0.09 * swing;
+
+    // The painted section from the navel stays on the body. The loose span
+    // follows the far side of the fist and is painted behind the knuckles.
+    const angle = m.parts.reach.angle;
+    const gripDx = 389 - 578;
+    const gripDy = 621 - 451;
+    const gripX = 578 + gripDx * Math.cos(angle) - gripDy * Math.sin(angle);
+    const gripY = 451 + gripDx * Math.sin(angle) + gripDy * Math.cos(angle);
+    m.parts["cord-belly"] = { sx: -1, sy: -1 };
+    m.afterPart = {
+      ...m.afterPart,
+      // The board's reach callback adds the old orange extension.
+      reach: undefined,
+      body(ctx, hit) {
+        e.paintAfterPart?.body?.(ctx, hit);
+        const belly = new Path2D();
+        belly.moveTo(foolhuX(704), foolhuY(652));
+        belly.bezierCurveTo(foolhuX(602), foolhuY(739), foolhuX(gripX + 83), foolhuY(gripY + 110),
+          foolhuX(gripX), foolhuY(gripY));
+        drawFoolhuCord(ctx, belly, 28, e);
+      }
+    };
+    if (lift <= 0.005) return m;
+
+    // The fist leads; the hanging loop comes up a beat later and falls back
+    // to its painted resting curve during the follow-through.
+    const tail = m.parts["cord-tail"] || {};
+    m.parts["cord-tail"] = { sx: -1, sy: -1 };
+    let tipX = -24;
+    let tipY = 730;
     const world = AG.World3D;
     if (world && Number.isFinite(e.tetherTargetX)) {
       const origin = world.project(e.wx, 0, e.wz);
       const target = world.project(e.tetherTargetX, 0.42, e.wz);
       const size = origin.scale / world.CAM.refScale * AG.SPIRIT_DEFS.foolhu_dhigu_handi.scale * 1.10;
-      tipX = Math.max(-50, (target.x - origin.x) / size);
-      tipY = (target.y - origin.y) / size;
+      tipX = Math.max(-110, Math.min(170, 806 + (target.x - origin.x) / (size * foolhuScale)));
+      tipY = 1215 + (target.y - origin.y) / (size * foolhuScale);
     }
-    m.parts.reach = { sx: -1, sy: -1 };
-    m.afterPart = {
-      ...m.afterPart,
-      // The board's older reach hook continues the orange lasso.
-      reach: undefined,
-      body(ctx, hit) {
-        e.paintAfterPart?.body?.(ctx, hit);
-        const rootX = (786 - 806) * scale;
-        const rootY = (529 - 1215) * scale;
-        const uncoil = Math.pow(k, 0.7);
-        const path = new Path2D();
-        const points = [];
-        for (let i = 0; i < coil.length; i += 2) {
-          const p = (i + 2) / coil.length;
-          const x = rootX + (tipX - rootX) * p;
-          const y = rootY + (tipY - rootY) * p + 5 * Math.sin(2 * PI * p) * (1 - 0.4 * p);
-          points.push((1 - uncoil) * (coil[i] - 806) * scale + uncoil * x,
-            (1 - uncoil) * (coil[i + 1] - 1215) * scale + uncoil * y);
-        }
-        path.moveTo(rootX, rootY);
-        for (let i = 0; i < points.length; i += 6) {
-          path.bezierCurveTo(points[i], points[i + 1], points[i + 2], points[i + 3], points[i + 4], points[i + 5]);
-        }
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = hit ? "#999497" : "#16151a";
-        ctx.lineWidth = 1.95;
-        ctx.stroke(path);
-        ctx.strokeStyle = hit ? "#b7b2b5" : "#414049";
-        ctx.lineWidth = 0.64;
-        ctx.stroke(path);
+    const thrown = [
+      [267, 677, 218, 704, 163, 706],
+      [100, 704, tipX + 72, tipY - 49, tipX + 20, tipY - 37],
+      [tipX - 42, tipY - 18, tipX - 38, tipY + 43, tipX + 27, tipY + 56],
+      [tipX + 90, tipY + 66, 183, 802, 187, 764],
+      [189, 723, 141, 733, 95, 753],
+      [63, 770, tipX + 29, tipY + 39, tipX, tipY + 15]
+    ];
+    m.afterPart.reach = ctx => {
+      ctx.translate(foolhuX(279), foolhuY(655));
+      ctx.rotate(tail.angle || 0);
+      ctx.scale(1, 1 + (tail.sy || 0));
+      ctx.translate(-foolhuX(279), -foolhuY(655));
+      const slack = new Path2D();
+      slack.moveTo(foolhuX(279), foolhuY(655));
+      const extend = lift * (quiet ? 0.72 : 1);
+      for (let i = 0; i < foolhuSlack.length; i++) {
+        const curve = foolhuSlack[i].map((v, j) => (j % 2 ? foolhuY : foolhuX)(v + (thrown[i][j] - v) * extend));
+        slack.bezierCurveTo(...curve);
       }
+      drawFoolhuCord(ctx, slack, 34, e);
     };
     return m;
   };
