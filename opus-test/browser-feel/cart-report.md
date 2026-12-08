@@ -1,14 +1,24 @@
 # Gaadiyaa repaint
 
+## Handle perspective follow-up
+
+The far handle now reads shorter and higher on all five carts at 874 × 402. The draw code adjusts only the exposed far handle at image load. Its joint, the near handle, the tray, and both wheel contacts retain their positions.
+
+- [Five-cart comparison](cart-before-after.png) against the previous repaint, with matching planted cells and the Hendhunu background.
+- [Refreshed iPhone board](../pvz-feel-gemini/iphone-874x402.png), 874 × 402 viewport at 3×.
+- [844 × 390 board comparison against `live-2026-12-08b`](../rig-output/cart-main-tag-844x390.png). Local review output.
+
+This pass changes `src/world3d.js`, the two screenshots, and this report. The handle spacing is clearest in the crop. The art is for Yaish’s review.
+
+All five requested checks passed. The rig check’s slowest sampled desktop frame was 5.90 ms.
+
+## Original repaint
+
 Built-in ImageGen repainted the wooden cart with both handles reaching left toward the porch. The near wheel is low in front and the farther wheel sits up and to the right. I keyed out the magenta background, including the gaps between spokes, and fitted the cutout to the original 372 × 172 canvas. The draw code places the new tire over the existing near-wheel ground contact. The fallback tiller points left too.
 
 The repaint looks slightly brighter and the far wheel reads smaller at phone size. The art is for Yaish’s review.
 
-- [Five-cart before and after](cart-before-after.png), 874 × 402, same Hendhunu background and planted cells.
-- [Regenerated iPhone board](../pvz-feel-gemini/iphone-874x402.png), 874 × 402 viewport at 3×.
-- [844 × 390 board comparison against `live-2026-12-08b`](../rig-output/cart-main-tag-844x390.png), same background and planted cells. Local review output.
-
-The game changes are in `assets/gaadiyaa-painted.png` and `src/world3d.js`. The two requested screenshots and this report are the review files.
+The original game changes were in `assets/gaadiyaa-painted.png` and `src/world3d.js`.
 
 All five requested checks passed. The first parallel run of the rig timing check exceeded its 8 ms frame limit. It passed when run alone, with a 5.40 ms maximum.
 

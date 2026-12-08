@@ -15,6 +15,26 @@
   const RENDER_SCALE = 2;
   let worldGrade = null; /* set once per frame from AG.Backdrop.grade(); null = no wash (noon) */
   const paintedCart = new Image();
+  let paintedCartSprite = null;
+  paintedCart.addEventListener("load", function () {
+    const sprite = document.createElement("canvas");
+    sprite.width = paintedCart.naturalWidth;
+    sprite.height = paintedCart.naturalHeight;
+    const ctx = sprite.getContext("2d");
+    ctx.drawImage(paintedCart, 0, 0);
+
+    // The exposed upper handle is isolated in this strip of the 372 × 172 painting.
+    const jointX = 162;
+    const top = 67;
+    const height = 17;
+    ctx.clearRect(0, top, jointX, height);
+    // Keep the joint fixed while shortening and lifting the far tip.
+    ctx.translate(jointX, 0);
+    ctx.transform(0.68, 0.05, 0, 1, 0, 0);
+    ctx.translate(-jointX, 0);
+    ctx.drawImage(paintedCart, 0, top, jointX, height, 0, top, jointX, height);
+    paintedCartSprite = sprite;
+  }, { once: true });
   paintedCart.src = "assets/gaadiyaa-painted.png";
 
   /* Empirically selected overhead camera: 39.50 deg pitch (+3.47 deg more
@@ -1593,7 +1613,7 @@
       drawWheelContactShadow(wx, zFar, true);
       drawWheelContactShadow(wx, zNear, false);
 
-      if (paintedCart.naturalWidth) {
+      if (paintedCartSprite) {
         const nearContact = project(wx, bounceY, zNear);
         const width = (xFront - xHandleTip) * nearContact.scale;
         /* The painted near tire touches down at x = 251 on the 372 px canvas. */
@@ -1603,7 +1623,7 @@
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         drawGraded(ctx, left, top, width, height, function (c, dx, dy) {
-          c.drawImage(paintedCart, left + dx, top + dy, width, height);
+          c.drawImage(paintedCartSprite, left + dx, top + dy, width, height);
         });
         ctx.restore();
         return;
