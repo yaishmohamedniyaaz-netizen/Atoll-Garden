@@ -8,6 +8,12 @@
 }
 
 @font-face {
+  font-family: "Faruma";
+  src: url("assets/faruma.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Noto Sans Thaana";
   src: url("assets/noto-sans-thaana.ttf") format("truetype");
   font-weight: 100 900;
@@ -40,7 +46,7 @@
 
   --font-display: "Fraunces", Georgia, serif;
   --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-thaana: "Noto Sans Thaana", "MV Boli", sans-serif;
+  --font-thaana: "Faruma", "Noto Sans Thaana", "MV Boli", sans-serif;
 
   --radius-sm: 6px;
   --radius-md: 10px;

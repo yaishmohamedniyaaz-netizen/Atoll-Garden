@@ -1593,20 +1593,14 @@
       drawWheelContactShadow(wx, zNear, false);
 
       if (paintedCart.naturalWidth) {
-        /* Mirrored (Dec 8): the push handles trail back toward the goathi, not out at the spirits.
-           The span is reflected around the axle so the wheels stay on the same spot. */
-        const left = project(2 * wx - (xFront + CART_TILLER_LEN), deckY + 0.055, wz).x;
-        const right = project(2 * wx - xRear, deckY, zNear).x;
+        const left = project(xRear, deckY, zNear).x;
+        const right = project(xFront + CART_TILLER_LEN, deckY + 0.055, wz).x;
         const top = project(wx, 2 * CART_R + bounceY, zFar).y;
         const bottom = project(wx, bounceY, zNear).y;
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         drawGraded(ctx, left, top, right - left, bottom - top, function (c, dx, dy) {
-          c.save();
-          c.translate(2 * left + (right - left), 0);
-          c.scale(-1, 1);
           c.drawImage(paintedCart, left + dx, top + dy, right - left, bottom - top);
-          c.restore();
         });
         ctx.restore();
         return;
@@ -2349,7 +2343,7 @@
 
         /* Dhivehi Thaana line */
         if (bn.thaana) {
-          ctx.font = '700 11px "Noto Sans Thaana", "MV Boli", sans-serif';
+          ctx.font = '12px "Faruma", "Noto Sans Thaana", "MV Boli", sans-serif';
           ctx.lineWidth = 2.6;
           ctx.strokeStyle = "#240d07";
           ctx.strokeText(bn.thaana, 0, 23);
