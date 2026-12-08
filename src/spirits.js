@@ -22,21 +22,35 @@
       const m = { body: {}, parts: {}, alpha: 1, swayGain: spec.sway ?? 2.2, afterPart: e.paintAfterPart };
       if (quiet || e.paintRest) { m.swayGain = 0; return m; }
       const stunned = e.stunTimer > 0;
-      const ph = (t * (e.slowTimer > 0 ? 2.4 : 4.6) + (e.animSeed || 0)) * PI;
+      /* Gait. In the game the step phase comes from distance walked (e.walkDist, in tiles), so feet keep
+         pace with the ground and stop when the spirit stops. Previews without game state step on a clock. */
+      const inGame = e.walkDist !== undefined;
+      const base = Math.max(0.05, e.speed || 0.4);
+      const speed = inGame ? (e.gaitSpeed || 0) : base;
+      const walk = stunned ? 0 : Math.min(1, speed / (base * 0.45));
+      const run = stunned ? 0 : Math.max(spec.runner ? 0.55 : 0, Math.min(1, (speed / base - 1.35) / 0.9));
+      const stepLen = spec.stepLen ?? 0.3;
+      const ph = inGame
+        ? (e.walkDist / stepLen + (e.animSeed || 0)) * PI
+        : (t * base / stepLen * (e.slowTimer > 0 ? 0.5 : 1) + (e.animSeed || 0)) * PI;
       m.phase = ph;
-      const step = stunned ? 0 : Math.abs(Math.sin(ph));
+      const step = walk * Math.abs(Math.sin(ph));
       const ctx = {
-        ph, step,
+        ph, step, walk, run,
+        /* s: signed stride, -1..1, already zero when standing or stunned. */
+        s: walk * Math.sin(ph),
         a: e.attackAnim > 0 ? Math.sin(PI * (1 - Math.min(1, e.attackAnim / ATTACK))) : 0,
         dying: e.dying || 0
       };
+      const bob = (spec.bob ?? 1.4) * (1 + 0.9 * run);
       m.body = {
-        y: -(spec.bob ?? 1.4) * step,
-        angle: (spec.tilt ?? 0.04) * (stunned ? 0 : Math.sin(ph)) - (spec.lean ?? 0.14) * ctx.a,
+        y: -bob * step,
+        angle: (spec.tilt ?? 0.04) * ctx.s - (spec.lean ?? 0.14) * ctx.a - (spec.runLean ?? 0.12) * run * walk,
         x: -(spec.lunge ?? 2) * ctx.a,
-        sx: 0.025 * Math.cos(ph * 2) * (stunned ? 0 : 1),
-        sy: -0.03 * Math.cos(ph * 2) * (stunned ? 0 : 1)
+        sx: 0.025 * Math.cos(ph * 2) * walk,
+        sy: -0.03 * Math.cos(ph * 2) * walk
       };
+      m.swayGain = (spec.sway ?? 2.2) * (0.35 + 0.65 * walk);
       if (ctx.a) for (const [id, k] of Object.entries(spec.atk || {})) m.parts[id] = mix(m.parts[id] || {}, scaleBy(k, ctx.a));
       if (stunned) m.body.angle += 0.05 * Math.sin(t * 26);
       if (e.hitFlash > 0) {
@@ -76,10 +90,10 @@
   def("kuda_fureytha", { bob: 0.65, tilt: 0.035, lean: 0.12, lunge: 2.2,
     atk: { "arm-front": { angle: 0.31, sx: 0.09 }, "arm-back": { angle: 0.12 } } },
   (e, t, m, c) => {
-    const step = e.stunTimer > 0 ? 0 : Math.sin(c.ph);
+    const step = c.s * (1 + 0.6 * c.run);
     part(m, "leg-front", { angle: 0.14 * step, y: -1.15 * Math.max(0, step) });
     part(m, "leg-back", { angle: -0.12 * step, y: -1.15 * Math.max(0, -step) });
-    const swing = e.stunTimer > 0 ? 0 : Math.sin(c.ph - 0.65);
+    const swing = c.walk * Math.sin(c.ph - 0.65);
     part(m, "arm-front", { angle: -0.09 * swing });
     part(m, "arm-back", { angle: 0.06 * swing });
     part(m, "hair-tuft", { angle: 0.08 * Math.sin(c.ph * 0.5 + 1) });
@@ -87,9 +101,22 @@
 
   /* Alternate two feet: one lifts while the other plants. */
   function stride(e, m, c, left, right, lift) {
-    if (e.stunTimer > 0) return;
-    part(m, left, { y: -lift * Math.max(0, Math.sin(c.ph)), angle: 0.12 * Math.sin(c.ph) });
-    part(m, right, { y: -lift * Math.max(0, -Math.sin(c.ph)), angle: -0.12 * Math.sin(c.ph) });
+    if (!c.walk) return;
+    part(m, left, { y: -lift * c.walk * Math.max(0, Math.sin(c.ph)), angle: 0.12 * c.s });
+    part(m, right, { y: -lift * c.walk * Math.max(0, -Math.sin(c.ph)), angle: -0.12 * c.s });
+  }
+
+  /* A two-bone leg: thigh swings from the hip, the shin folds at the knee while the foot is in the air
+     and locks straight while it carries weight. side 0/1 puts the legs half a cycle apart.
+     Spirits face left, so a positive angle swings the foot forward. */
+  function leg(m, c, thigh, shin, side, o) {
+    if (!c.walk) return;
+    const p = c.ph + side * PI;
+    const reach = (o.swing ?? 0.3) * (1 + (o.runSwing ?? 0.8) * c.run) * c.walk;
+    const swingPhase = Math.max(0, Math.cos(p));           /* >0 while this foot travels forward */
+    const flex = (o.knee ?? 0.45) * (1 + (o.runKnee ?? 0.9) * c.run) * c.walk * Math.pow(swingPhase, 1.4);
+    part(m, thigh, { angle: reach * Math.sin(p) + 0.12 * flex, y: -(o.lift ?? 1.2) * (1 + c.run) * c.walk * swingPhase });
+    if (shin) part(m, shin, { angle: -flex });
   }
 
   def("santhi_mariyambu", { bob: 0.9, tilt: 0.045, sway: 2.0, lean: 0.15, lunge: 1.8,
@@ -100,10 +127,10 @@
   }, [{ label: "Sack burst", pose: { maxArmor: 95, armor: 0 }, t: 1 }]);
 
   /* Kashi-Handi: a runner. Legs scissor, the scarf streams, and the vault tucks her into a leap. */
-  def("kashi_handi", { bob: 1.2, tilt: 0.035, sway: 2.4, lean: 0.1, lunge: 2,
+  def("kashi_handi", { runner: true, stepLen: 0.34, bob: 1.2, tilt: 0.035, sway: 2.4, lean: 0.1, lunge: 2,
     atk: { "arm-front": { angle: -0.4 }, "arm-back": { angle: 0.3 }, "leg-front": { angle: 0.1 } } },
   (e, t, m, c) => {
-    const s = e.stunTimer > 0 ? 0 : Math.sin(c.ph);
+    const s = c.s * (1 + 0.6 * c.run);
     part(m, "leg-front", { angle: 0.2 * s });
     part(m, "leg-back", { angle: -0.2 * s });
     part(m, "arm-front", { angle: 0.14 * s });
@@ -120,10 +147,10 @@
   }, [{ label: "Vault", pose: { vaultTimer: 0.26 }, t: 1 }]);
 
   /* Vigani: a straight-line phantom. Its flame streams backward and the whole body dives forward on a dash. */
-  def("vigani", { bob: 1.0, tilt: 0.03, sway: 2.6, lean: 0.12, lunge: 2.4,
+  def("vigani", { stepLen: 0.3, bob: 1.0, tilt: 0.03, sway: 2.6, lean: 0.12, lunge: 2.4,
     atk: { arm: { angle: -0.5 }, flame: { angle: 0.1 } } },
   (e, t, m, c) => {
-    const s = e.stunTimer > 0 ? 0 : Math.sin(c.ph);
+    const s = c.s * (1 + 0.6 * c.run);
     part(m, "leg-front", { angle: 0.16 * s });
     part(m, "leg-back", { angle: -0.16 * s });
     part(m, "arm", { angle: 0.1 * s });
@@ -137,14 +164,51 @@
     }
   }, [{ label: "Dash", pose: { dashTimer: 0.3 }, t: 1 }]);
 
-  /* Foolhu Dhigu Handi: the rope swings out from his grip on the tether and recoils on a chili hit. */
-  def("foolhu_dhigu_handi", { bob: 0.9, tilt: 0.03, sway: 2.2, lean: 0.1, lunge: 1.6,
+  /* Foolhu Dhigu Handi: a gaunt stalker. He walks hunched with heavy, dragging steps, stops dead to stare,
+     twitches, then rushes forward at a sprint before staggering back into his walk (pace set in game.js).
+     Thigh and shin are separate cut-outs so the knees really bend. Rope and hair trail behind the motion. */
+  const twitch = (t, seed) => {
+    const k = ((t * 1.9 + seed) % 1.3);
+    return k < 0.09 ? Math.sin(k / 0.09 * PI) : 0;
+  };
+  def("foolhu_dhigu_handi", { stepLen: 0.26, bob: 1.1, tilt: 0.05, sway: 1.6, lean: 0.1, lunge: 1.6, runLean: 0.2,
     atk: { reach: { angle: 0.2, sx: 0.15, sy: -0.12 } } },
   (e, t, m, c) => {
-    part(m, "reach", { angle: 0.055 * Math.sin(c.ph + 0.8) });
-    part(m, "hair", { angle: 0.09 * Math.sin(c.ph * 0.5 + 1) });
-    const pulse = 0.07 * Math.sin(t * 4 + (e.animSeed || 0));
+    const seed = e.animSeed || 0;
+    const mode = e.paceMode;
+    const freeze = mode === "freeze" ? Math.sin(Math.min(1, (e.paceK || 0) * 1.25) * PI * 0.5) : 0;
+    const rush = c.run;
+
+    /* Legs: long dragging steps; the knee folds hard in the rush. */
+    leg(m, c, "leg-far", "shin-far", 0, { swing: 0.26, knee: 0.55, lift: 1.3, runSwing: 1.1, runKnee: 1.1 });
+    leg(m, c, "leg-near", "shin-near", 1, { swing: 0.26, knee: 0.55, lift: 1.3, runSwing: 1.1, runKnee: 1.1 });
+
+    /* Hunch: the torso dips onto each footfall with a slight lag, like each step costs him. */
+    const fall = c.walk * Math.pow(Math.abs(Math.sin(c.ph - 0.35)), 3);
+    m.body.y += 0.9 * fall;
+    m.body.angle -= 0.035 * fall;
+
+    /* The rope arm drifts against the stride; in the rush it drags back with the speed. */
+    part(m, "reach", { angle: 0.06 * c.walk * Math.sin(c.ph + PI + 0.6) - 0.18 * rush * c.walk });
+    /* Wet hair lags behind the head: swings after each step and streams back when he runs. */
+    part(m, "hair", { angle: 0.1 * c.walk * Math.sin(c.ph - 1.1) + 0.06 * Math.sin(t * 0.9 + seed) * (1 - c.walk) + 0.26 * rush * c.walk });
+
+    /* Freeze: stops dead, leans in to stare at the defenders, with small nervous twitches. */
+    if (freeze) {
+      m.body.angle -= 0.09 * freeze;
+      m.body.x -= 0.8 * freeze;
+      const tw = twitch(t, seed) * freeze;
+      m.body.angle += 0.05 * tw;
+      m.body.x += 0.6 * tw;
+      part(m, "hair", { angle: -0.07 * tw });
+      part(m, "reach", { angle: 0.05 * tw });
+      m.swayGain *= 0.3;
+    }
+
+    /* The glowing navel breathes; it flares in the freeze and on a lash. */
+    const pulse = 0.07 * Math.sin(t * 4 + seed) + 0.12 * freeze * (0.6 + 0.4 * Math.sin(t * 13));
     part(m, "navel-glow", { sx: pulse, sy: pulse });
+
     if (e.tetherTimer > 0) {
       const k = Math.sin(Math.min(1, e.tetherTimer / 0.55) * PI);
       m.body.angle -= 0.1 * k;
@@ -157,8 +221,13 @@
       m.body.x += 2 * k;
       part(m, "reach", { angle: 0.25 * Math.sin(t * 30) * k });
       part(m, "hair", { angle: -0.2 * k });
+      /* scrambling feet */
+      part(m, "leg-far", { angle: 0.25 * Math.sin(t * 34) * k });
+      part(m, "leg-near", { angle: -0.25 * Math.sin(t * 34) * k });
     }
-  }, [{ label: "Tether lash", pose: { tetherTimer: 0.27 }, t: 1 }, { label: "Chili panic", pose: { panicTimer: 0.4 }, t: 1 }]);
+  }, [{ label: "Tether lash", pose: { tetherTimer: 0.27 }, t: 1 }, { label: "Chili panic", pose: { panicTimer: 0.4 }, t: 1 },
+      { label: "Freeze", pose: { paceMode: "freeze", paceK: 0.6, walkDist: 0, gaitSpeed: 0, speed: 0.4 }, t: 1 },
+      { label: "Rush", pose: { walkDist: 0.13, gaitSpeed: 1.04, speed: 0.4 }, t: 1 }]);
 
   /* Safaru Kaiydha: the sea-mist matriarch. The ladle dips with each step and rises high when she summons. */
   def("safaru_kaiydha", { bob: 0.8, tilt: 0.03, sway: 2.2, lean: 0.12, lunge: 1.6,
@@ -180,7 +249,7 @@
   def("bodu_fureytha", { bob: 1.0, tilt: 0.02, sway: 1.8, lean: 0.1, lunge: 2.2,
     atk: { club: { angle: 0.2, x: -1.2, y: 0.8 }, "arm-right": { angle: -0.14 } } },
   (e, t, m, c) => {
-    const s = e.stunTimer > 0 ? 0 : Math.sin(c.ph);
+    const s = c.s * (1 + 0.6 * c.run);
     part(m, "leg-front", { angle: 0.07 * s });
     part(m, "leg-back", { angle: -0.07 * s });
     part(m, "club", { angle: -0.03 * s });

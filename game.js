@@ -1217,6 +1217,32 @@
     return best;
   }
 
+  /* Foolhu Dhigu Handi stalks: walk, freeze and stare, then a sudden rush, then a stagger.
+     The pattern averages to exactly his listed speed, so wave balance is unchanged. */
+  const FOOLHU_PACE = [
+    { mode: "walk", dur: 2.0, mul: 0.85 },
+    { mode: "freeze", dur: 0.7, mul: 0 },
+    { mode: "rush", dur: 0.8, mul: 2.6 },
+    { mode: "stagger", dur: 0.7, mul: 0.6 }
+  ];
+  const FOOLHU_PACE_LEN = FOOLHU_PACE.reduce(function (a, p) { return a + p.dur; }, 0);
+  function spiritPace(e, dt) {
+    if (e.type !== "foolhu_dhigu_handi" || e.dashTimer > 0) return 1;
+    if (e.paceT === undefined) e.paceT = ((e.animSeed || 0) * 1.7) % FOOLHU_PACE_LEN;
+    e.paceT = (e.paceT + dt) % FOOLHU_PACE_LEN;
+    let t = e.paceT;
+    for (let i = 0; i < FOOLHU_PACE.length; i++) {
+      const p = FOOLHU_PACE[i];
+      if (t < p.dur) {
+        e.paceMode = p.mode;
+        e.paceK = t / p.dur;
+        return p.mul;
+      }
+      t -= p.dur;
+    }
+    return 1;
+  }
+
   function spiritWalkSpeed(e, def) {
     return (e.dashTimer > 0 ? def.dashSpeed : e.speed) * (e.slowTimer > 0 ? 0.5 : 1);
   }
@@ -1768,6 +1794,17 @@
       if (e.hp <= 0) continue;
       const def = SPIRITS[e.type];
 
+      /* Gait: how far and how fast the spirit actually moved last frame drives its legs,
+         so feet step in time with the ground instead of sliding. */
+      if (dt > 0) {
+        const moved = e.gaitLastWx === undefined ? 0 : e.gaitLastWx - e.wx;
+        const stepOk = moved > 0 && moved < 1;
+        e.walkDist = (e.walkDist || 0) + (stepOk ? moved : 0);
+        e.gaitSpeed = (e.gaitSpeed || 0) + ((stepOk ? moved / dt : 0) - (e.gaitSpeed || 0)) * Math.min(1, dt * 9);
+        e.gaitLastWx = e.wx;
+        e.paceMode = null;
+      }
+
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.attackAnim > 0) e.attackAnim -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
@@ -1912,7 +1949,7 @@
           }
         }
       } else {
-        const curSpd = spiritWalkSpeed(e, def);
+        const curSpd = spiritWalkSpeed(e, def) * spiritPace(e, dt);
         e.wx -= curSpd * dt;
 
         /* Left-edge Gaadiyaa trigger or Hirigaa Ge house breach! */
