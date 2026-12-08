@@ -119,16 +119,17 @@
     if (shin) part(m, shin, { angle: -flex });
   }
 
-  def("santhi_mariyambu", { bob: 0.9, tilt: 0.045, sway: 2.0, lean: 0.15, lunge: 1.8,
+  def("santhi_mariyambu", { stepLen: 0.22, bob: 0.9, tilt: 0.045, sway: 2.0, lean: 0.15, lunge: 1.8,
     atk: { arm: { angle: -0.3 }, hair: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 } } },
   (e, t, m, c) => {
-    if (e.stunTimer > 0) return;
-    stride(e, m, c, "leg-far", "leg-near", 1);
-    const drag = Math.sin(c.ph - 0.8);
+    /* Slow, heavy steps under the libaas; the sack drags a beat behind each step. */
+    leg(m, c, "leg-far", null, 0, { swing: 0.14, lift: 0.9, runSwing: 0.6 });
+    leg(m, c, "leg-near", null, 1, { swing: 0.14, lift: 0.9, runSwing: 0.6 });
+    const drag = c.walk * Math.sin(c.ph - 0.8);
     part(m, "hair", { angle: 0.065 * drag });
     part(m, "sack", { angle: 0.055 * drag });
     part(m, "sack-hand", { angle: 0.025 * drag });
-    part(m, "arm", { angle: 0.045 * Math.sin(c.ph) });
+    part(m, "arm", { angle: 0.045 * c.s });
   }, [{ label: "Sack burst", pose: { maxArmor: 95, armor: 0 }, t: 1 }]);
 
   /* Kashi-Handi: a runner. Legs scissor, the scarf streams, and the vault tucks her into a leap. */

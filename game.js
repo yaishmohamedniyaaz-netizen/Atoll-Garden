@@ -164,6 +164,33 @@
     portrait.ratio = ratio;
   }
 
+  /* Spirit portraits (Rashu Foiy cards, wave badge) use the same painted rigs as the board. */
+  function renderSpiritPortrait(canvas, id, centerY) {
+    const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[id];
+    if (!rig || !AG.drawSpiritPreview) {
+      if (Sprites.spirits[id]) renderPortraitCanvas(canvas, Sprites.spirits[id][0], centerY);
+      return;
+    }
+    if (!canvas.dataset.cssW) {
+      canvas.dataset.cssW = canvas.width;
+      canvas.dataset.cssH = canvas.height;
+      canvas.style.width = canvas.width + "px";
+      canvas.style.height = canvas.height + "px";
+    }
+    const k = Math.max(2, Math.ceil(global.devicePixelRatio || 1) + 1);
+    const W = canvas.width = Number(canvas.dataset.cssW) * k;
+    const H = canvas.height = Number(canvas.dataset.cssH) * k;
+    canvas.style.imageRendering = "auto";
+    const box = rig.box || { w: 60, h: 70, ax: 30, ay: 64 };
+    const pad = 2 * k;
+    const s = Math.min((W - pad * 2) / box.w, (H - pad * 2) / box.h);
+    const left = (W - box.w * s) / 2;
+    const top = centerY ? (H - box.h * s) / 2 : H - pad - box.h * s;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, W, H);
+    AG.drawSpiritPreview(ctx, id, left + box.ax * s, top + box.ay * s, s, { paintRest: true }, 0, true);
+  }
+
   function setupPlantPortrait(canvas, id) {
     if (!(AG.RIGS && AG.RIGS[id])) {
       renderPortraitCanvas(canvas, Sprites.plants[id][0]);
@@ -320,7 +347,7 @@
         port.className = "foth-portrait";
         port.width = 56;
         port.height = 56;
-        renderPortraitCanvas(port, Sprites.spirits[id][0]);
+        renderSpiritPortrait(port, id);
 
         const titles = document.createElement("div");
         titles.className = "foth-titles";
@@ -2210,9 +2237,9 @@
     }
 
     const sigSpirit = getWaveSignatureSpirit(wave);
-    if (iconWaveSpirit && sigSpirit !== lastWaveSpiritKey && Sprites.spirits[sigSpirit]) {
+    if (iconWaveSpirit && sigSpirit !== lastWaveSpiritKey) {
       lastWaveSpiritKey = sigSpirit;
-      renderPortraitCanvas(iconWaveSpirit, Sprites.spirits[sigSpirit][0], true);
+      renderSpiritPortrait(iconWaveSpirit, sigSpirit, true);
     }
 
     if (wave && wave.spawns && wave.spawns.length) {
