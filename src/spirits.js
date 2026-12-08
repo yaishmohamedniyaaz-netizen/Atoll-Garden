@@ -40,8 +40,13 @@
       if (ctx.a) for (const [id, k] of Object.entries(spec.atk || {})) m.parts[id] = mix(m.parts[id] || {}, scaleBy(k, ctx.a));
       if (stunned) m.body.angle += 0.05 * Math.sin(t * 26);
       if (e.hitFlash > 0) {
-        const h = Math.min(1, e.hitFlash / 0.13);
-        m.body.sx += 0.05 * h; m.body.sy -= 0.07 * h; m.body.x += 1.1 * h; m.body.angle += 0.05 * h;
+        const h = Math.min(1, e.hitFlash / 0.16);
+        const punch = h * h;
+        m.body.sx += 0.09 * punch;
+        m.body.sy -= 0.11 * punch;
+        m.body.x += 4.2 * h;
+        m.body.y -= 1.4 * Math.sin(h * Math.PI);
+        m.body.angle += 0.14 * h;
       }
       if (extra) extra(e, t, m, ctx);
       if (ctx.dying) {

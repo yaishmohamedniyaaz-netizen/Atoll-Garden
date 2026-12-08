@@ -29,6 +29,7 @@
   const hudWaveStageEl = document.getElementById("hud-wave-stage");
   const hudWaveBarEl = document.getElementById("hud-wave-bar");
   const waveFlagMarker = document.getElementById("wave-flag-marker");
+  const waveFinalFlag = document.getElementById("wave-final-flag");
   const waveHeadMarker = document.getElementById("wave-head-marker");
   const iconWaveSpirit = document.getElementById("icon-wave-spirit");
   const hudCartsEl = document.getElementById("hud-carts");
@@ -138,7 +139,9 @@
     const h = Math.max(1, Math.round(height * ratio));
     if (portrait.paintWidth === w && portrait.paintHeight === h && portrait.ratio === ratio) return;
     const { box } = AG.RIGS[id];
-    const scale = Math.min((w - 4 * ratio) / box.w, (h - 4 * ratio) / box.h);
+    const padX = 1.5 * ratio;
+    const padY = 1.5 * ratio;
+    const scale = Math.min((w - padX * 2) / box.w, (h - padY * 2) / box.h);
     if (scale <= 0) return;
 
     canvas.width = w;
@@ -146,8 +149,15 @@
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    const x = (w - box.w * scale) / 2 + box.ax * scale;
-    const y = h - 2 * ratio - (box.h - box.ay) * scale;
+    const drawW = box.w * scale;
+    let left = (w - drawW) / 2;
+    /* On wide horizontal seed packets, bias slightly left so the corner cost badge stays clear of the face. */
+    if (canvas.classList.contains("seed-portrait") && w > h * 1.12) {
+      const shift = Math.min(7 * ratio, Math.max(0, left - padX));
+      left -= shift;
+    }
+    const x = left + box.ax * scale;
+    const y = h - padY - (box.h - box.ay) * scale;
     AG.drawRigPreview(ctx, id, x, y, scale, null, 0.4);
     portrait.paintWidth = w;
     portrait.paintHeight = h;
@@ -175,6 +185,7 @@
       btn.setAttribute("data-tool", id);
       btn.setAttribute("role", "radio");
       btn.setAttribute("aria-checked", id === "mirihi" ? "true" : "false");
+      btn.setAttribute("aria-label", def.name + ", " + def.cost + " Iru — " + def.role);
       btn.title = def.hint;
 
       const cdOverlay = document.createElement("span");
@@ -223,7 +234,23 @@
       btn.appendChild(topRow);
       btn.appendChild(info);
 
+      let pressTimer = 0;
+      const clearPress = function () {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = 0; }
+      };
+      btn.addEventListener("pointerdown", function () {
+        clearPress();
+        pressTimer = setTimeout(function () {
+          pressTimer = 0;
+          setFeedback(def.name + " (" + def.thaana + ") · " + def.cost + " Iru — " + def.role + ".", "info");
+        }, 360);
+      });
+      btn.addEventListener("pointerup", clearPress);
+      btn.addEventListener("pointercancel", clearPress);
+      btn.addEventListener("pointerleave", clearPress);
+
       btn.addEventListener("click", function (e) {
+        clearPress();
         if (state.paused || state.dialogPaused || (state.phase !== "prep" && state.phase !== "wave")) return;
         AudioFX.unlock();
         selectTool(id);
@@ -472,6 +499,8 @@
 
     hudFlashTimer: 0,
     hudWarnTimer: 0,
+    feedbackAge: 0,
+    winSparkleTimer: 0,
     nextId: 1
   };
 
@@ -490,14 +519,75 @@
 
   function setFeedback(text, tone) {
     feedbackBar.textContent = text;
-    feedbackBar.classList.remove("is-error", "is-good", "is-info");
+    state.feedbackAge = 0;
+    feedbackBar.classList.remove("is-error", "is-good", "is-info", "is-quiet");
     if (tone === "error") feedbackBar.classList.add("is-error");
     else if (tone === "good") feedbackBar.classList.add("is-good");
     else if (tone === "info") feedbackBar.classList.add("is-info");
   }
 
-  function showBanner(text, urgent, duration) {
-    state.banner = { text: text, urgent: !!urgent, timer: duration || 2.6 };
+  function showBanner(text, urgent, duration, extra) {
+    const dur = duration || 2.6;
+    state.banner = Object.assign(
+      { text: text, urgent: !!urgent, timer: dur, duration: dur, epic: false, sub: "", thaana: "" },
+      extra || {}
+    );
+  }
+
+  function getIruBankCanvasTarget() {
+    const cRect = canvas.getBoundingClientRect();
+    const pEl = (hudIruPill && hudIruPill.querySelector(".iru-icon")) || hudIruPill;
+    if (!cRect.width || !cRect.height || !pEl) return { x: 46, y: 22 };
+    const bRect = pEl.getBoundingClientRect();
+    if (!bRect.width || !bRect.height) return { x: 46, y: 22 };
+    const cx = bRect.left + bRect.width * 0.5;
+    const cy = bRect.top + bRect.height * 0.5;
+    return {
+      x: Math.max(8, Math.min(CFG.PIXEL_W - 8, ((cx - cRect.left) / cRect.width) * CFG.PIXEL_W)),
+      y: Math.max(8, Math.min(CFG.PIXEL_H - 8, ((cy - cRect.top) / cRect.height) * CFG.PIXEL_H))
+    };
+  }
+
+  function triggerIruBankPop() {
+    if (!hudIruPill) return;
+    hudIruPill.classList.remove("is-pop");
+    void hudIruPill.offsetWidth;
+    hudIruPill.classList.add("is-pop");
+    state.hudFlashTimer = Math.max(state.hudFlashTimer, 0.45);
+  }
+
+  function spawnPlantDust(wx, wz) {
+    /* Expanding coral-sand ground thump ring */
+    state.particles.push({
+      wx: wx, wy: 0.04, wz: wz,
+      vx: 0, vy: 0, vz: 0, gravity: 0,
+      size: 13, ring: true,
+      color: "#fff2cc",
+      life: 0.34, maxLife: 0.34
+    });
+    /* Soft circular kashiveli sand dust puffs rising around the base */
+    const puffN = reducedMotion ? 3 : 8;
+    const puffCols = ["#f6e6c5", "#e2c89e", "#fff4d9", "#d4b486"];
+    for (let i = 0; i < puffN; i++) {
+      const ang = (i / puffN) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const spd = 0.55 + Math.random() * 0.85;
+      state.particles.push({
+        wx: wx + Math.cos(ang) * 0.16,
+        wy: 0.08 + Math.random() * 0.06,
+        wz: wz + Math.sin(ang) * 0.12,
+        vx: Math.cos(ang) * spd,
+        vy: 0.45 + Math.random() * 0.7,
+        vz: Math.sin(ang) * spd * 0.45,
+        gravity: 1.4,
+        size: 4.5 + Math.random() * 3.0,
+        puff: true,
+        color: puffCols[i % puffCols.length],
+        life: 0.36 + Math.random() * 0.22,
+        maxLife: 0.58
+      });
+    }
+    /* Crisp leaf + pebble motes */
+    spawnParticles(wx, 0.14, wz, 7, ["#f5e8cc", "#c7b392", "#7bc950", "#ffe49a"], 0.65, 1.7, 2, 3.6);
   }
 
   function addFloatText(wx, wy, wz, text, color, screenSpace) {
@@ -538,22 +628,31 @@
   }
 
   function spawnIruOrb(wx, wz, startWy, value, fromSky) {
-    const wy = fromSky ? 4.4 : startWy;
+    const wy = fromSky ? 3.15 : startWy;
     const p = W3D.project(wx, wy, wz);
+    /* Wave 1 doubles every Iru pickup so the opening level feels welcoming and lush. */
+    const waveMult = state.currentWave && state.currentWave.number === 1 ? 2 : 1;
+    const orbValue = (value || 25) * waveMult;
     state.irus.push({
       id: state.nextId++,
       wx: wx,
+      swayBaseWx: wx,
       wz: wz,
       wy: wy,
       targetWx: wx + (fromSky ? 0 : (Math.random() - 0.5) * 0.45),
       targetWz: wz + (fromSky ? 0 : (Math.random() - 0.5) * 0.25),
-      vy: fromSky ? -1.2 : 2.1,
+      vy: fromSky ? -0.64 : 2.55,
       fromSky: !!fromSky,
       landed: false,
-      value: value || 25,
-      life: 9.5,
+      bounceTimer: 0,
+      value: orbValue,
+      life: 10.5,
       phase: Math.random() * Math.PI * 2,
       collecting: false,
+      collectPop: 0,
+      flyT: 0,
+      startSx: p.x,
+      startSy: p.y,
       sx: p.x,
       sy: p.y,
       lastSx: p.x,
@@ -563,9 +662,9 @@
 
   function addIru(amount, wx, wz, label) {
     state.iru += amount;
-    state.hudFlashTimer = 0.42;
+    state.hudFlashTimer = 0.48;
     if (wx !== undefined && wz !== undefined) {
-      addFloatText(wx, 0.9, wz, label || ("+" + amount + " Iru"), "#ffe87a");
+      addFloatText(wx, 0.95, wz, label || ("+" + amount + " Iru"), "#ffe87a");
     }
     syncHUD();
     syncShelfState();
@@ -575,13 +674,18 @@
     if (!orb || orb.collecting) return;
     orb.collecting = true;
     const p = W3D.project(orb.wx, orb.wy, orb.wz);
+    orb.startSx = p.x;
+    orb.startSy = p.y;
     orb.sx = p.x;
     orb.sy = p.y;
+    orb.flyT = 0;
+    orb.collectPop = 1.0;
     state.stats.irusCollected += 1;
     addIru(orb.value, orb.wx, orb.wz);
+    triggerIruBankPop();
     if (manual) {
       AudioFX.playIruCollect();
-      spawnParticles(orb.wx, orb.wy, orb.wz, 6, ["#ffe866", "#fffbe0", "#f0b429"], 0.6, 1.8, 2, 3);
+      spawnParticles(orb.wx, orb.wy, orb.wz, 9, ["#ffe866", "#fffbe0", "#f4b938", "#ffffff"], 0.8, 2.2, 2.2, 3.8);
     }
     syncPrepControls();
   }
@@ -661,7 +765,7 @@
     state.waveTotalSpirits = waveObj.spawns.length;
     state.waveDefeatedSpirits = 0;
     state.threatSummary = computeThreatSummary(waveObj);
-    state.skyIruTimer = 6.5;
+    state.skyIruTimer = waveObj.number === 1 ? 3.8 : 6.5;
 
     if (!keepGarden) {
       state.grid = createEmptyGrid();
@@ -676,14 +780,19 @@
 
     /* Gentle dramatic 3D camera intro pan on wave 1 */
     if (!reducedMotion && waveObj.number === 1) {
-      state.cameraPan = 1.95;
+      state.cameraPan = 1.45;
       state.cameraTargetPan = 0;
     } else {
       state.cameraPan = 0;
       state.cameraTargetPan = 0;
     }
 
-    showBanner("WAVE " + waveObj.number + " · " + waveObj.stage.toUpperCase(), false, 2.4);
+    showBanner(
+      waveObj.number === 1 ? "THAYYAARU! · WAVE 1" : "RAALHU " + waveObj.number + " · WAVE " + waveObj.number,
+      false,
+      2.3,
+      { epic: true, sub: waveObj.stage.toUpperCase(), thaana: waveObj.dhivehi || "" }
+    );
     setFeedback("Wave " + waveObj.number + ": " + waveObj.tip, "info");
     syncHUD();
     syncShelfState();
@@ -742,7 +851,11 @@
     state.waveElapsed = 0;
     state.spawnCursor = 0;
     AudioFX.playWaveBanner(false);
-    showBanner(state.currentWave.intro || "THE SPIRITS APPROACH THE GOATHI!", false, 3.0);
+    showBanner("FUREYTHA AN'NANEE!", false, 2.5, {
+      epic: true,
+      sub: state.currentWave.intro || "THE SPIRITS APPROACH THE GOATHI!",
+      thaana: "ފުރޭތަ އަންނަނީ!"
+    });
     setFeedback("Wave " + state.currentWave.number + " underway — " + state.currentWave.tip, "info");
     syncPrepControls();
     syncHUD();
@@ -825,7 +938,8 @@
     state.grid[row][col] = pl;
     state.plants.push(pl);
     AudioFX.playPlant();
-    spawnParticles(pos.x, 0.1, pos.z, 9, ["#f0e4cc", "#c7b392", "#73c24f"], 0.5, 1.5, 2, 3.5);
+    if (!reducedMotion) state.screenShake = Math.max(state.screenShake, 0.075);
+    spawnPlantDust(pos.x, pos.z);
     setFeedback("Planted " + def.name + " (" + def.thaana + ") in Lane " + (row + 1) + ".", "good");
 
     /* Switch back to Dhivehi Ruh after placing an instant (Dhunburi, Githeyo Mirus) so players don't misclick */
@@ -894,9 +1008,10 @@
   /* ------------------------------------------------------------------------
      7. Spirit Spawning, Damage & Folklore Mechanics
      ------------------------------------------------------------------------ */
-  function spawnSpirit(type, row, customX) {
+  function spawnSpirit(type, row, customX, opts) {
     const def = SPIRITS[type];
     if (!def) return null;
+    const speedMul = opts && opts.speedMul ? opts.speedMul : 1;
     const e = {
       id: state.nextId++,
       type: type,
@@ -907,7 +1022,7 @@
       maxHp: def.hp,
       armor: def.armor || 0,
       maxArmor: def.armor || 0,
-      speed: def.speed,
+      speed: def.speed * speedMul,
       attackTimer: 0.25,
       attackAnim: 0,
       hitFlash: 0,
@@ -957,7 +1072,10 @@
       addFloatText(e.wx, 1.45, e.wz, "DHUNBURI POP!", "#ffe055");
     }
 
-    e.hitFlash = 0.13;
+    e.hitFlash = 0.16;
+    if (!opts.bypassArmor) {
+      spawnParticles(e.wx - 0.1, 0.65, e.wz, 3, ["#fff7d6", "#ffcf73", "#ffffff"], 0.5, 1.4, 1.8, 3.0);
+    }
 
     if (e.armor > 0 && !opts.bypassArmor) {
       const previousArmor = e.armor;
@@ -1229,6 +1347,26 @@
         }
       }
     }
+
+    /* Celebratory golden sparkles during the Win screen moment */
+    if (state.phase === "win" && !reducedMotion) {
+      state.winSparkleTimer -= dt;
+      if (state.winSparkleTimer <= 0) {
+        state.winSparkleTimer = 0.18;
+        const rx = 0.4 + Math.random() * (CFG.COLS - 0.8);
+        const rz = 0.5 + Math.random() * (CFG.ROWS * CFG.CELL_Z - 1.0);
+        spawnParticles(rx, 0.25, rz, 4, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 0.5, 1.8, 2.2, 4.2);
+      }
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+        pt.wx += pt.vx * dt;
+        pt.wz += pt.vz * dt;
+        pt.wy += pt.vy * dt;
+        pt.vy -= pt.gravity * 0.45 * dt;
+      }
+    }
   }
 
   function update(dt) {
@@ -1240,11 +1378,17 @@
     /* HUD timers & card cooldowns */
     if (state.hudFlashTimer > 0) {
       state.hudFlashTimer -= dt;
-      if (state.hudFlashTimer <= 0) hudIruPill.classList.remove("is-gain");
+      if (state.hudFlashTimer <= 0) hudIruPill.classList.remove("is-gain", "is-pop");
     }
     if (state.hudWarnTimer > 0) {
       state.hudWarnTimer -= dt;
       if (state.hudWarnTimer <= 0) hudIruPill.classList.remove("is-warn");
+    }
+    if (state.phase === "wave") {
+      state.feedbackAge += dt;
+      if (state.feedbackAge > 3.6 && !feedbackBar.classList.contains("is-error")) {
+        feedbackBar.classList.add("is-quiet");
+      }
     }
     if (state.errorCellFlash) {
       state.errorCellFlash.timer -= dt;
@@ -1254,8 +1398,17 @@
       state.broomCooldown = Math.max(0, state.broomCooldown - dt);
     }
     AG.PLANT_ORDER.forEach(function (id) {
-      if (state.cardCooldowns[id] > 0) {
-        state.cardCooldowns[id] = Math.max(0, state.cardCooldowns[id] - dt);
+      const prev = state.cardCooldowns[id] || 0;
+      if (prev > 0) {
+        const next = Math.max(0, prev - dt);
+        state.cardCooldowns[id] = next;
+        if (prev > 0.05 && next <= 0.05 && cardRefs[id]) {
+          const btn = cardRefs[id].btn;
+          btn.classList.remove("is-ready-pop");
+          void btn.offsetWidth;
+          btn.classList.add("is-ready-pop");
+          AudioFX.playCardReady();
+        }
       }
     });
 
@@ -1271,12 +1424,21 @@
       while (state.spawnCursor < spawns.length && spawns[state.spawnCursor].t <= state.waveElapsed) {
         const sp = spawns[state.spawnCursor];
         state.spawnCursor += 1;
-        spawnSpirit(sp.type, sp.row);
+        spawnSpirit(sp.type, sp.row, undefined, sp);
         if (sp.flag) {
           AudioFX.playWaveBanner(true);
-          showBanner(sp.banner || "A HUGE WAVE OF SPIRITS APPROACHES!", true, 3.0);
+          if (!reducedMotion) state.screenShake = Math.max(state.screenShake, 0.32);
+          showBanner(sp.banner || "BODU FUREYTHA RAALHEH!", true, 3.2, {
+            epic: true,
+            sub: sp.sub || "A HUGE WAVE OF SPIRITS APPROACHES!",
+            thaana: sp.thaana || "ބޮޑު ފުރޭތަ ރާޅެއް!"
+          });
         } else if (sp.banner) {
-          showBanner(sp.banner, false, 3.2);
+          showBanner(sp.banner, !!sp.urgent, 3.0, {
+            epic: !!sp.epic,
+            sub: sp.sub || "",
+            thaana: sp.thaana || ""
+          });
         }
         if (sp.announce) setFeedback(sp.announce, "info");
       }
@@ -1765,23 +1927,37 @@
     }
 
     /* Update Floating Iru Sun Orbs */
+    const bankTarget = state.irus.some(function (o) { return o.collecting; }) ? getIruBankCanvasTarget() : null;
     for (let i = state.irus.length - 1; i >= 0; i--) {
       const orb = state.irus[i];
+      if (orb.bounceTimer > 0) orb.bounceTimer = Math.max(0, orb.bounceTimer - dt);
       if (orb.collecting) {
-        orb.sx += (36 - orb.sx) * Math.min(1, dt * 11);
-        orb.sy += (20 - orb.sy) * Math.min(1, dt * 11);
-        if (Math.hypot(orb.sx - 36, orb.sy - 20) < 12) {
+        orb.collectPop = Math.max(0, (orb.collectPop || 0) - dt * 5.5);
+        orb.flyT = Math.min(1, (orb.flyT || 0) + dt * 2.55);
+        const u = 1 - Math.pow(1 - orb.flyT, 3);
+        const tx = bankTarget ? bankTarget.x : 46;
+        const ty = bankTarget ? bankTarget.y : 22;
+        const arcLift = Math.sin(u * Math.PI) * 34;
+        orb.sx = orb.startSx + (tx - orb.startSx) * u;
+        orb.sy = orb.startSy + (ty - orb.startSy) * u - arcLift;
+        if (orb.flyT >= 1) {
           state.irus.splice(i, 1);
+          triggerIruBankPop();
+          AudioFX.playIruBankPop();
           syncPrepControls();
         }
         continue;
       }
 
       if (orb.fromSky) {
-        if (orb.wy > 0.34) {
+        if (!orb.landed) {
           orb.wy = Math.max(0.34, orb.wy + orb.vy * dt);
-        } else {
-          orb.landed = true;
+          orb.wx = orb.swayBaseWx + Math.sin(state.time * 1.9 + orb.phase) * 0.14;
+          if (orb.wy <= 0.34) {
+            orb.landed = true;
+            orb.bounceTimer = 0.42;
+            spawnParticles(orb.wx, 0.08, orb.wz, 4, ["#fff5c2", "#f6c24a"], 0.35, 0.9, 1.8, 3.0);
+          }
         }
       } else if (!orb.landed) {
         orb.wx += (orb.targetWx - orb.wx) * Math.min(1, dt * 4);
@@ -1791,6 +1967,8 @@
         if (orb.wy <= 0.32) {
           orb.wy = 0.32;
           orb.landed = true;
+          orb.bounceTimer = 0.44;
+          spawnParticles(orb.wx, 0.08, orb.wz, 4, ["#fff5c2", "#f6c24a"], 0.35, 0.9, 1.8, 3.0);
         }
       }
 
@@ -1854,12 +2032,14 @@
 
     if (!state.endless && state.waveIndex >= AG.WAVES.length - 1) {
       state.phase = "win";
+      state.winSparkleTimer = 0;
       AudioFX.playVictory();
+      spawnParticles(4.0, 0.8, 3.0, 26, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 1.0, 3.2, 2.5, 5.0);
       renderResultStats(winStatsEl);
       syncOverlay();
       syncHUD();
       syncPrepControls();
-      setFeedback("Victory! Your Feydhoo goathi stood bright through Handhuvaru night!", "good");
+      setFeedback("Kaamiyaabu! Your Feydhoo goathi stood bright through Handhuvaru night!", "good");
       return;
     }
 
@@ -1970,11 +2150,15 @@
       ? wave.stage.split(" · ")[0]
       : wave.stage;
 
+    const spawnFrac = wave && wave.spawns && wave.spawns.length
+      ? state.spawnCursor / wave.spawns.length
+      : 0;
+    const defeatFrac = state.waveDefeatedSpirits / Math.max(1, state.waveTotalSpirits);
     const pct = state.phase === "win"
       ? 100
       : state.phase === "prep"
       ? 0
-      : Math.min(100, Math.round((state.waveDefeatedSpirits / Math.max(1, state.waveTotalSpirits)) * 100));
+      : Math.min(100, Math.round(Math.max(defeatFrac, spawnFrac * 0.84) * 100));
     hudWaveBarEl.style.width = pct + "%";
     if (waveHeadMarker) {
       waveHeadMarker.style.left = pct + "%";
@@ -1996,9 +2180,12 @@
       }
       if (waveFlagMarker) {
         const flagPct = flagIdx >= 0
-          ? Math.min(88, Math.max(25, Math.round((flagIdx / wave.spawns.length) * 100)))
+          ? Math.min(84, Math.max(25, Math.round((flagIdx / wave.spawns.length) * 84)))
           : 72;
         waveFlagMarker.style.left = flagPct + "%";
+      }
+      if (waveFinalFlag) {
+        waveFinalFlag.hidden = !(!state.endless && wave.number === AG.WAVES.length);
       }
       if (hudWaveMeter) {
         const surgeLive = state.phase === "wave" && flagIdx >= 0 && state.spawnCursor > flagIdx;

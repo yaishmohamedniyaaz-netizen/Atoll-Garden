@@ -39,14 +39,14 @@
     z: 23.573,
     lookY: 0.0,
     lookZ: 3.125,
-    cx: 344,
-    cy: 225,
-    focal: 1315,
+    cx: 319.6,
+    cy: 224.75,
+    focal: 1512.25,
     fy: 0,
     fz: 0,
     uy: 0,
     uz: 0,
-    refScale: 49.62,
+    refScale: 57.07,
     pitchDeg: 39.5
   };
 
@@ -523,8 +523,220 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Shared Ground Plane (wy = 0): 5x8 Yard Lanes, Kerbs & Porch Apron
+     3. Shared Ground Plane (wy = 0): Checkered Swept Kashiveli Coral Sand
+     Cached on an offscreen 2x canvas (rebuilt only on palette or camera-pan
+     change) so the painted 5x8 checkerboard + raked broom grooves cost <0.1ms.
      ------------------------------------------------------------------------ */
+  const SAND_THEMES = {
+    hendhunu: {
+      light: "rgba(255, 242, 206, 0.37)",
+      dark: "rgba(148, 78, 30, 0.17)",
+      rakeHi: "rgba(255, 248, 224, 0.13)",
+      rakeLo: "rgba(118, 62, 24, 0.085)",
+      edgeHi: "rgba(255, 246, 218, 0.22)",
+      seam: "rgba(112, 58, 24, 0.13)",
+      border: "rgba(96, 48, 20, 0.20)",
+      pebble: "rgba(255, 248, 228, 0.24)"
+    },
+    mendhuru: {
+      light: "rgba(255, 252, 236, 0.40)",
+      dark: "rgba(166, 110, 48, 0.19)",
+      rakeHi: "rgba(255, 254, 244, 0.15)",
+      rakeLo: "rgba(138, 88, 34, 0.085)",
+      edgeHi: "rgba(255, 252, 236, 0.24)",
+      seam: "rgba(128, 82, 34, 0.12)",
+      border: "rgba(112, 70, 28, 0.18)",
+      pebble: "rgba(255, 252, 238, 0.26)"
+    },
+    hulhangu: {
+      light: "rgba(232, 218, 188, 0.25)",
+      dark: "rgba(52, 38, 26, 0.21)",
+      rakeHi: "rgba(238, 226, 200, 0.11)",
+      rakeLo: "rgba(40, 28, 20, 0.10)",
+      edgeHi: "rgba(236, 224, 198, 0.16)",
+      seam: "rgba(42, 30, 22, 0.14)",
+      border: "rgba(34, 24, 16, 0.22)",
+      pebble: "rgba(235, 224, 202, 0.18)"
+    },
+    maghrib: {
+      light: "rgba(255, 214, 178, 0.28)",
+      dark: "rgba(110, 34, 44, 0.21)",
+      rakeHi: "rgba(255, 224, 194, 0.12)",
+      rakeLo: "rgba(88, 26, 36, 0.10)",
+      edgeHi: "rgba(255, 222, 192, 0.18)",
+      seam: "rgba(86, 26, 34, 0.14)",
+      border: "rgba(70, 20, 28, 0.22)",
+      pebble: "rgba(255, 228, 202, 0.20)"
+    },
+    handhuvaru: {
+      light: "rgba(210, 224, 248, 0.24)",
+      dark: "rgba(24, 28, 58, 0.25)",
+      rakeHi: "rgba(222, 236, 255, 0.11)",
+      rakeLo: "rgba(18, 22, 48, 0.11)",
+      edgeHi: "rgba(218, 232, 255, 0.16)",
+      seam: "rgba(20, 24, 52, 0.15)",
+      border: "rgba(14, 18, 42, 0.24)",
+      pebble: "rgba(224, 238, 255, 0.18)"
+    },
+    fireland: {
+      light: "rgba(238, 172, 120, 0.20)",
+      dark: "rgba(38, 12, 12, 0.27)",
+      rakeHi: "rgba(255, 198, 146, 0.10)",
+      rakeLo: "rgba(30, 8, 8, 0.12)",
+      edgeHi: "rgba(255, 188, 134, 0.14)",
+      seam: "rgba(32, 10, 8, 0.16)",
+      border: "rgba(24, 8, 6, 0.25)",
+      pebble: "rgba(255, 190, 136, 0.16)"
+    }
+  };
+
+  const sandCache = { cvs: null, key: "" };
+
+  function sandHash(n) {
+    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
+
+  function buildCheckeredSandCanvas(paletteKey) {
+    const W = AG.CONFIG.PIXEL_W;
+    const H = AG.CONFIG.PIXEL_H;
+    const cfg = AG.CONFIG;
+    if (!sandCache.cvs) {
+      sandCache.cvs = document.createElement("canvas");
+      sandCache.cvs.width = W * RENDER_SCALE;
+      sandCache.cvs.height = H * RENDER_SCALE;
+    }
+    const g = sandCache.cvs.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, sandCache.cvs.width, sandCache.cvs.height);
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+
+    const theme = SAND_THEMES[paletteKey] || SAND_THEMES.hendhunu;
+    const totalX = cfg.COLS * cfg.CELL_X;
+    const totalZ = cfg.ROWS * cfg.CELL_Z;
+
+    /* Subtle courtyard ground inset shadow framing the entire 5x8 swept kashiveli grid */
+    strokeQuad3D(g, [-0.03, 0, -0.04], [totalX + 0.03, 0, -0.04], [totalX + 0.03, 0, totalZ + 0.04], [-0.03, 0, totalZ + 0.04], theme.border, 1.8);
+
+    for (let r = 0; r < cfg.ROWS; r++) {
+      const z0 = r * cfg.CELL_Z;
+      const z1 = (r + 1) * cfg.CELL_Z;
+      for (let c = 0; c < cfg.COLS; c++) {
+        const x0 = c * cfg.CELL_X;
+        const x1 = (c + 1) * cfg.CELL_X;
+        const isLight = ((r + c) & 1) === 0;
+        const seed = r * 19 + c * 7 + 1;
+
+        const tl = project(x0, 0, z0);
+        const tr = project(x1, 0, z0);
+        const br = project(x1, 0, z1);
+        const bl = project(x0, 0, z1);
+
+        g.save();
+        g.beginPath();
+        g.moveTo(tl.x, tl.y);
+        g.lineTo(tr.x, tr.y);
+        g.lineTo(br.x, br.y);
+        g.lineTo(bl.x, bl.y);
+        g.closePath();
+        g.fillStyle = isLight ? theme.light : theme.dark;
+        g.fill();
+        g.clip();
+
+        /* Gentle organic brush variation per tile so adjacent cells look hand-swept */
+        const grad = g.createLinearGradient(tl.x, tl.y, br.x, br.y);
+        if (isLight) {
+          grad.addColorStop(0, "rgba(255, 250, 232, 0.10)");
+          grad.addColorStop(1, "rgba(160, 102, 52, 0.06)");
+        } else {
+          grad.addColorStop(0, "rgba(255, 240, 210, 0.04)");
+          grad.addColorStop(1, "rgba(92, 46, 18, 0.09)");
+        }
+        g.fillStyle = grad;
+        g.fillRect(Math.min(tl.x, bl.x) - 2, tl.y - 2, Math.max(tr.x, br.x) - Math.min(tl.x, bl.x) + 4, br.y - tl.y + 4);
+
+        /* Soft painterly Maldivian iloshi-fathi raked sand sweeps across each tile */
+        const arcCount = 3;
+        g.lineCap = "round";
+        for (let k = 0; k < arcCount; k++) {
+          const f = (k + 0.55) / (arcCount + 0.15);
+          const jitter = (sandHash(seed + k * 3.1) - 0.5) * 0.08;
+          let pA, pM, pB;
+          if (isLight) {
+            /* Gentle sweeping horizontal-ish crescent broom strokes */
+            const za = z0 + (f + jitter) * cfg.CELL_Z;
+            const zm = z0 + (f + 0.14) * cfg.CELL_Z;
+            pA = project(x0 + 0.04, 0, za - 0.05);
+            pM = project(x0 + 0.52, 0, zm);
+            pB = project(x1 - 0.04, 0, za + 0.04);
+          } else {
+            /* Soft curving diagonal broom arcs */
+            const xa = x0 + (f + jitter) * cfg.CELL_X;
+            const xm = x0 + (f + 0.16) * cfg.CELL_X;
+            pA = project(xa - 0.06, 0, z0 + 0.04);
+            pM = project(xm, 0, z0 + 0.52 * cfg.CELL_Z);
+            pB = project(xa - 0.12, 0, z1 - 0.04);
+          }
+          g.beginPath();
+          g.moveTo(pA.x, pA.y);
+          g.quadraticCurveTo(pM.x, pM.y, pB.x, pB.y);
+          g.strokeStyle = theme.rakeLo;
+          g.lineWidth = 3.2;
+          g.stroke();
+
+          g.beginPath();
+          g.moveTo(pA.x - 0.8, pA.y - 1.4);
+          g.quadraticCurveTo(pM.x - 0.8, pM.y - 1.4, pB.x - 0.8, pB.y - 1.4);
+          g.strokeStyle = theme.rakeHi;
+          g.lineWidth = 2.2;
+          g.stroke();
+        }
+
+        /* Tiny hand-painted coral sand pebble flecks near corners */
+        g.fillStyle = theme.pebble;
+        for (let p = 0; p < 3; p++) {
+          const pxW = x0 + 0.12 + sandHash(seed * 5 + p * 11) * 0.76;
+          const pzW = z0 + (0.14 + sandHash(seed * 7 + p * 17) * 0.72) * cfg.CELL_Z;
+          const pt = project(pxW, 0, pzW);
+          const rad = 0.75 + sandHash(seed + p * 23) * 0.55;
+          g.beginPath();
+          g.ellipse(pt.x, pt.y, rad * 1.25, rad * 0.7, 0.2, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        /* Crisp sunlit top-left bevel on light tiles so cells separate effortlessly */
+        if (isLight) {
+          g.beginPath();
+          g.moveTo(bl.x, bl.y);
+          g.lineTo(tl.x, tl.y);
+          g.lineTo(tr.x, tr.y);
+          g.strokeStyle = theme.edgeHi;
+          g.lineWidth = 1.0;
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
+
+    /* Soft lane grooves & delicate vertical cell dividers */
+    for (let r = 0; r <= cfg.ROWS; r++) {
+      const z = r * cfg.CELL_Z;
+      fillQuad3D(g, [0, 0, z - 0.024], [totalX, 0, z - 0.024], [totalX, 0, z + 0.024], [0, 0, z + 0.024], theme.seam);
+      fillQuad3D(g, [0, 0, z + 0.024], [totalX, 0, z + 0.024], [totalX, 0, z + 0.055], [0, 0, z + 0.055], theme.edgeHi);
+    }
+    for (let c = 1; c < cfg.COLS; c++) {
+      const x = c * cfg.CELL_X;
+      const a = project(x, 0, 0);
+      const b = project(x, 0, totalZ);
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.strokeStyle = theme.seam;
+      g.lineWidth = 0.65;
+      g.stroke();
+    }
+  }
+
   function drawGroundPlane3D(ctx, state, painted) {
     const cfg = AG.CONFIG;
     const totalZ = cfg.ROWS * cfg.CELL_Z;
@@ -546,13 +758,15 @@
     kerb.addColorStop(1.0, "#67544a");
 
     if (painted) {
-      /* The painting supplies the sand. Keep the lane grid as faint dark/light
-         chalk lines so lanes stay readable on it (same z positions as the kerbs). */
-      for (let r = 0; r <= cfg.ROWS; r++) {
-        const z = r * cfg.CELL_Z;
-        fillQuad3D(ctx, [0, 0, z - 0.03], [cfg.COLS + 0.5, 0, z - 0.03], [cfg.COLS + 0.5, 0, z + 0.03], [0, 0, z + 0.03], "rgba(60, 36, 22, 0.20)");
-        fillQuad3D(ctx, [0, 0, z + 0.03], [cfg.COLS + 0.5, 0, z + 0.03], [cfg.COLS + 0.5, 0, z + 0.075], [0, 0, z + 0.075], "rgba(255, 244, 214, 0.13)");
+      const palKey = (AG.Backdrop && AG.Backdrop.current && AG.Backdrop.current()) ||
+        (state.currentWave && state.currentWave.palette) || "hendhunu";
+      const panKey = Math.round(CAM.panX * 40);
+      const cacheKey = palKey + ":" + panKey;
+      if (!sandCache.cvs || sandCache.key !== cacheKey) {
+        sandCache.key = cacheKey;
+        buildCheckeredSandCanvas(palKey);
       }
+      ctx.drawImage(sandCache.cvs, 0, 0, cfg.PIXEL_W, cfg.PIXEL_H);
     } else {
     /* Outer ground plane beyond yard & bottom edge */
     fillQuad3D(ctx, [-4.5, 0, GEOM.zWallBack], [14.0, 0, GEOM.zWallBack], [14.0, 0, totalZ + 3.0], [-4.5, 0, totalZ + 3.0], clay);
@@ -567,11 +781,15 @@
       VAL.v3YardPorch
     );
 
-    /* Five live-projected yard lanes meeting the lower step riser at xStepFoot */
+    /* Five live-projected yard lanes with checkered fallback tiles */
     for (let r = 0; r < cfg.ROWS; r++) {
       const z0 = r * cfg.CELL_Z;
       const z1 = (r + 1) * cfg.CELL_Z;
       fillQuad3D(ctx, [0.0, 0, z0], [12.5, 0, z0], [12.5, 0, z1], [0.0, 0, z1], clay);
+      for (let c = 0; c < cfg.COLS; c++) {
+        const shade = ((r + c) & 1) === 0 ? "rgba(255, 240, 204, 0.22)" : "rgba(68, 36, 20, 0.14)";
+        fillQuad3D(ctx, [c, 0, z0], [c + 1, 0, z0], [c + 1, 0, z1], [c, 0, z1], shade);
+      }
     }
 
     /* Flat raised kerb bands between lanes terminating cleanly at xStepFoot (-0.64) */
@@ -607,7 +825,7 @@
       for (let r = 0; r < cfg.ROWS; r++) {
         const info = state.threatSummary[r];
         if (!info || info.count <= 0) continue;
-        const p = project(totalX + 0.30, 0.08, (r + 0.5) * cfg.CELL_Z);
+        const p = project(totalX - 0.12, 0.08, (r + 0.5) * cfg.CELL_Z);
         fillPoly(
           ctx,
           [
@@ -630,11 +848,12 @@
       if (targetRow >= 0 && targetRow < cfg.ROWS) {
         const z0 = targetRow * cfg.CELL_Z;
         const z1 = (targetRow + 1) * cfg.CELL_Z;
-        fillQuad3D(ctx, [0, 0.01, z0], [cfg.COLS, 0.01, z0], [cfg.COLS, 0.01, z1], [0, 0.01, z1], "rgba(223, 158, 56, 0.22)");
+        fillQuad3D(ctx, [0, 0.01, z0], [cfg.COLS, 0.01, z0], [cfg.COLS, 0.01, z1], [0, 0.01, z1], "rgba(248, 198, 86, 0.26)");
+        strokeQuad3D(ctx, [0, 0.01, z0], [cfg.COLS, 0.01, z0], [cfg.COLS, 0.01, z1], [0, 0.01, z1], "#ffe28a", 1.4);
       }
     }
 
-    /* Live hovered/focused cell highlight */
+    /* Live hovered/focused cell highlight (PvZ lane guide + luminous cell rim) */
     const activeCell = state.hoverCell || (state.keyCursor.visible ? state.keyCursor : null);
     if (activeCell && (state.phase === "prep" || state.phase === "wave") && state.selectedTool !== "broom") {
       const r = activeCell.row;
@@ -644,17 +863,24 @@
       const x0 = c * cfg.CELL_X;
       const x1 = (c + 1) * cfg.CELL_X;
       const occupied = !!state.grid[r][c];
-      let fill = "rgba(240, 195, 122, 0.20)";
-      let stroke = VAL.turmeric;
+      let fill = "rgba(255, 224, 134, 0.28)";
+      let stroke = "#fff2a8";
+      let outerGlow = "rgba(255, 212, 92, 0.55)";
       if (state.selectedTool === "udhali") {
-        fill = occupied ? "rgba(168, 42, 30, 0.28)" : "rgba(180, 160, 130, 0.14)";
-        stroke = occupied ? "#d64836" : "#b8a28a";
+        fill = occupied ? "rgba(196, 52, 36, 0.30)" : "rgba(180, 160, 130, 0.14)";
+        stroke = occupied ? "#ff7a64" : "#c8b398";
+        outerGlow = occupied ? "rgba(220, 62, 42, 0.45)" : "rgba(180, 160, 130, 0.22)";
       } else if (occupied) {
-        fill = "rgba(168, 42, 30, 0.24)";
-        stroke = "#c94030";
+        fill = "rgba(196, 52, 36, 0.26)";
+        stroke = "#ff7860";
+        outerGlow = "rgba(210, 56, 38, 0.42)";
+      } else {
+        /* Subtle horizontal lane & vertical column guide like PvZ */
+        fillQuad3D(ctx, [0, 0.008, z0], [cfg.COLS, 0.008, z0], [cfg.COLS, 0.008, z1], [0, 0.008, z1], "rgba(255, 236, 174, 0.09)");
       }
       fillQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], fill);
-      strokeQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], stroke, 1.0);
+      strokeQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], outerGlow, 3.0);
+      strokeQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], stroke, 1.35);
     }
 
     if (state.errorCellFlash && state.errorCellFlash.timer > 0) {
@@ -664,7 +890,7 @@
         ctx,
         [ec, 0.02, er * cfg.CELL_Z], [ec + 1, 0.02, er * cfg.CELL_Z],
         [ec + 1, 0.02, (er + 1) * cfg.CELL_Z], [ec, 0.02, (er + 1) * cfg.CELL_Z],
-        "rgba(185, 48, 34, 0.34)"
+        "rgba(205, 52, 36, 0.36)"
       );
     }
   }
@@ -1496,7 +1722,7 @@
           prio: 2,
           draw: function () {
             const p = project(pos.x, 0, pos.z);
-            const sc = (p.scale / CAM.refScale) * 0.96;
+            const sc = (p.scale / CAM.refScale) * 1.12;
             if (rig) {
               ctx.save();
               ctx.globalAlpha *= 0.52;
@@ -1518,15 +1744,31 @@
         prio: 3,
         draw: function () {
           const p = project(pl.wx, 0, pl.wz);
-          const sc = (p.scale / CAM.refScale) * 0.96;
-          drawGroundShadow(ctx, pl.wx, pl.wz, 0.37, 0.22);
+          const sc = (p.scale / CAM.refScale) * 1.12;
+          drawGroundShadow(ctx, pl.wx, pl.wz, 0.38, 0.22);
 
-          const popScale = pl.spawnPop > 0 ? 1 + Math.sin(pl.spawnPop * Math.PI) * 0.16 : 1;
+          /* Juicy PvZ-feel planting squash-and-stretch thump */
+          let popSx = 1, popSy = 1;
+          if (pl.spawnPop > 0 && !quiet) {
+            const u = 1 - pl.spawnPop; // 0 -> 1 over ~0.30s
+            const wave = Math.sin(u * Math.PI * 2.0) * (1 - u);
+            popSx = 1 + 0.24 * Math.exp(-u * 5) - 0.16 * wave;
+            popSy = 1 - 0.22 * Math.exp(-u * 5) + 0.19 * wave;
+          }
           const rig = AG.RIGS && AG.RIGS[pl.type];
           if (rig) {
-            const rs = sc * popScale, rb = rig.box || { w: 90, h: 100, ax: 45, ay: 85 };
-            drawGraded(ctx, p.x - (rb.ax + 14) * rs, p.y - (rb.ay + 14) * rs, (rb.w + 28) * rs, (rb.h + 28) * rs, function (c, dx, dy) {
-              rig.draw(c, p.x + dx, p.y + dy, rs, pl, t, quiet);
+            const rb = rig.box || { w: 90, h: 100, ax: 45, ay: 85 };
+            const padSc = sc * Math.max(1.18, popSx, popSy);
+            drawGraded(ctx, p.x - (rb.ax + 14) * padSc, p.y - (rb.ay + 14) * padSc, (rb.w + 28) * padSc, (rb.h + 28) * padSc, function (c, dx, dy) {
+              if (popSx !== 1 || popSy !== 1) {
+                c.save();
+                c.translate(p.x + dx, p.y + dy);
+                c.scale(popSx, popSy);
+                rig.draw(c, 0, 0, sc, pl, t, quiet);
+                c.restore();
+              } else {
+                rig.draw(c, p.x + dx, p.y + dy, sc, pl, t, quiet);
+              }
             });
           } else {
             const frames = sprites.plants[pl.type];
@@ -1550,7 +1792,8 @@
 
             const sp = frames[fIdx] || frames[0];
             const img = pl.hitFlash > 0 ? sp.flash : sp.canvas;
-            drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc * popScale, plantActing(pl, t));
+            const act = plantActing(pl, t);
+            drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc, { sx: act.sx * popSx, sy: act.sy * popSy, shear: act.shear });
           }
 
           if (pl.chilledTimer > 0) {
@@ -1589,8 +1832,8 @@
           const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
-          const sc = (pGround.scale / CAM.refScale) * def.scale * 0.94;
-          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.76, 0.26);
+          const sc = (pGround.scale / CAM.refScale) * def.scale * 1.10;
+          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80, 0.27);
 
           if (e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null) {
             const pStart = project(e.wx - 0.15, 0.48, e.wz);
@@ -1688,7 +1931,7 @@
           if (!rig) return;
           const def = AG.SPIRIT_DEFS[g.type];
           const p = project(g.wx, 0, g.wz);
-          const gsc = (p.scale / CAM.refScale) * def.scale * 0.94;
+          const gsc = (p.scale / CAM.refScale) * def.scale * 1.10;
           const gb = rig.box || { w: 120, h: 140, ax: 60, ay: 120 };
           drawGraded(ctx, p.x - (gb.ax + 16) * gsc, p.y - (gb.ay + 16) * gsc, (gb.w + 32) * gsc, (gb.h + 32) * gsc, function (c, dx, dy) {
             rig.draw(c, p.x + dx, p.y + dy, gsc, g, t, quiet);
@@ -1707,7 +1950,7 @@
           if (!rig) return;
           const def = AG.SPIRIT_DEFS[drop.type];
           const p = project(drop.wx, 0, drop.wz);
-          const sc = (p.scale / CAM.refScale) * def.scale * 0.94;
+          const sc = (p.scale / CAM.refScale) * def.scale * 1.10;
           rig.drawFallenPart(ctx, p.x, p.y, sc, drop, (t - drop.at) / AG.SPIRIT_ARMOR_FALL_TIME);
         }
       });
@@ -1721,7 +1964,7 @@
         prio: 5,
         draw: function () {
           const pAir = project(pr.wx, pr.wy, pr.wz);
-          const sc = (pAir.scale / CAM.refScale) * 0.95;
+          const sc = (pAir.scale / CAM.refScale) * 1.08;
           if (pr.kind === "kurumba" || pr.kind === "kaashi") {
             const age = pr.rebound?.age || 0;
             ctx.save();
@@ -1799,19 +2042,71 @@
 
   function drawIruOrbs(ctx, state, sprites) {
     const t = state.time;
+    const quiet = Boolean(quietPlants && quietPlants.matches);
     for (let i = 0; i < state.irus.length; i++) {
       const orb = state.irus[i];
       const p = orb.collecting
         ? { x: orb.sx, y: orb.sy, scale: CAM.refScale }
         : project(orb.wx, orb.wy, orb.wz);
-      const pulse = 1 + Math.sin(t * 6 + orb.phase) * 0.08;
-      const sc = orb.collecting ? 0.85 : (p.scale / CAM.refScale) * 0.92 * pulse;
-      if (!orb.collecting) {
-        drawGroundShadow(ctx, orb.wx, orb.wz, 0.2, 0.13);
+      const isDouble = orb.value >= 50;
+      const pulse = quiet ? 1 : 1 + Math.sin(t * 5.2 + orb.phase) * 0.08;
+      let sc = orb.collecting
+        ? (0.95 + (orb.collectPop || 0) * 0.45) * (isDouble ? 1.12 : 1.0)
+        : (p.scale / CAM.refScale) * (isDouble ? 1.24 : 1.10) * pulse;
+      let sx = sc, sy = sc;
+      if (!orb.collecting && orb.bounceTimer > 0 && !quiet) {
+        const b = Math.sin(orb.bounceTimer * Math.PI * 3.5) * orb.bounceTimer;
+        sx *= 1 + b * 0.24;
+        sy *= 1 - b * 0.22;
+      }
+      if (!orb.collecting && p.y > -4) {
+        const shAlpha = Math.max(0.08, Math.min(1, 1 - (orb.wy - 0.34) / 2.7));
+        ctx.save();
+        ctx.globalAlpha = shAlpha;
+        drawGroundShadow(ctx, orb.wx, orb.wz, isDouble ? 0.25 : 0.21, 0.14);
+        ctx.restore();
       }
       const sp = sprites.iru[Math.floor(t * 4 + orb.phase) & 1];
-      const fade = orb.life < 2 ? Math.max(0.35, 0.5 + 0.5 * Math.sin(t * 16)) : 1;
-      blitSprite(ctx, sp.canvas, sp.ax, sp.ay, p.x, p.y, sc, fade);
+      const fade = !orb.collecting && orb.life < 2 ? Math.max(0.35, 0.5 + 0.5 * Math.sin(t * 16)) : 1;
+
+      /* Warm golden Maldivian Iru sunlight halo behind the orb so it invites tapping */
+      ctx.save();
+      ctx.globalAlpha = fade * (orb.collecting ? 0.72 : 0.85);
+      const glowR = (isDouble ? 24 : 19) * sc;
+      const grd = ctx.createRadialGradient(p.x, p.y, glowR * 0.12, p.x, p.y, glowR);
+      grd.addColorStop(0, isDouble ? "rgba(255, 248, 178, 0.72)" : "rgba(255, 236, 138, 0.55)");
+      grd.addColorStop(0.55, "rgba(255, 198, 66, 0.22)");
+      grd.addColorStop(1, "rgba(255, 180, 42, 0)");
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      /* Soft rotating sunbeams on uncollected orbs */
+      if (!orb.collecting && !quiet) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(t * 0.75 + orb.phase);
+        ctx.fillStyle = isDouble ? "rgba(255, 244, 168, 0.30)" : "rgba(255, 234, 146, 0.20)";
+        for (let r = 0; r < 8; r++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.beginPath();
+          ctx.moveTo(-1.8 * sc, 6 * sc);
+          ctx.lineTo(0, (isDouble ? 19 : 15) * sc);
+          ctx.lineTo(1.8 * sc, 6 * sc);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(Math.round(p.x), Math.round(p.y));
+      ctx.scale(sx, sy);
+      ctx.drawImage(sp.canvas, -sp.ax, -sp.ay);
+      ctx.restore();
+
       orb.lastSx = p.x;
       orb.lastSy = p.y;
     }
@@ -1822,10 +2117,23 @@
       const pt = state.particles[i];
       const p = project(pt.wx, pt.wy, pt.wz);
       if (!p.visible) continue;
+      const ratio = Math.max(0, Math.min(1, pt.life / pt.maxLife));
       const sz = Math.max(1.2, pt.size * (p.scale / CAM.refScale));
-      ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+      ctx.globalAlpha = ratio;
       ctx.fillStyle = pt.color;
-      if (pt.water) {
+      if (pt.ring) {
+        const grow = 1 + (1 - ratio) * 2.2;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, sz * grow * 1.4, sz * grow * 0.56, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = Math.max(0.8, 2.1 * ratio);
+        ctx.stroke();
+      } else if (pt.puff) {
+        const puffR = sz * (0.75 + (1 - ratio) * 0.85);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, puffR, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pt.water) {
         ctx.beginPath();
         ctx.ellipse(p.x, p.y, sz * 0.78, sz * 0.38, Math.atan2(-pt.vy, pt.vx), 0, Math.PI * 2);
         ctx.strokeStyle = "#6f766c";
@@ -1839,53 +2147,146 @@
     ctx.globalAlpha = 1;
 
     ctx.save();
-    ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '800 10.5px Fraunces, Georgia, serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (let i = 0; i < state.floatTexts.length; i++) {
       const ft = state.floatTexts[i];
       const p = ft.screenSpace ? { x: ft.wx, y: ft.wy } : project(ft.wx, ft.wy, ft.wz);
-      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
-      ctx.fillStyle = VAL.lacquer;
-      ctx.fillText(ft.text, p.x + 0.8, p.y + 0.8);
+      const frac = Math.max(0, Math.min(1, ft.life / ft.maxLife));
+      ctx.globalAlpha = Math.min(1, frac * 1.6);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = "#2b160c";
+      ctx.strokeText(ft.text, p.x, p.y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, p.x, p.y);
     }
     ctx.restore();
 
     if (state.banner && state.banner.timer > 0) {
-      const alpha = Math.min(1, state.banner.timer * 1.8);
+      const bn = state.banner;
+      const totalDur = bn.duration || 2.8;
+      const elapsed = Math.max(0, totalDur - bn.timer);
+      const fadeOut = Math.min(1, bn.timer * 2.4);
+      const fadeIn = Math.min(1, elapsed * 7.5);
+      const alpha = fadeIn * fadeOut;
+      const quiet = Boolean(quietPlants && quietPlants.matches);
+
       ctx.save();
       ctx.globalAlpha = alpha;
-      /* Sits over the wall and sea band, clear of the five lanes (lanes start at y~135). */
-      const bannerLines = wrapBannerText(ctx, state.banner.text, 332);
-      const by = 84;
-      const bw = Math.max(...bannerLines.map(line => ctx.measureText(line).width), 110) + 24;
-      const bh = bannerLines.length > 1 ? 34 : 23;
-      const bx = (AG.CONFIG.PIXEL_W - bw) * 0.5;
-      const top = by - bh / 2;
 
-      ctx.beginPath();
-      ctx.moveTo(bx + 6, top);
-      ctx.lineTo(bx + bw - 5, top + 1);
-      ctx.lineTo(bx + bw, top + 5);
-      ctx.lineTo(bx + bw - 1, top + bh - 4);
-      ctx.lineTo(bx + bw - 7, top + bh);
-      ctx.lineTo(bx + 3, top + bh - 1);
-      ctx.lineTo(bx, top + bh - 6);
-      ctx.lineTo(bx + 1, top + 5);
-      ctx.closePath();
-      ctx.fillStyle = state.banner.urgent ? "#eebc8d" : "#f4d8ad";
-      ctx.fill();
-      ctx.strokeStyle = state.banner.urgent ? "#8d462b" : "#84573b";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      if (bn.epic) {
+        /* Dramatic PvZ-feel Maldivian Wave / Huge Wave / Final Wave Center Banner */
+        const slam = quiet ? 1 : (elapsed < 0.24 ? 1.42 - 0.42 * (elapsed / 0.24) + Math.sin((elapsed / 0.24) * Math.PI) * 0.14 : 1.0);
+        const cx = AG.CONFIG.PIXEL_W * 0.52;
+        const cy = 176;
+        ctx.translate(cx, cy);
+        ctx.scale(slam, slam);
+        if (!quiet && bn.urgent) {
+          ctx.rotate(-0.025 + Math.sin(elapsed * 22) * 0.008 * Math.max(0, 1 - elapsed * 1.6));
+        }
 
-      ctx.fillStyle = "#44291b";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let li = 0; li < bannerLines.length; li++) {
-        ctx.fillText(bannerLines[li], 320, by + 0.5 + (li - (bannerLines.length - 1) / 2) * 12);
+        /* Soft dark-warm vignette ribbon behind big lettering for instant legibility */
+        const ribbonW = bn.urgent ? 440 : 360;
+        const ribbonH = bn.thaana ? 64 : 50;
+        const rGrd = ctx.createLinearGradient(-ribbonW / 2, 0, ribbonW / 2, 0);
+        if (bn.urgent) {
+          rGrd.addColorStop(0, "rgba(42, 12, 10, 0)");
+          rGrd.addColorStop(0.18, "rgba(58, 16, 12, 0.78)");
+          rGrd.addColorStop(0.5, "rgba(74, 20, 14, 0.86)");
+          rGrd.addColorStop(0.82, "rgba(58, 16, 12, 0.78)");
+          rGrd.addColorStop(1, "rgba(42, 12, 10, 0)");
+        } else {
+          rGrd.addColorStop(0, "rgba(38, 22, 14, 0)");
+          rGrd.addColorStop(0.2, "rgba(52, 30, 18, 0.72)");
+          rGrd.addColorStop(0.8, "rgba(52, 30, 18, 0.72)");
+          rGrd.addColorStop(1, "rgba(38, 22, 14, 0)");
+        }
+        ctx.fillStyle = rGrd;
+        ctx.fillRect(-ribbonW / 2, -ribbonH / 2, ribbonW, ribbonH);
+
+        /* Carved gold top & bottom hairline rules */
+        const ruleGrd = ctx.createLinearGradient(-ribbonW * 0.42, 0, ribbonW * 0.42, 0);
+        ruleGrd.addColorStop(0, "rgba(255, 212, 106, 0)");
+        ruleGrd.addColorStop(0.25, bn.urgent ? "rgba(255, 198, 92, 0.9)" : "rgba(242, 204, 126, 0.75)");
+        ruleGrd.addColorStop(0.75, bn.urgent ? "rgba(255, 198, 92, 0.9)" : "rgba(242, 204, 126, 0.75)");
+        ruleGrd.addColorStop(1, "rgba(255, 212, 106, 0)");
+        ctx.fillStyle = ruleGrd;
+        ctx.fillRect(-ribbonW * 0.42, -ribbonH / 2 + 1, ribbonW * 0.84, 1.5);
+        ctx.fillRect(-ribbonW * 0.42, ribbonH / 2 - 2.5, ribbonW * 0.84, 1.5);
+
+        /* Bold headline */
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const headSize = bn.urgent ? 23 : 19;
+        ctx.font = "900 " + headSize + "px Fraunces, Georgia, serif";
+        const headY = bn.sub ? -11 : 0;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = "#240d07";
+        ctx.strokeText(bn.text, 0, headY + 1.2);
+        const txtGrd = ctx.createLinearGradient(0, headY - 12, 0, headY + 12);
+        if (bn.urgent) {
+          txtGrd.addColorStop(0, "#fff2a8");
+          txtGrd.addColorStop(0.45, "#ffae42");
+          txtGrd.addColorStop(1, "#e84a27");
+        } else {
+          txtGrd.addColorStop(0, "#fff8db");
+          txtGrd.addColorStop(1, "#f2bf5e");
+        }
+        ctx.fillStyle = txtGrd;
+        ctx.fillText(bn.text, 0, headY);
+
+        /* Subtitle */
+        if (bn.sub) {
+          ctx.font = '800 10.5px "Segoe UI", system-ui, sans-serif';
+          ctx.lineWidth = 3.2;
+          ctx.strokeStyle = "#240d07";
+          ctx.strokeText(bn.sub, 0, 10);
+          ctx.fillStyle = "#fff1cf";
+          ctx.fillText(bn.sub, 0, 10);
+        }
+
+        /* Dhivehi Thaana line */
+        if (bn.thaana) {
+          ctx.font = '700 11px "Noto Sans Thaana", "MV Boli", sans-serif';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = "#240d07";
+          ctx.strokeText(bn.thaana, 0, 23);
+          ctx.fillStyle = "#ffd884";
+          ctx.fillText(bn.thaana, 0, 23);
+        }
+      } else {
+        /* Sleek non-blocking carved cream ribbon in the upper sea/wall band */
+        const bannerLines = wrapBannerText(ctx, bn.text, 332);
+        const by = 78;
+        const bw = Math.max(...bannerLines.map(line => ctx.measureText(line).width), 120) + 26;
+        const bh = bannerLines.length > 1 ? 34 : 23;
+        const bx = (AG.CONFIG.PIXEL_W - bw) * 0.5;
+        const top = by - bh / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(bx + 6, top);
+        ctx.lineTo(bx + bw - 5, top + 1);
+        ctx.lineTo(bx + bw, top + 5);
+        ctx.lineTo(bx + bw - 1, top + bh - 4);
+        ctx.lineTo(bx + bw - 7, top + bh);
+        ctx.lineTo(bx + 3, top + bh - 1);
+        ctx.lineTo(bx, top + bh - 6);
+        ctx.lineTo(bx + 1, top + 5);
+        ctx.closePath();
+        ctx.fillStyle = bn.urgent ? "#eebc8d" : "#f6e0b8";
+        ctx.fill();
+        ctx.strokeStyle = bn.urgent ? "#8d462b" : "#6e4228";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#3c2112";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let li = 0; li < bannerLines.length; li++) {
+          ctx.fillText(bannerLines[li], 320, by + 0.5 + (li - (bannerLines.length - 1) / 2) * 12);
+        }
       }
       ctx.restore();
     }

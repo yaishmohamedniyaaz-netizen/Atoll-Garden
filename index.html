@@ -109,37 +109,65 @@
     </aside>
 
     <main class="play-stage">
-      <header class="hud-top" aria-label="Resources, tools and menu">
-        <div class="hud-tools" role="group" aria-label="Traditional yard tools">
-          <button id="btn-broom" type="button" class="yard-tool-btn broom-card" data-tool="broom"
-            aria-pressed="false" title="Iloshi Fathi (Q) — sweeps an entire lane back in a wave of coral sand.">
-            <span class="hotkey-tag hotkey-ochre">Q</span>
-            <span id="broom-fill" class="tool-cooldown-fill" aria-hidden="true"></span>
-            <svg class="tool-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-broom"/></svg>
-            <span class="yard-tool-meta">
-              <span class="yard-tool-name">Iloshi</span>
-              <span id="broom-status" class="yard-tool-sub">Ready</span>
+      <header class="hud-top" aria-label="Resources, tools, wave progress and menu">
+        <div class="hud-top-left">
+          <div id="hud-iru-pill" class="iru-bank" title="Golden Iru sunlight for planting island defenders">
+            <span class="iru-sun-wrap" aria-hidden="true">
+              <svg class="iru-icon" viewBox="0 0 32 32"><use href="#art-iru"/></svg>
             </span>
-          </button>
-          <button id="btn-udhali" type="button" class="yard-tool-btn udhali-card" data-tool="udhali"
-            aria-pressed="false" title="Udhali (X) — dig up a plant and recover 50% of its Iru cost.">
-            <span class="hotkey-tag">X</span>
-            <svg class="tool-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-udhali"/></svg>
-            <span class="yard-tool-meta">
-              <span class="yard-tool-name">Udhali</span>
-              <span class="yard-tool-sub">Dig 50%</span>
-            </span>
-          </button>
+            <div class="iru-meta">
+              <span class="iru-label">Iru <bdi class="thaana-micro" lang="dv" dir="rtl">އިރު</bdi></span>
+              <span class="iru-plate">
+                <strong id="hud-iru" class="iru-value">150</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="hud-tools" role="group" aria-label="Traditional yard tools">
+            <button id="btn-broom" type="button" class="yard-tool-btn broom-card" data-tool="broom"
+              aria-pressed="false" aria-label="Iloshi Fathi broom" title="Iloshi Fathi (Q) — sweeps an entire lane back in a wave of coral sand.">
+              <span class="hotkey-tag hotkey-ochre">Q</span>
+              <span id="broom-fill" class="tool-cooldown-fill" aria-hidden="true"></span>
+              <svg class="tool-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-broom"/></svg>
+              <span class="yard-tool-meta">
+                <span class="yard-tool-name">Iloshi</span>
+                <span id="broom-status" class="yard-tool-sub">Ready</span>
+              </span>
+            </button>
+            <button id="btn-udhali" type="button" class="yard-tool-btn udhali-card" data-tool="udhali"
+              aria-pressed="false" aria-label="Udhali uproot hoe" title="Udhali (X) — dig up a plant and recover 50% of its Iru cost.">
+              <span class="hotkey-tag">X</span>
+              <svg class="tool-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-udhali"/></svg>
+              <span class="yard-tool-meta">
+                <span class="yard-tool-name">Udhali</span>
+                <span class="yard-tool-sub">Dig 50%</span>
+              </span>
+            </button>
+          </div>
         </div>
 
         <div class="hud-top-right">
-          <div id="hud-iru-pill" class="iru-bank" title="Golden Iru sunlight for planting island defenders">
-            <svg class="iru-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-iru"/></svg>
-            <div class="iru-meta">
-              <span class="iru-label">Iru <bdi class="thaana-micro" lang="dv" dir="rtl">އިރު</bdi></span>
-              <strong id="hud-iru" class="iru-value">150</strong>
+          <div id="hud-wave-meter" class="wave-meter" title="Wave progress and huge spirit surge">
+            <div class="wave-meter-top">
+              <strong id="hud-wave-num" class="wave-num">Wave 1 / 5</strong>
+              <span id="hud-wave-stage" class="wave-stage">Hendhunu</span>
+            </div>
+            <div class="wave-track" aria-hidden="true">
+              <div id="hud-wave-bar" class="wave-fill" style="width: 0%"></div>
+              <span id="wave-flag-marker" class="wave-flag-marker" style="left: 72%" title="Huge spirit surge">
+                <span class="wave-flag-pole"></span>
+                <span class="wave-flag-cloth"></span>
+              </span>
+              <span id="wave-final-flag" class="wave-flag-marker wave-flag-final" style="left: 96%" hidden title="Final wave boss">
+                <span class="wave-flag-pole"></span>
+                <span class="wave-flag-cloth"></span>
+              </span>
+              <span id="wave-head-marker" class="wave-head-marker" style="left: 0%">
+                <canvas id="icon-wave-spirit" width="18" height="18"></canvas>
+              </span>
             </div>
           </div>
+
           <div class="hud-menu" role="group" aria-label="Game menu and reference">
             <button id="btn-almanac" type="button" class="hud-menu-btn" aria-haspopup="dialog"
               aria-controls="modal-almanac" aria-label="Foth almanac" title="Open Rashuge Foth Almanac (F)">
@@ -158,6 +186,7 @@
               <span id="btn-pause-label" class="sr-only">Pause</span>
             </button>
           </div>
+
           <div class="stage-actions" aria-label="Quick actions">
             <button id="btn-collect-iru" type="button" class="stage-action collect-action" hidden title="Collect all Iru sun orbs (C)">
               <svg class="action-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-iru"/></svg>
@@ -185,8 +214,8 @@
         ></canvas>
       </section>
 
-      <!-- Lane carts, tactical feedback, and tide gauge -->
-      <footer class="hud-bottom" aria-label="Lane defense, tactical status and wave progress">
+      <!-- Minimal bottom corner badge & non-blocking status toast -->
+      <footer class="hud-bottom" aria-label="Lane defense and tactical status">
         <div class="hud-bottom-left">
           <button
             id="btn-gaadiyaa-info"
@@ -203,23 +232,6 @@
 
           <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite">
             Select a plant and tap a swept coral-sand plot.
-          </div>
-        </div>
-
-        <div id="hud-wave-meter" class="wave-meter" title="Wave progress and huge spirit surge">
-          <div class="wave-meter-top">
-            <strong id="hud-wave-num" class="wave-num">Wave 1 / 5</strong>
-            <span id="hud-wave-stage" class="wave-stage">Hendhunu · Lagoon Morning</span>
-          </div>
-          <div class="wave-track" aria-hidden="true">
-            <div id="hud-wave-bar" class="wave-fill" style="width: 0%"></div>
-            <span id="wave-flag-marker" class="wave-flag-marker" style="left: 72%" title="Huge spirit surge">
-              <span class="wave-flag-pole"></span>
-              <span class="wave-flag-cloth"></span>
-            </span>
-            <span id="wave-head-marker" class="wave-head-marker" style="left: 0%">
-              <canvas id="icon-wave-spirit" width="18" height="18"></canvas>
-            </span>
           </div>
         </div>
       </footer>
@@ -262,8 +274,12 @@
       </div>
 
       <div id="overlay-win" class="overlay-card overlay-win" hidden>
-        <p class="overlay-kicker">Handhuvaru Dawn Breaks Over Addu</p>
-        <h2 class="overlay-heading">The Goathi Stands Bright!</h2>
+        <div class="win-sunburst" aria-hidden="true"></div>
+        <div class="win-crest" aria-hidden="true">
+          <svg class="win-crest-sun" viewBox="0 0 32 32"><use href="#art-iru"/></svg>
+        </div>
+        <p class="overlay-kicker win-kicker">Kaamiyaabu! · <bdi lang="dv" dir="rtl">ކާމިޔާބު!</bdi> · Handhuvaru Dawn</p>
+        <h2 class="overlay-heading win-heading">The Goathi Stands Bright!</h2>
         <p class="overlay-copy">
           The reef spirits retreat past the holhuashi into the turquoise lagoon. Your Dhivehi Ruh palms sway in triumph, and the coral-stone fenda stays safe until morning.
         </p>

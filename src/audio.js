@@ -112,8 +112,9 @@
 
     playPlant: function () {
       if (!this.canPlay("plant", 0.06)) return;
-      this.tone(175, 118, 0.09, "triangle", 0.09, 0);
-      this.tone(360, 520, 0.09, "sine", 0.055, 0.03);
+      this.boduBeruBeat(92, 0.085, 0);
+      this.tone(175, 118, 0.09, "triangle", 0.085, 0);
+      this.tone(360, 560, 0.09, "sine", 0.055, 0.03);
     },
 
     playUproot: function () {
@@ -175,6 +176,16 @@
       if (!this.canPlay("iru", 0.05)) return;
       this.tone(659, 880, 0.11, "sine", 0.065, 0);
       this.tone(880, 1318, 0.13, "sine", 0.05, 0.055);
+    },
+
+    playIruBankPop: function () {
+      if (!this.canPlay("irupop", 0.06)) return;
+      this.tone(988, 1318, 0.09, "sine", 0.045, 0);
+    },
+
+    playCardReady: function () {
+      if (!this.canPlay("cardready", 0.18)) return;
+      this.tone(587, 880, 0.08, "sine", 0.03, 0);
     },
 
     playBroomSweep: function () {

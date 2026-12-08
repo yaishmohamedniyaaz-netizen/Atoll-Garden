@@ -523,7 +523,13 @@
       return S(Number((t0 + i * gap).toFixed(1)), rows[i % rows.length], type);
     });
   };
-  const HUGE = { flag: true, banner: "A HUGE WAVE OF SPIRITS APPROACHES!" };
+  const HUGE = {
+    flag: true,
+    epic: true,
+    banner: "BODU FUREYTHA RAALHEH!",
+    sub: "A HUGE WAVE OF SPIRITS APPROACHES!",
+    thaana: "ބޮޑު ފުރޭތަ ރާޅެއް!"
+  };
   const K = "kuda_fureytha", SM = "santhi_mariyambu", KH = "kashi_handi", VG = "vigani",
     FD = "foolhu_dhigu_handi", SK = "safaru_kaiydha", BF = "bodu_fureytha";
 
@@ -545,18 +551,18 @@
       intro: "Hendhunu · Kuda Fureytha patter ashore at dawn",
       tip: "Plant Mirihi (1) for Iru sun, then guard active lanes with Dhivehi Ruh (2) palms!",
       spawns: [
-        S(3.0, 2, "kuda_fureytha", { banner: "Rashuge Foth · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
-        S(14.0, 1, "kuda_fureytha"),
-        S(21.0, 3, "kuda_fureytha"),
-        S(27.0, 2, "kuda_fureytha"),
-        S(32.0, 0, "kuda_fureytha"),
-        S(36.5, 4, "kuda_fureytha"),
-        S(41.0, 1, K, HUGE),
-        S(43.0, 2, "kuda_fureytha"),
-        S(44.5, 3, "kuda_fureytha"),
-        S(46.0, 0, "kuda_fureytha"),
-        S(47.5, 4, "kuda_fureytha"),
-        S(49.0, 1, "kuda_fureytha")
+        S(4.5, 2, "kuda_fureytha", { speedMul: 0.56, banner: "Rashuge Foth · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
+        S(16.0, 1, "kuda_fureytha", { speedMul: 0.64 }),
+        S(23.5, 3, "kuda_fureytha", { speedMul: 0.72 }),
+        S(29.5, 2, "kuda_fureytha", { speedMul: 0.80 }),
+        S(34.5, 0, "kuda_fureytha", { speedMul: 0.88 }),
+        S(39.0, 4, "kuda_fureytha", { speedMul: 0.94 }),
+        S(43.5, 1, K, HUGE),
+        S(45.5, 2, "kuda_fureytha"),
+        S(47.0, 3, "kuda_fureytha"),
+        S(48.5, 0, "kuda_fureytha"),
+        S(50.0, 4, "kuda_fureytha"),
+        S(51.5, 1, "kuda_fureytha")
       ]
     },
     {
@@ -625,9 +631,22 @@
       tip: "Final surge! Banbukeyo (6) cracks Bodu's coral armor; Dhunburi (7) for clusters!",
       spawns: [
         ...RUN(2, 2.6, [1, 3, 2, 0, 4], [SM, KH, FD, VG, SK, FD, SM, KH, VG, SK, SM, FD, KH, VG, SK, SM]),
-        S(46.0, 2, K, { flag: true, banner: "THE FINAL HUGE WAVE APPROACHES!" }),
+        S(46.0, 2, K, {
+          flag: true,
+          epic: true,
+          banner: "FAHU BODU RAALHU!",
+          sub: "FINAL WAVE · HOLD THE GOATHI!",
+          thaana: "ފަހު ބޮޑު ރާޅު!"
+        }),
         ...RUN(47.5, 0.7, [4, 1, 3, 0, 2], [VG, FD, KH, SM, SK, KH, VG, FD, SM, SK, KH, VG, FD, KH, SM, SK, VG, KH, FD, SM, KH, VG]),
-        S(66.0, 2, BF, { banner: "BODU FUREYTHA rises from the moonlit reef!", announce: "Bodu Fureytha wears coral armor. Banbukeyo (6) mortars crack it." })
+        S(66.0, 2, BF, {
+          epic: true,
+          urgent: true,
+          banner: "BODU FUREYTHA!",
+          sub: "RISES FROM THE MOONLIT REEF!",
+          thaana: "ބޮޑު ފުރޭތަ!",
+          announce: "Bodu Fureytha wears coral armor. Banbukeyo (6) mortars crack it."
+        })
       ]
     }
   ];
@@ -679,7 +698,10 @@
       const sp = { t: Number(t.toFixed(1)), row: row, type: bodoSlots[i] ? "bodu_fureytha" : pick() };
       if (i === flagAt) {
         sp.flag = true;
-        sp.banner = "A HUGE WAVE OF FIRE LAND SPIRITS APPROACHES!";
+        sp.epic = true;
+        sp.banner = "ALIFAAHUGE BODU RAALHU!";
+        sp.sub = "A HUGE WAVE OF FIRE LAND SPIRITS!";
+        sp.thaana = "އަލިފާނުގެ ބޮޑު ރާޅު!";
       }
       if (i === 0) sp.banner = "Fire Land · night " + idx + " · they come faster";
       spawns.push(sp);

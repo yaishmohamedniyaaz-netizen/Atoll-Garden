@@ -22,12 +22,10 @@
   const IMG_W = 1600;
   const IMG_H = 900;
 
-  /* Alignment: painted sand starts at painting y~350 and the porch step foot runs
-     (362,350) -> (215,890). World3D's lane grid projects its back edge to y=134.6
-     and the step foot from (128,135) to (85,334). Scale 0.42 with this offset puts
-     the painted wall foot on the back of lane 1 and the step diagonal beside the
-     Gaadiyaa apron. The extra margin lets the title-screen camera pan shift it. */
-  const FIT = { s: 0.42, ox: -16, oy: -12, panShift: 20 };
+  /* Alignment: exact 1.15x affine zoom + (-76, -34) shift paired with World3D.CAM
+     so the checkered courtyard dominates the screen while preserving sunrise sky,
+     palm crowns, porch eave, and 100% locked alignment across all 6 paintings. */
+  const FIT = { s: 0.483, ox: -94.4, oy: -47.8, panShift: 23.0 };
   const FADE_SECONDS = 1.6;
 
   let override = null;
