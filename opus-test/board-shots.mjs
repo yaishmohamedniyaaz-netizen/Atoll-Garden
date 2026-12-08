@@ -1,19 +1,20 @@
 // 844x390 board screenshots: all seven plants planted, plus painted spirits posed or walking in.
 //   node opus-test/board-shots.mjs [plants|spirits|wave|throw] outfile.png
-//   node opus-test/board-shots.mjs foolhu outfile.png [width height]
-// Set BOARD_REF to capture the same scene directly from a git tag.
+//   node opus-test/board-shots.mjs [foolhu|handi] outfile.png [width height]
+// Set BOARD_REF to capture the same scene directly from a git ref.
 import { launch, sleep, CELL_JS, root } from "./cdp.mjs";
 import { serveApprovedBoard } from "./approved-board.mjs";
 
 const mode = process.argv[2] || "plants";
 const out = process.argv[3] || `opus-test/overnight/board-${mode}.png`;
-const foolhu = mode === "foolhu";
+const handi = mode === "handi";
+const foolhu = mode === "foolhu" || handi;
 const width = foolhu ? Number(process.argv[4] || 874) : 844;
 const height = foolhu ? Number(process.argv[5] || 402) : 390;
 const roster = [["mirihi", 1, 1], ["ruh", 2, 3], ["kashikeyo", 2, 5], ["bilamagu", 4, 4], ["mirus", 1, 4], ["banbukeyo", 3, 1], ["dhunburi", 3, 6]];
 const foolhuRoster = [
-  ["kashikeyo", 3, 4], ["mirihi", 1, 1], ["ruh", 0, 3], ["bilamagu", 4, 4],
-  ["mirus", 1, 4], ["banbukeyo", 0, 1], ["dhunburi", 3, 6], ["kashikeyo", 2, 4]
+  ["kashikeyo", 3, 4], ["mirihi", 1, handi ? 0 : 1], ["ruh", 0, 3], ["bilamagu", 4, 4],
+  ["mirus", 1, 4], ["banbukeyo", handi ? 4 : 0, 1], ["dhunburi", 3, 6], ["kashikeyo", 2, 4]
 ];
 // type, row, wx, extra state for a pose
 const poses = [
@@ -94,15 +95,16 @@ try {
         }
         const e = s.spirits.find(e => e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 &&
           e.tetherTimer <= 0.29 && !e.hitFlash);
-        if (e) {
+        const kuda = s.spirits.find(e => e.type === "kuda_fureytha" && e.wx > 0.8 && e.wx < 8.4 && !e.hitFlash);
+        if (e && (!${handi} || kuda)) {
           window.__renderFrame();
           return { wave: s.currentWave.number, time: s.waveElapsed, row: e.row, wx: e.wx, target: e.tetherTargetX,
-            plants: s.plants.map(p => [p.type, p.row, p.col]) };
+            kuda: kuda && { row: kuda.row, wx: kuda.wx }, plants: s.plants.map(p => [p.type, p.row, p.col]) };
         }
       }
       return null;
     })()`);
-    if (!strike) throw new Error("Foolhu did not reach the middle of a Wave 3 tether strike");
+    if (!strike) throw new Error(`No Wave 3 tether frame${handi ? " with Kuda on the board" : ""}`);
     console.log(JSON.stringify(strike));
   } else if (mode === "wave") {
     await c.tapEl("#btn-send-wave");

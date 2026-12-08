@@ -1,18 +1,19 @@
-# Foolhu Dhigu Handi art pass
+# Foolhu and Kuda art review
 
-I generated two paintings with built-in ImageGen and traced [painting 2](painting-2.png). Its hunch, long fringe, bare feet, and open rope loop stayed legible at 50 logical pixels. The prompts used Yaish's folklore image for the pose and costume, and Mirus and Kuda Fureytha for the thick brown ink, painted face, and broad gloss. Both prompts called for a left-facing, bloodless game spirit on white. [Painting 1](painting-1.png) explored a narrower figure with two hanging loops.
+Foolhu’s existing painting took a targeted recolor to near-black skin with slate highlights, warm brown ink, and red eyes and navel. His rig grew from 50 to 66 logical pixels. The visual tether still trails from the painted rope tip. The change preserves the gameplay hitbox, damage, and attack timings. [Recolored painting](foolhu-dark-painting.png) · [Foolhu before and after](foolhu-before-after.png)
 
-The arm and coil lash from the grip. The on-board cord continues from the painted tip to the same tether target, using the existing timer. The front hair lock sways, both eyes blink, and the red navel pulses. Damage, range, hitbox, and timings are unchanged.
+Kuda stays 38 logical pixels tall. He has short ragged hair, dark skin, pale green eyes, and a plain torn charcoal cloth at the waist. The rig alternates foot lifts, swings the reaching arms, and blinks. I traced the second design for its separated arms and staggered feet. Both left-facing paintings used built-in ImageGen, with the resident spirit paintings as references for brown ink and broad gloss. The first explored a bigger head and lower reach. The second used swept hair and a more forward lean. [Painting 1](kuda-painting-1.png) · [Painting 2, selected](kuda-painting-2.png) · [Kuda before and after](kuda-before-after.png)
 
-- [Live tag and pass side by side](live-vs-pass-844x390.png) shows two 844×390 views of Wave 3 at 19.45 s. Both use the same Hulhangu background, eight planted cells, and tether target. The capture holds the one-use plant fuses open. The left panel comes from `live-2026-12-08` on `main`.
-- [874×402 board shot](board-874x402.png) and [4× crop](tether-closeup-4x.png) show Foolhu tethering Kashikeyo. [Trace comparison](foolhu_dhigu_handi-match.png) and [pose strip](foolhu_dhigu_handi-poses.png) show the individual rig poses.
-- `check.mjs`, `check-roster.mjs`, `check-rigs.mjs`, and `check-waves.mjs` passed. The rig check passed on an isolated rerun after a timing failure and a Chrome profile lock.
+[874×402 mid-wave board](handi-board-874x402.png) · [Matched 844×390 live tag comparison](handi-live-vs-pass-844x390.png). Both comparison views use Wave 3 at 19.45 seconds, the Hulhangu background, and the same eight planted cells. The review scene holds the one-use plant fuses open. The individual comparisons use the immediately previous pass (`a2680c3`) and the same 4× render scale on both sides.
 
-The eyes read as a single red accent between the hair locks at phone size. The Almanac and Wave 3 copy still describe the previous interpretation, including the indigo tether and female pronouns. The art is awaiting Yaish's review.
+At phone size, the red and green eyes read as accents and the stance and height do most of the work. The Almanac and wave badges still use legacy pixel portraits, and the existing Foolhu copy describes the indigo tether. The revised art is awaiting Yaish’s review.
 
-## Files changed
+`check.mjs`, `check-roster.mjs`, `check-rigs.mjs`, and `check-waves.mjs` passed.
 
-- `art/paintings/foolhu-dhigu-handi-1.png` and `art/paintings/foolhu-dhigu-handi.json`
-- `src/spirit-rigs/foolhu_dhigu_handi.js`, `src/spirits.js`, and `src/world3d.js`
-- `opus-test/board-shots.mjs` and `opus-test/approved-board.mjs`
-- Both paintings, the board comparison, the board shot, the 4× crop, the trace and pose sheets, and this report under `opus-test/foolhu/`
+## Follow-up files
+
+- `art/paintings/foolhu-dhigu-handi-1.png`, `art/paintings/foolhu-dhigu-handi.json`, `art/paintings/kuda-fureytha-3.png`, and `art/paintings/kuda-fureytha.json`
+- `src/spirit-rigs/foolhu_dhigu_handi.js`, `src/spirit-rigs/kuda_fureytha.js`, `src/spirits.js`, and `src/world3d.js`
+- `opus-test/board-shots.mjs` and the follow-up paintings, comparisons, board shot, and report under `opus-test/foolhu/`
+
+The [first Foolhu pass](live-vs-pass-844x390.png) remains available alongside its [source painting](painting-2.png) and [4× tether crop](tether-closeup-4x.png).
