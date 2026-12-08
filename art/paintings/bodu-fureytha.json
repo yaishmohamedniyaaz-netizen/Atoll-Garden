@@ -26,6 +26,13 @@
     {"id":"armor-shoulder","image":"bodu-coral-shoulder.png","rect":[612,329,452,326],"pivot":[825,510],"sway":0.018},
     {"id":"armor-front","image":"bodu-coral-front.png","rect":[242,751,416,288],"pivot":[445,891],"sway":0.018},
     {"id":"armor-side","image":"bodu-coral-side.png","rect":[580,753,252,245],"pivot":[710,872],"sway":0.018},
-    {"id":"eye","pivot":[554,392],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":45,"expand":3,"points":[[526,387],[579,381],[583,403],[530,408]],"colors":["#f6d79b"]}
+    {
+      "id": "eye", "parent": "body", "pivot": [554,392],
+      "blink": true, "sway": 0, "underlap": 0,
+      "points": [
+        [526,387], [579,381], [583,403], [530,408]
+      ],
+      "colors": ["#f6d79b"], "tolerance": 45, "expand": 3
+    }
   ]
 }

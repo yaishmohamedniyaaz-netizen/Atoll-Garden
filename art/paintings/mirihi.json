@@ -136,8 +136,23 @@
       "sway": 0.047,
       "glow": true
     },
-    {"id":"near-eye","pivot":[894,900],"points":[[810,867],[971,867],[971,933],[810,933]],"blink":true,"colors":["#311800","#fff8d4"],"tolerance":32,"expand":3},
-    {"id":"far-eye","pivot":[1051,874],"points":[[1005,864],[1060,858],[1106,837],[1120,857],[1100,882],[1074,899],[1006,906]],"blink":true,"colors":["#311800","#fff8d4"],"tolerance":32,"expand":3}
+    {
+      "id": "near-eye", "pivot": [894,900],
+      "blink": true,
+      "points": [
+        [810,867], [971,867], [971,933], [810,933]
+      ],
+      "colors": ["#311800","#fff8d4"], "tolerance": 32, "expand": 3
+    },
+    {
+      "id": "far-eye", "pivot": [1051,874],
+      "blink": true,
+      "points": [
+        [1005,864], [1060,858], [1106,837], [1120,857],
+        [1100,882], [1074,899], [1006,906]
+      ],
+      "colors": ["#311800","#fff8d4"], "tolerance": 32, "expand": 3
+    }
   ],
   "action": {
     "timer": "animTimer",

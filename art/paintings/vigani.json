@@ -15,8 +15,25 @@
     {"id": "flame", "pivot": [650, 520],
      "points": [[230,15],[1040,15],[1040,570],[900,560],[700,590],[520,560],[340,540],[230,500]],
      "colors": ["#ffd21a","#ff9a0a","#ff6a0a","#e02a0a","#ffe880","#fff0d8","#ff7a20","#ffb21a"], "tolerance": 58, "expand": 10, "sway": 0.07},
-    {"id":"eye-near","pivot":[348,846],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[255,814],[275,782],[319,756],[373,756],[420,785],[431,822],[415,879],[381,917],[324,920],[278,899],[248,857]],"colors":["#371812","#fff3da","#c3a8c2"]},
-    {"id":"eye-far","pivot":[182,852],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[139,814],[171,821],[195,839],[215,864],[201,886],[173,885],[153,868]],"colors":["#371812","#fff3da"]}
+    {
+      "id": "eye-near", "parent": "body", "pivot": [348,846],
+      "blink": true, "sway": 0, "underlap": 0,
+      "points": [
+        [255,814], [275,782], [319,756], [373,756],
+        [420,785], [431,822], [415,879], [381,917],
+        [324,920], [278,899], [248,857]
+      ],
+      "colors": ["#371812","#fff3da","#c3a8c2"], "tolerance": 32, "expand": 3
+    },
+    {
+      "id": "eye-far", "parent": "body", "pivot": [182,852],
+      "blink": true, "sway": 0, "underlap": 0,
+      "points": [
+        [139,814], [171,821], [195,839], [215,864],
+        [201,886], [173,885], [153,868]
+      ],
+      "colors": ["#371812","#fff3da"], "tolerance": 32, "expand": 3
+    }
  ],
   "inkWidth": 0.5,
   "trace": {"resolution": 600, "layerDifference": 9, "filterSpeckle": 6, "colorPrecision": 7}

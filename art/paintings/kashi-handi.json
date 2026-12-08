@@ -224,8 +224,24 @@
    ],
    "sway": 0.08
   },
-    {"id":"eye-near","pivot":[289,459],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[230,460],[268,447],[310,410],[330,427],[329,463],[309,487],[258,493],[233,475]],"colors":["#3a1b0b","#fff1cc"]},
-    {"id":"eye-far","pivot":[186,467],"parent":"body","blink":true,"sway":0,"underlap":0,"tolerance":32,"expand":3,"points":[[161,442],[177,453],[207,453],[213,472],[201,492],[174,491],[162,472]],"colors":["#3a1b0b","#fff1cc"]}
+    {
+      "id": "eye-near", "parent": "body", "pivot": [289,459],
+      "blink": true, "sway": 0, "underlap": 0,
+      "points": [
+        [230,460], [268,447], [310,410], [330,427],
+        [329,463], [309,487], [258,493], [233,475]
+      ],
+      "colors": ["#3a1b0b","#fff1cc"], "tolerance": 32, "expand": 3
+    },
+    {
+      "id": "eye-far", "parent": "body", "pivot": [186,467],
+      "blink": true, "sway": 0, "underlap": 0,
+      "points": [
+        [161,442], [177,453], [207,453], [213,472],
+        [201,492], [174,491], [162,472]
+      ],
+      "colors": ["#3a1b0b","#fff1cc"], "tolerance": 32, "expand": 3
+    }
  ],
  "inkWidth": 0.5,
  "trace": {
