@@ -1807,3 +1807,43 @@ kbd {
 
 /* Title Start button while the first painting loads */
 #btn-start-game.is-loading { opacity: .72; cursor: progress; filter: saturate(.7); }
+
+/* Wave meter cleanup (Dec 8): no poles or flags poking above the bar, no tick ladder.
+   The surge and final markers are pennants painted inside the groove, so nothing overlaps
+   the wave text or the spirit head. */
+.wave-meter-top { margin-bottom: 4px; }
+.wave-track {
+  background: linear-gradient(180deg, #1f140f, #3a271c);
+  border-color: #b9844d;
+  overflow: visible;
+}
+.wave-flag-marker {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  width: 12px;
+  transform: none;
+  margin-left: -1px;
+}
+.wave-meter.is-surge .wave-flag-marker { transform: none; filter: brightness(1.25); }
+.wave-flag-pole {
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  height: auto;
+  width: 2px;
+  background: #f3c47c;
+  box-shadow: none;
+}
+.wave-flag-cloth {
+  left: 2px;
+  top: 1px;
+  bottom: 1px;
+  height: auto;
+  width: 9px;
+  border-radius: 0 1px 1px 0;
+  clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
+  filter: none;
+}
+.wave-flag-final { margin-left: -10px; }
+.wave-head-marker { background: #2c1c15; }
