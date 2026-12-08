@@ -1582,6 +1582,7 @@
       const zNear = wz + CART_HALF_TRACK;
       const xRear = wx + CART_REAR;
       const xFront = wx + CART_FRONT;
+      const xHandleTip = xRear - CART_TILLER_LEN;
       const zBeamFar = wz - CART_BEAM_HALF_Z;
       const zBeamNear = wz + CART_BEAM_HALF_Z;
       const bounceY = g.rolling ? Math.abs(Math.sin(t * 20)) * 0.025 : 0;
@@ -1593,14 +1594,16 @@
       drawWheelContactShadow(wx, zNear, false);
 
       if (paintedCart.naturalWidth) {
-        const left = project(xRear, deckY, zNear).x;
-        const right = project(xFront + CART_TILLER_LEN, deckY + 0.055, wz).x;
+        const nearContact = project(wx, bounceY, zNear);
+        const width = (xFront - xHandleTip) * nearContact.scale;
+        /* The painted near tire touches down at x = 251 on the 372 px canvas. */
+        const left = nearContact.x - width * (251 / 372);
         const top = project(wx, 2 * CART_R + bounceY, zFar).y;
-        const bottom = project(wx, bounceY, zNear).y;
+        const height = nearContact.y - top;
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        drawGraded(ctx, left, top, right - left, bottom - top, function (c, dx, dy) {
-          c.drawImage(paintedCart, left + dx, top + dy, right - left, bottom - top);
+        drawGraded(ctx, left, top, width, height, function (c, dx, dy) {
+          c.drawImage(paintedCart, left + dx, top + dy, width, height);
         });
         ctx.restore();
         return;
@@ -1662,15 +1665,15 @@
       );
 
       /* 7. Readable single tiller joint + separate long straight tapering wooden steering bar (~5 ft) */
-      const jx0 = xFront - 0.015;
-      const jx1 = xFront + 0.055;
+      const jx0 = xRear - 0.055;
+      const jx1 = xRear + 0.015;
       /* Single wooden yoke / lashed collar joint separating deck from pole */
       fillBox3D(ctx, jx0, jx1, deckY - 0.036, deckY + 0.030, wz - 0.050, wz + 0.050, "#966840", "#3a2213", "#4c2d19");
-      /* Tapering wooden tiller shaft from (jx1, deckY, wz) -> (xFront+CART_TILLER_LEN, deckY+0.055, wz) */
-      const pBaseTop = project(jx1 - 0.008, deckY + 0.023, wz);
-      const pBaseBot = project(jx1 - 0.008, deckY - 0.021, wz);
-      const pTipTop  = project(xFront + CART_TILLER_LEN, deckY + 0.068, wz);
-      const pTipBot  = project(xFront + CART_TILLER_LEN, deckY + 0.043, wz);
+      /* Tapering wooden tiller shaft from the porch-side joint toward the house. */
+      const pBaseTop = project(jx0 + 0.008, deckY + 0.023, wz);
+      const pBaseBot = project(jx0 + 0.008, deckY - 0.021, wz);
+      const pTipTop  = project(xHandleTip, deckY + 0.068, wz);
+      const pTipBot  = project(xHandleTip, deckY + 0.043, wz);
       fillPoly(ctx, [[pBaseTop.x, pBaseTop.y], [pTipTop.x, pTipTop.y], [pTipBot.x, pTipBot.y], [pBaseBot.x, pBaseBot.y]], "#99673e");
       /* Crisp sunlit top edge + subtle underside shadow on tapering pole */
       ctx.save();
