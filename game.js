@@ -2882,7 +2882,7 @@
     }
     if (AG.Backdrop && AG.Backdrop.preloadRest) AG.Backdrop.preloadRest();
   });
-  /* The title button stays in its "Loading" state until the first backdrop is in, so a tap is never swallowed. */
+  /* Load the first backdrop and decode the broom before opening the yard. */
   (function releaseStartButton() {
     const release = function () {
       btnStartGame.disabled = false;
@@ -2891,7 +2891,8 @@
       btnStartGame.textContent = btnStartGame.dataset.label || "Defend the Goathi";
     };
     const first = AG.Backdrop && AG.Backdrop.ready ? AG.Backdrop.ready : Promise.resolve();
-    Promise.race([first, new Promise(function (r) { setTimeout(r, 6000); })]).then(release, release);
+    const backdropReady = Promise.race([first, new Promise(function (r) { setTimeout(r, 6000); })]);
+    Promise.allSettled([backdropReady, W3D.broomReady]).then(release);
   })();
   btnTitleAlmanac.addEventListener("click", function () { openModal(modalAlmanac, btnTitleAlmanac); });
   btnTitleHelp.addEventListener("click", function () { openModal(modalHelp, btnTitleHelp); });
