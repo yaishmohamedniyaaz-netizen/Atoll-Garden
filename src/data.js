@@ -545,7 +545,7 @@
       intro: "Hendhunu · Kuda Fureytha patter ashore at dawn",
       tip: "Plant Mirihi (1) for Iru sun, then guard active lanes with Dhivehi Ruh (2) palms!",
       spawns: [
-        S(6.0, 2, "kuda_fureytha", { banner: "Rashuge Foth · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
+        S(3.0, 2, "kuda_fureytha", { banner: "Rashuge Foth · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
         S(14.0, 1, "kuda_fureytha"),
         S(21.0, 3, "kuda_fureytha"),
         S(27.0, 2, "kuda_fureytha"),
