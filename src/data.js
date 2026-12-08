@@ -551,7 +551,7 @@
       intro: "Hendhunu · Kuda Fureytha patter ashore at dawn",
       tip: "Plant Mirihi (1) for Iru sun, then guard active lanes with Dhivehi Ruh (2) palms!",
       spawns: [
-        S(4.5, 2, "kuda_fureytha", { speedMul: 0.56, banner: "Rashuge Foth · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
+        S(4.5, 2, "kuda_fureytha", { speedMul: 0.56, banner: "Rashu Foiy · Kuda Fureytha, reef-edge imps", announce: "Kuda Fureytha: small and steady. A Dhivehi Ruh (2) in her lane is enough." }),
         S(16.0, 1, "kuda_fureytha", { speedMul: 0.64 }),
         S(23.5, 3, "kuda_fureytha", { speedMul: 0.72 }),
         S(29.5, 2, "kuda_fureytha", { speedMul: 0.80 }),
@@ -577,8 +577,8 @@
       spawns: [
         S(2.0, 0, K),
         S(7.0, 4, K),
-        S(12.0, 2, KH, { banner: "Rashuge Foth · Kashi-Handi vaults the first low plant", announce: "Kashi-Handi leaps over low plants. A tall Dhivehi Ruh stops her jump." }),
-        S(17.0, 1, SM, { banner: "Rashuge Foth · Santhi Mariyambu and her tooth-sack", announce: "Santhi Mariyambu carries a sack that soaks up hits. Keep lobbing." }),
+        S(12.0, 2, KH, { banner: "Rashu Foiy · Kashi-Handi vaults the first low plant", announce: "Kashi-Handi leaps over low plants. A tall Dhivehi Ruh stops her jump." }),
+        S(17.0, 1, SM, { banner: "Rashu Foiy · Santhi Mariyambu and her tooth-sack", announce: "Santhi Mariyambu carries a sack that soaks up hits. Keep lobbing." }),
         ...RUN(22, 4.0, [3, 0, 4, 2, 1], [K, KH, SM, K, KH]),
         S(42.0, 2, K, HUGE),
         ...RUN(43.5, 1.4, [0, 4, 1, 3, 2], [KH, K, SM, K, KH, K])
@@ -595,8 +595,8 @@
       tip: "Kashikeyo (3) stuns Vigani. Githeyo Mirus (5) scatters Foolhu Dhigu Handi!",
       spawns: [
         S(2.0, 1, K),
-        S(6.0, 3, VG, { banner: "Rashuge Foth · Vigani, straight-line phantom", announce: "Vigani lunges in straight lines. A Kashikeyo (3) wall stops her cold." }),
-        S(11.0, 2, FD, { banner: "Rashuge Foth · Foolhu Dhigu Handi, the long cord", announce: "Foolhu Dhigu Handi reaches 2 tiles. Githeyo Mirus (5) sends her scrambling." }),
+        S(6.0, 3, VG, { banner: "Rashu Foiy · Vigani, straight-line phantom", announce: "Vigani lunges in straight lines. A Kashikeyo (3) wall stops her cold." }),
+        S(11.0, 2, FD, { banner: "Rashu Foiy · Foolhu Dhigu Handi, the long cord", announce: "Foolhu Dhigu Handi reaches 2 tiles. Githeyo Mirus (5) sends her scrambling." }),
         ...RUN(15, 3.2, [0, 4, 1, 3, 2], [SM, KH, VG, FD, K, SM, VG, KH, FD]),
         S(43.0, 4, K, HUGE),
         ...RUN(44.5, 1.1, [1, 3, 0, 2, 4], [FD, VG, KH, SM, FD, VG, KH, SM, VG, FD])
@@ -614,7 +614,7 @@
       spawns: [
         S(2.0, 2, SM),
         S(5.0, 0, KH),
-        S(9.0, 3, SK, { banner: "Rashuge Foth · Safaru Kaiydha, sea-mist matriarch", announce: "Safaru Kaiydha calls attendants and chills Mirihi. Dhunburi (7) pops her." }),
+        S(9.0, 3, SK, { banner: "Rashu Foiy · Safaru Kaiydha, sea-mist matriarch", announce: "Safaru Kaiydha calls attendants and chills Mirihi. Dhunburi (7) pops her." }),
         ...RUN(13, 2.7, [1, 4, 2, 0, 3], [FD, VG, KH, FD, SK, SM, VG, KH, FD, SM, SK, VG]),
         S(46.0, 2, K, HUGE),
         ...RUN(47.5, 0.8, [0, 3, 1, 4, 2], [KH, FD, VG, SM, SK, FD, VG, KH, SM, SK, FD, KH, VG, SM, KH, FD])
@@ -723,7 +723,7 @@
   };
 
   /* ------------------------------------------------------------------------
-     Architectural & Cultural Notes for the Rashuge Foth (Island Almanac)
+     Architectural & Cultural Notes for the Rashu Foiy (Island Almanac)
      ------------------------------------------------------------------------ */
   AG.CULTURE_NOTES = [
     {

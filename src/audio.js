@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Atoll Garden — Procedural Maldivian Sound & Bodu Beru Web Audio Engine
+   Faiypilaaveli vs Handithah — Procedural Maldivian Sound & Bodu Beru Web Audio Engine
    Zero external audio assets; unlocks cleanly on user interaction.
    ========================================================================== */
 
@@ -25,11 +25,45 @@
           return null;
         }
       }
+      if (this.ctx && !this.bus) this.buildBus(this.ctx);
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume().catch(function () {});
       }
       this.unlocked = true;
       return this.ctx;
+    },
+
+    /* Full-range master bus: everything feeds a gentle glue compressor; a short coral-courtyard
+       reverb gives hits a room, and a sub-bass shelf lets drums thump on phones with decent speakers. */
+    bus: null,
+    buildBus: function (ac) {
+      try {
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3.2;
+        comp.attack.value = 0.004; comp.release.value = 0.22;
+        const master = ac.createGain(); master.gain.value = 0.95;
+        const lowShelf = ac.createBiquadFilter(); lowShelf.type = "lowshelf"; lowShelf.frequency.value = 110; lowShelf.gain.value = 4;
+        const air = ac.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 7000; air.gain.value = 3;
+        const dry = ac.createGain(); dry.gain.value = 1;
+        const verb = ac.createConvolver();
+        const len = Math.floor(ac.sampleRate * 1.25);
+        const ir = ac.createBuffer(2, len, ac.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const d = ir.getChannelData(c);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+        }
+        verb.buffer = ir;
+        const wet = ac.createGain(); wet.gain.value = 0.16;
+        dry.connect(lowShelf); lowShelf.connect(air); air.connect(comp);
+        dry.connect(verb); verb.connect(wet); wet.connect(comp);
+        comp.connect(master); master.connect(ac.destination);
+        this.bus = dry;
+      } catch (_err) {
+        this.bus = ac.destination;
+      }
+    },
+    out: function () {
+      return this.bus || (this.ctx && this.ctx.destination);
     },
 
     canPlay: function (key, minGap) {
@@ -52,6 +86,8 @@
       if (this.enabled) {
         this.ensure();
         this.playIruCollect();
+      } else {
+        this.stopAmbience();
       }
       return this.enabled;
     },
@@ -71,12 +107,12 @@
       gain.gain.linearRampToValueAtTime(vol || 0.08, now + Math.min(0.015, dur * 0.25));
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(gain);
-      gain.connect(ac.destination);
+      gain.connect(this.out());
       osc.start(now);
       osc.stop(now + dur + 0.02);
     },
 
-    noiseBurst: function (dur, bandFreq, qVal, vol, delay) {
+    noiseBurst: function (dur, bandFreq, qVal, vol, delay, ftype) {
       const ac = this.ensure();
       if (!ac) return;
       const now = ac.currentTime + (delay || 0);
@@ -88,7 +124,7 @@
         const src = ac.createBufferSource();
         src.buffer = buf;
         const filt = ac.createBiquadFilter();
-        filt.type = "bandpass";
+        filt.type = ftype || "bandpass";
         filt.frequency.setValueAtTime(bandFreq || 800, now);
         filt.Q.setValueAtTime(qVal || 1.4, now);
         const g = ac.createGain();
@@ -97,7 +133,7 @@
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         src.connect(filt);
         filt.connect(g);
-        g.connect(ac.destination);
+        g.connect(this.out());
         src.start(now);
         src.stop(now + dur + 0.02);
       } catch (_err) {}
@@ -108,6 +144,17 @@
       const p = pitch || 105;
       this.tone(p * 1.45, p * 0.68, 0.19, "sine", vol || 0.11, delay);
       this.tone(p * 2.1, p * 0.9, 0.07, "triangle", (vol || 0.11) * 0.45, delay);
+      this.tone(p * 0.62, p * 0.4, 0.24, "sine", (vol || 0.11) * 0.7, delay);
+      this.noiseBurst(0.025, 3200, 0.9, (vol || 0.11) * 0.35, delay);
+    },
+
+    /* Deep sub thud for heavy impacts (felt more than heard). */
+    sub: function (f, dur, vol, delay) {
+      this.tone(f || 62, (f || 62) * 0.55, dur || 0.3, "sine", vol || 0.14, delay);
+    },
+    /* Sparkly high air for magic and pickups. */
+    shimmer: function (vol, delay) {
+      this.noiseBurst(0.18, 9000, 0.7, vol || 0.03, delay, "highpass");
     },
 
     playPlant: function () {
@@ -115,6 +162,8 @@
       this.boduBeruBeat(92, 0.085, 0);
       this.tone(175, 118, 0.09, "triangle", 0.085, 0);
       this.tone(360, 560, 0.09, "sine", 0.055, 0.03);
+      this.sub(70, 0.22, 0.12, 0);
+      this.noiseBurst(0.14, 600, 0.9, 0.07, 0.01, "lowpass");
     },
 
     playUproot: function () {
@@ -132,6 +181,8 @@
       /* Crisp hollow woody coconut THOCK! */
       this.tone(heavy ? 180 : 280, heavy ? 74 : 115, 0.11, "triangle", heavy ? 0.11 : 0.065, 0);
       this.tone(heavy ? 480 : 620, 210, 0.045, "sine", 0.04, 0);
+      this.noiseBurst(0.05, heavy ? 1400 : 2200, 1.6, heavy ? 0.06 : 0.04, 0);
+      if (heavy) this.sub(58, 0.2, 0.1, 0);
     },
 
     playSourSplash: function () {
@@ -170,12 +221,16 @@
       this.noiseBurst(0.14, 2400, 1.4, 0.11, 0.06);
       this.noiseBurst(0.12, 1800, 1.6, 0.09, 0.13);
       this.tone(520, 110, 0.24, "sawtooth", 0.06, 0.01);
+      this.sub(48, 0.55, 0.2, 0);
+      this.noiseBurst(0.9, 300, 0.6, 0.08, 0.05, "lowpass");
     },
 
     playIruCollect: function () {
       if (!this.canPlay("iru", 0.05)) return;
       this.tone(659, 880, 0.11, "sine", 0.065, 0);
       this.tone(880, 1318, 0.13, "sine", 0.05, 0.055);
+      this.tone(1760, 2637, 0.16, "sine", 0.018, 0.1);
+      this.shimmer(0.03, 0.02);
     },
 
     playIruBankPop: function () {
@@ -192,6 +247,8 @@
       if (!this.canPlay("broom", 0.15)) return;
       this.noiseBurst(0.45, 920, 1.3, 0.13, 0);
       this.tone(360, 620, 0.22, "sine", 0.04, 0.04);
+      this.noiseBurst(0.6, 2600, 0.8, 0.06, 0.08, "highpass");
+      this.sub(80, 0.3, 0.08, 0);
     },
 
     playSpurClack: function () {
@@ -215,6 +272,7 @@
         this.boduBeruBeat(135 + (i % 2) * 28, 0.09, i * 0.09);
       }
       this.noiseBurst(0.55, 520, 1.2, 0.09, 0);
+      this.sub(55, 0.7, 0.14, 0);
     },
 
     playWaveBanner: function (huge) {
@@ -227,12 +285,146 @@
         this.boduBeruBeat(142, 0.14, 0.40);
         this.boduBeruBeat(88, 0.17, 0.54);
         this.tone(330, 294, 0.36, "triangle", 0.06, 0.15);
+        this.tone(110, 98, 1.4, "sawtooth", 0.05, 0.2);   /* low conch-horn drone */
+        this.tone(165, 147, 1.4, "sawtooth", 0.035, 0.2);
+        this.sub(45, 0.9, 0.2, 0.54);
       }
     },
 
     playSpiritDefeat: function () {
       if (!this.canPlay("defeat", 0.1)) return;
       this.tone(340, 190, 0.09, "sine", 0.04, 0);
+      /* ghostly exhale as the spirit dissolves */
+      this.noiseBurst(0.5, 1400, 0.7, 0.05, 0.02);
+      this.tone(620, 1240, 0.35, "sine", 0.02, 0.05);
+      this.shimmer(0.025, 0.12);
+    },
+
+    /* --- New SFX (Dec 8 browser-feel pass) --- */
+    playPickup: function () {
+      if (!this.canPlay("pickup", 0.06)) return;
+      this.tone(420, 760, 0.07, "triangle", 0.05, 0);
+      this.noiseBurst(0.06, 3000, 1.2, 0.025, 0);
+    },
+    playSelect: function () {
+      if (!this.canPlay("select", 0.05)) return;
+      this.tone(700, 940, 0.05, "triangle", 0.035, 0);
+      this.tone(1400, 1400, 0.03, "sine", 0.015, 0.02);
+    },
+    playUiClick: function () {
+      if (!this.canPlay("ui", 0.04)) return;
+      this.tone(520, 380, 0.04, "triangle", 0.035, 0);
+      this.noiseBurst(0.02, 2400, 2, 0.02, 0);
+    },
+    playChomp: function (heavy) {
+      if (!this.canPlay("chomp", 0.12)) return;
+      /* leafy crunch + jaw snap */
+      this.noiseBurst(0.09, heavy ? 900 : 1600, 1.1, heavy ? 0.09 : 0.06, 0);
+      this.tone(heavy ? 160 : 240, heavy ? 80 : 130, 0.06, "square", 0.025, 0);
+      this.noiseBurst(0.05, 3800, 2.5, 0.03, 0.05);
+    },
+    playPlantLost: function () {
+      if (!this.canPlay("plantlost", 0.15)) return;
+      this.noiseBurst(0.3, 700, 0.8, 0.09, 0);
+      this.tone(300, 90, 0.35, "triangle", 0.06, 0);
+      this.sub(60, 0.3, 0.1, 0);
+    },
+    playSpiritSpawn: function (type) {
+      if (!this.canPlay("spawn", 0.5)) return;
+      const low = type === "bodu_fureytha" || type === "safaru_kaiydha";
+      /* breathy ghost moan rising out of the reef wind */
+      this.noiseBurst(0.7, low ? 380 : 700, 3, 0.05, 0);
+      this.tone(low ? 98 : 196, low ? 82 : 175, 0.8, "sine", 0.045, 0.05);
+      this.tone(low ? 147 : 262, low ? 123 : 233, 0.8, "sine", 0.03, 0.12);
+      if (low) this.sub(40, 1.0, 0.12, 0);
+    },
+    playTetherWhip: function () {
+      if (!this.canPlay("whip", 0.2)) return;
+      this.noiseBurst(0.12, 4200, 0.9, 0.08, 0, "highpass");
+      this.tone(1600, 300, 0.12, "sawtooth", 0.03, 0);
+      this.tone(90, 60, 0.15, "sine", 0.08, 0.08);
+    },
+    playIruFall: function () {
+      if (!this.canPlay("irufall", 0.4)) return;
+      this.tone(1320, 990, 0.5, "sine", 0.02, 0);
+      this.shimmer(0.02, 0.05);
+    },
+    playPause: function (paused) {
+      if (!this.canPlay("pause", 0.1)) return;
+      if (paused) { this.tone(660, 440, 0.12, "triangle", 0.045, 0); this.tone(440, 330, 0.12, "triangle", 0.04, 0.08); }
+      else { this.tone(440, 660, 0.12, "triangle", 0.045, 0); this.tone(660, 880, 0.12, "triangle", 0.04, 0.08); }
+    },
+
+    /* --- Ambience + Bodu Beru groove ------------------------------------------------
+       A quiet surf + wind bed always runs during play; a looping Bodu Beru pattern with a
+       pentatonic pluck sits under waves and doubles up during the huge surge. */
+    amb: null,
+    groove: { on: false, intensity: 0, step: 0, timer: 0, nextTime: 0 },
+    startAmbience: function () {
+      const ac = this.ensure();
+      if (!ac || this.amb) return;
+      try {
+        const len = ac.sampleRate * 4;
+        const buf = ac.createBuffer(2, len, ac.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const d = buf.getChannelData(c); let b = 0;
+          for (let i = 0; i < len; i++) { b = 0.985 * b + 0.015 * (Math.random() * 2 - 1); d[i] = b * 6; }
+        }
+        const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+        const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+        const g = ac.createGain(); g.gain.value = 0.0;
+        const lfo = ac.createOscillator(); lfo.frequency.value = 0.11;
+        const lfoGain = ac.createGain(); lfoGain.gain.value = 0.035;
+        lfo.connect(lfoGain); lfoGain.connect(g.gain);
+        src.connect(lp); lp.connect(g); g.connect(this.out());
+        g.gain.setValueAtTime(0.0001, ac.currentTime);
+        g.gain.linearRampToValueAtTime(0.05, ac.currentTime + 2.5);
+        src.start(); lfo.start();
+        this.amb = { src: src, gain: g, lfo: lfo };
+      } catch (_err) {}
+    },
+    stopAmbience: function () {
+      if (!this.amb || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      try {
+        this.amb.gain.gain.cancelScheduledValues(t);
+        this.amb.gain.gain.setTargetAtTime(0.0001, t, 0.4);
+        const a = this.amb; setTimeout(function () { try { a.src.stop(); a.lfo.stop(); } catch (_e) {} }, 1600);
+      } catch (_err) {}
+      this.amb = null;
+    },
+    setGroove: function (on, intensity) {
+      this.groove.on = !!on;
+      this.groove.intensity = intensity || 0;
+    },
+    /* Called every frame by the game loop; schedules the next 16th note a little ahead. */
+    tickGroove: function () {
+      if (!this.enabled || !this.unlocked || !this.ctx || !this.groove.on) return;
+      const ac = this.ctx;
+      const gr = this.groove;
+      const bpm = gr.intensity > 0.5 ? 132 : 112;
+      const stepDur = 60 / bpm / 4;
+      if (gr.nextTime < ac.currentTime - 0.2) gr.nextTime = ac.currentTime + 0.05;
+      const SCALE = [196, 220, 262, 294, 330, 392, 440];
+      const KICK = [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0];
+      const RIM  = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1];
+      const SHAK = [0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1];
+      while (gr.nextTime < ac.currentTime + 0.12) {
+        const s = gr.step % 16;
+        const d = gr.nextTime - ac.currentTime;
+        const v = 0.35 + gr.intensity * 0.45;
+        if (KICK[s] || (gr.intensity > 0.5 && s === 10)) this.boduBeruBeat(88, 0.075 * v, d);
+        if (RIM[s]) this.boduBeruBeat(150, 0.05 * v, d);
+        if (SHAK[s]) this.noiseBurst(0.03, 6000, 1, 0.008 + 0.012 * gr.intensity, d, "highpass");
+        if (s % 4 === 0 && Math.random() < 0.38 + gr.intensity * 0.3) {
+          const n = SCALE[Math.floor(Math.random() * SCALE.length)];
+          this.tone(n, n * 0.995, 0.28, "triangle", 0.018 * v, d);
+          this.tone(n * 2, n * 2, 0.12, "sine", 0.008 * v, d);
+        }
+        if (s === 0 && (gr.step / 16) % 2 === 0) this.tone(98, 96, 0.5, "sine", 0.05 * v, d);
+        gr.step += 1;
+        gr.nextTime += stepDur;
+      }
     },
 
     playError: function () {

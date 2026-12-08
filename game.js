@@ -101,7 +101,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. Build Crisp Pixel-Art Seed Cards & Rashuge Foth (Almanac)
+     2. Build Crisp Pixel-Art Seed Cards & Rashu Foiy (Almanac)
      ------------------------------------------------------------------------ */
   const cardRefs = Object.create(null);
 
@@ -298,7 +298,7 @@
         body.className = "foth-notes";
         body.innerHTML =
           "<p><strong>Island botany:</strong> " + def.loreFact + "</p>" +
-          "<p><strong>In Atoll Garden:</strong> " + def.loreAdapt + "</p>";
+          "<p><strong>In Faiypilaaveli vs Handithah:</strong> " + def.loreAdapt + "</p>";
 
         card.appendChild(head);
         card.appendChild(body);
@@ -367,7 +367,7 @@
       gBody.className = "foth-notes";
       gBody.innerHTML =
         "<p><strong>Island craft:</strong> Traditional Maldivian human-powered transport wagon built with a flat wooden plank load bed mounted between two large spoked iron wheels and guided by a long front wooden steering tiller bar — used on sandy island lanes to haul coconuts, timber, and palm fronds.</p>" +
-        "<p><strong>In Atoll Garden:</strong> One loaded gaadiyaa waits at the porch end of each lane and rolls forward automatically <strong>once</strong> to clear the entire lane if a spirit slips past your plants.</p>" +
+        "<p><strong>In Faiypilaaveli vs Handithah:</strong> One loaded gaadiyaa waits at the porch end of each lane and rolls forward automatically <strong>once</strong> to clear the entire lane if a spirit slips past your plants.</p>" +
         "<div class=\"fact-links\"><a href=\"https://maldivesmyislands.com/strength-in-motion-the-fuvahmulah-wagon/\" target=\"_blank\" rel=\"noopener noreferrer\">Strength in Motion: The Fuvahmulah Wagon (Maldives My Islands)</a></div>";
       gaadiyaaCard.appendChild(gHead);
       gaadiyaaCard.appendChild(gBody);
@@ -629,6 +629,7 @@
 
   function spawnIruOrb(wx, wz, startWy, value, fromSky) {
     const wy = fromSky ? 3.15 : startWy;
+    if (fromSky && state.phase === "wave") AudioFX.playIruFall();
     const p = W3D.project(wx, wy, wz);
     /* Wave 1 doubles every Iru pickup so the opening level feels welcoming and lush. */
     const waveMult = state.currentWave && state.currentWave.number === 1 ? 2 : 1;
@@ -875,6 +876,7 @@
      6. Tool Selection, Planting, Broom Sweep & Udhali Uproot
      ------------------------------------------------------------------------ */
   function selectTool(toolId) {
+    if (state.selectedTool !== toolId && AudioFX.playSelect) AudioFX.playSelect();
     state.selectedTool = toolId;
     if (PLANTS[toolId]) {
       setFeedback(PLANTS[toolId].hint, "info");
@@ -1011,6 +1013,7 @@
   function spawnSpirit(type, row, customX, opts) {
     const def = SPIRITS[type];
     if (!def) return null;
+    if (state.phase === "wave") AudioFX.playSpiritSpawn(type);
     const speedMul = opts && opts.speedMul ? opts.speedMul : 1;
     const e = {
       id: state.nextId++,
@@ -1878,7 +1881,8 @@
             reachPlant.hp -= def.damage;
             reachPlant.hitFlash = 0.16;
             spawnParticles(reachPlant.wx, 0.5, reachPlant.wz, 6, ["#b482ff", "#e8d1ff"], 0.6, 1.6, 2, 3);
-            if (reachPlant.hp <= 0) removePlant(reachPlant);
+            AudioFX.playTetherWhip();
+            if (reachPlant.hp <= 0) { removePlant(reachPlant); AudioFX.playPlantLost(); }
           }
           continue;
         }
@@ -1898,10 +1902,13 @@
           } else if (e.type === "bodu_fureytha") {
             state.screenShake = Math.max(state.screenShake, 0.28);
             AudioFX.playBreadfruitSmash();
+          } else {
+            AudioFX.playChomp(false);
           }
           spawnParticles(blocker.wx + 0.15, 0.45, blocker.wz, 5, ["#73c24f", "#f0e4cc"], 0.5, 1.5, 2, 3);
           if (blocker.hp <= 0) {
             removePlant(blocker);
+            AudioFX.playPlantLost();
           }
         }
       } else {
@@ -2284,6 +2291,7 @@
   function togglePause() {
     if (state.phase !== "prep" && state.phase !== "wave") return;
     state.paused = !state.paused;
+    AudioFX.playPause(state.paused);
     syncOverlay();
     syncHUD();
     setFeedback(state.paused ? "Paused. Press Space to resume." : "Back to defending the goathi!", "info");
@@ -2446,6 +2454,166 @@
     }
   });
 
+  /* ------------------------------------------------------------------------
+     Drag & drop: pull a seed packet, the Iloshi Fathi or the Udhali straight
+     onto the board. A tap still selects, as before.
+     ------------------------------------------------------------------------ */
+  const DRAG_START_PX = 7;
+  const TOUCH_LIFT_PX = 30;
+  let drag = null;
+  let suppressClickUntil = 0;
+
+  function boardIsLive() {
+    return !state.paused && !state.dialogPaused && (state.phase === "prep" || state.phase === "wave");
+  }
+
+  function dragLift() {
+    return drag && drag.pointerType === "touch" ? TOUCH_LIFT_PX : 0;
+  }
+
+  function makeDragGhost(sourceEl, isTool) {
+    const ghost = document.createElement("div");
+    ghost.className = "drag-ghost" + (isTool ? " is-tool" : "");
+    if (sourceEl && sourceEl.tagName === "CANVAS") {
+      const copy = document.createElement("canvas");
+      copy.width = sourceEl.width;
+      copy.height = sourceEl.height;
+      copy.getContext("2d").drawImage(sourceEl, 0, 0);
+      ghost.appendChild(copy);
+    } else if (sourceEl) {
+      ghost.appendChild(sourceEl.cloneNode(true));
+    }
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  function placeDragGhost(clientX, clientY) {
+    if (!drag || !drag.ghost) return;
+    drag.ghost.style.transform =
+      "translate(" + clientX + "px," + (clientY - dragLift()) + "px) translate(-50%, -50%)";
+  }
+
+  function dragPointOnBoard(clientX, clientY) {
+    return getCanvasPixelPoint(clientX, clientY - dragLift());
+  }
+
+  function startDrag(e) {
+    const tool = drag.tool;
+    drag.active = true;
+    drag.sourceEl.dispatchEvent(new Event("pointercancel"));
+    selectTool(tool);
+    const isTool = !PLANTS[tool];
+    const art = isTool
+      ? drag.sourceEl.querySelector("svg, canvas")
+      : drag.sourceEl.querySelector(".seed-portrait");
+    drag.ghost = makeDragGhost(art, isTool);
+    drag.sourceEl.classList.add("is-dragging");
+    AudioFX.playPickup && AudioFX.playPickup();
+    placeDragGhost(e.clientX, e.clientY);
+  }
+
+  function updateDragHover(e) {
+    const pt = dragPointOnBoard(e.clientX, e.clientY);
+    const inside = pt.x >= 0 && pt.y >= 0 && pt.x <= CFG.PIXEL_W && pt.y <= CFG.PIXEL_H;
+    state.hoverPoint = inside ? pt : { x: -1, y: -1 };
+    state.hoverCell = inside ? W3D.screenToCell(pt.x, pt.y) : null;
+    if (state.hoverCell) state.keyCursor.visible = false;
+    const overTarget = state.selectedTool === "broom" ? inside : Boolean(state.hoverCell);
+    drag.ghost.classList.toggle("is-over-board", overTarget && !!PLANTS[drag.tool]);
+  }
+
+  function dropDrag(e) {
+    const pt = dragPointOnBoard(e.clientX, e.clientY);
+    const inside = pt.x >= 0 && pt.y >= 0 && pt.x <= CFG.PIXEL_W && pt.y <= CFG.PIXEL_H;
+    if (!inside || !boardIsLive()) return;
+    if (drag.tool === "broom") {
+      tryUseBroom(W3D.screenToRow(pt.y, pt.x));
+      return;
+    }
+    const cell = W3D.screenToCell(pt.x, pt.y);
+    if (!cell) return;
+    state.keyCursor.row = cell.row;
+    state.keyCursor.col = cell.col;
+    if (drag.tool === "udhali") tryUproot(cell.row, cell.col);
+    else tryPlacePlant(cell.row, cell.col, drag.tool);
+  }
+
+  function endDrag(e, cancelled) {
+    if (!drag) return;
+    const wasActive = drag.active;
+    if (wasActive) {
+      if (!cancelled) dropDrag(e);
+      suppressClickUntil = performance.now() + 400;
+      if (drag.ghost) drag.ghost.remove();
+      drag.sourceEl.classList.remove("is-dragging");
+      if (drag.pointerType !== "mouse") {
+        state.hoverCell = null;
+        state.hoverPoint = { x: -1, y: -1 };
+      }
+    }
+    drag = null;
+  }
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const el = e.target.closest && e.target.closest(".seed-card, #btn-broom, #btn-udhali");
+    if (!el || el.disabled || !boardIsLive()) return;
+    const tool = el.id === "btn-broom" ? "broom" : el.id === "btn-udhali" ? "udhali" : el.getAttribute("data-tool");
+    if (!tool) return;
+    drag = { tool: tool, sourceEl: el, x: e.clientX, y: e.clientY, id: e.pointerId, pointerType: e.pointerType, active: false, ghost: null };
+  });
+
+  window.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_START_PX) return;
+      startDrag(e);
+    }
+    e.preventDefault();
+    placeDragGhost(e.clientX, e.clientY);
+    updateDragHover(e);
+  }, { passive: false });
+
+  window.addEventListener("pointerup", function (e) {
+    if (drag && e.pointerId === drag.id) endDrag(e, false);
+  });
+  window.addEventListener("pointercancel", function (e) {
+    if (drag && e.pointerId === drag.id) endDrag(e, true);
+  });
+  window.addEventListener("blur", function () { if (drag) endDrag(null, true); });
+
+  /* A drag ends with a click on the packet it started from: swallow that one. */
+  window.addEventListener("click", function (e) {
+    if (performance.now() < suppressClickUntil) {
+      suppressClickUntil = 0;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+
+  /* Keep the page itself still, like a browser game: no pinch zoom, no pull-to-refresh,
+     no long-press menus, no image dragging. Modal panels still scroll. */
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
+    document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches.length > 1 || !(e.target.closest && e.target.closest(".modal-body, .overlay-card"))) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+  document.addEventListener("contextmenu", function (e) {
+    if (!(e.target.closest && e.target.closest("input, textarea"))) e.preventDefault();
+  });
+  document.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  document.addEventListener("selectstart", function (e) {
+    if (!(e.target.closest && e.target.closest("input, textarea"))) e.preventDefault();
+  });
+
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest && e.target.closest(".hud-menu-btn, .primary-btn, .secondary-btn, .menu-chip-btn, .foth-tab, .modal-close, .stage-action");
+    if (b) { AudioFX.unlock(); AudioFX.playUiClick(); }
+  });
+
   /* Tool & UI Button Listeners */
   btnBroom.addEventListener("click", function (e) {
     if (state.paused || state.dialogPaused || (state.phase !== "prep" && state.phase !== "wave")) return;
@@ -2463,6 +2631,17 @@
   btnStartGame.addEventListener("click", function () {
     if (btnStartGame.disabled) return;
     resetGame(true);
+    AudioFX.unlock();
+    if (AudioFX.startAmbience) AudioFX.startAmbience();
+    /* On phones and tablets, go fullscreen and hold landscape where the browser allows it. */
+    const root = document.documentElement;
+    if (global.matchMedia && global.matchMedia("(pointer: coarse)").matches && root.requestFullscreen && !document.fullscreenElement) {
+      root.requestFullscreen({ navigationUI: "hide" }).then(function () {
+        if (global.screen && global.screen.orientation && global.screen.orientation.lock) {
+          global.screen.orientation.lock("landscape").catch(function () {});
+        }
+      }).catch(function () {});
+    }
     if (AG.Backdrop && AG.Backdrop.preloadRest) AG.Backdrop.preloadRest();
   });
   /* The title button stays in its "Loading" state until the first backdrop is in, so a tap is never swallowed. */
@@ -2669,6 +2848,11 @@
       for (const [canvas, portrait] of rigPortraits) paintRigPortrait(canvas, portrait);
     }
     update(dt);
+    if (AudioFX.tickGroove) {
+      const live = state.phase === "wave" && !state.paused && !state.dialogPaused;
+      AudioFX.setGroove(live, hudWaveMeter && hudWaveMeter.classList.contains("is-surge") ? 1 : 0.2);
+      AudioFX.tickGroove();
+    }
     W3D.render(ctx, state, Sprites);
     global.requestAnimationFrame(loop);
   }
