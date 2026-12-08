@@ -2008,3 +2008,11 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 @media (prefers-reduced-motion: reduce) {
   .stage-callout.is-on .callout-text, .stage-callout.is-on .callout-sub { animation: none; }
 }
+
+/* ---- Game speed button (Dec 8): always on screen, cycles 1x / 2x / 2.5x ---- */
+.speed-btn { gap: 2px; min-width: 46px; }
+.speed-btn .speed-chevrons { width: 15px; height: 11px; fill: #f6d8a1; stroke: #663a23; stroke-width: 1.2; stroke-linejoin: round; }
+.speed-btn .speed-label { font: 400 15px/1 "Griffy", var(--font-display); color: #fff0ce; text-shadow: 0 1px 0 #2a120a; }
+.speed-btn[data-speed="2"], .speed-btn[data-speed="2.5"] { background: #3f7a3a; border-color: #23451f; }
+.speed-btn[data-speed="2.5"] { background: #b8662a; border-color: #5a2d12; }
+.speed-btn[data-speed="2"] .speed-chevrons, .speed-btn[data-speed="2.5"] .speed-chevrons { fill: #fff3c4; }

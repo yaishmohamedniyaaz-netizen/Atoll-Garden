@@ -40,6 +40,24 @@
   const btnPause = document.getElementById("btn-pause");
   const btnPauseLabel = document.getElementById("btn-pause-label");
   const btnMute = document.getElementById("btn-mute");
+  const btnSpeed = document.getElementById("btn-speed");
+  const btnSpeedLabel = document.getElementById("btn-speed-label");
+  /* Game speed (1x / 2x / 2.5x), always on screen, remembered between visits */
+  const GAME_SPEEDS = [1, 2, 2.5];
+  let gameSpeed = 1;
+  try { const saved = parseFloat(global.localStorage.getItem("ag-speed")); if (GAME_SPEEDS.indexOf(saved) >= 0) gameSpeed = saved; } catch (_e) {}
+  function syncSpeedUI() {
+    if (!btnSpeed) return;
+    btnSpeed.setAttribute("data-speed", String(gameSpeed));
+    btnSpeed.setAttribute("aria-label", "Game speed " + gameSpeed + "x");
+    btnSpeedLabel.textContent = gameSpeed + "×";
+  }
+  function cycleSpeed() {
+    gameSpeed = GAME_SPEEDS[(GAME_SPEEDS.indexOf(gameSpeed) + 1) % GAME_SPEEDS.length];
+    try { global.localStorage.setItem("ag-speed", String(gameSpeed)); } catch (_e) {}
+    syncSpeedUI();
+    if (AudioFX.playUiClick) AudioFX.playUiClick();
+  }
   const btnMuteLabel = document.getElementById("btn-mute-label");
   const btnRestart = document.getElementById("btn-restart");
   const btnHelp = document.getElementById("btn-help");
@@ -2879,6 +2897,8 @@
   btnTitleHelp.addEventListener("click", function () { openModal(modalHelp, btnTitleHelp); });
   btnPause.addEventListener("click", function () { togglePause(); });
   btnResumeGame.addEventListener("click", function () { if (state.paused) togglePause(); });
+  if (btnSpeed) btnSpeed.addEventListener("click", function () { AudioFX.unlock(); cycleSpeed(); });
+  syncSpeedUI();
   btnMute.addEventListener("click", function (e) {
     AudioFX.toggle();
     syncMuteUI();
@@ -2992,6 +3012,7 @@
     }
     if (lower === "p" && (state.phase === "prep" || state.phase === "wave")) { e.preventDefault(); togglePause(); return; }
     if (lower === "m") { e.preventDefault(); AudioFX.toggle(); syncMuteUI(); return; }
+    if (lower === "t") { e.preventDefault(); cycleSpeed(); return; }
     if (lower === "f") { e.preventDefault(); openModal(modalAlmanac, btnAlmanac); return; }
     if (key === "Escape") {
       if (state.selectedTool === "broom" || state.selectedTool === "udhali") {
@@ -3082,7 +3103,10 @@
       portraitPixelRatio = ratio;
       for (const [canvas, portrait] of rigPortraits) paintRigPortrait(canvas, portrait);
     }
-    update(dt);
+    /* fast-forward runs extra fixed sub-steps so collisions stay exact */
+    const fast = (state.phase === "prep" || state.phase === "wave") && !state.paused && !state.dialogPaused ? gameSpeed : 1;
+    let left = fast;
+    while (left > 0.001) { const k = Math.min(1, left); update(dt * k); left -= k; }
     if (AudioFX.tickGroove) {
       const live = state.phase === "wave" && !state.paused && !state.dialogPaused;
       AudioFX.setGroove(live, hudWaveMeter && hudWaveMeter.classList.contains("is-surge") ? 1 : 0.2);
