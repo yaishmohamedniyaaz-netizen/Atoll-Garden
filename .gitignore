@@ -3,3 +3,4 @@ lacquer-*/
 node_modules/
 opus-test/rig-output/
 *.zip
+refs/
