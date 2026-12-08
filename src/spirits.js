@@ -177,8 +177,7 @@
     bodu_fureytha: [
       { part: "armor-shoulder", threshold: 0.5, drift: 34, spin: 1.35 },
       { part: "armor-front", threshold: 0, drift: -22, spin: -1.3 },
-      { part: "armor-side", threshold: 0, drift: 19, spin: 1.75 },
-      { part: "club", threshold: 0, drift: -19, spin: 1.42 }
+      { part: "armor-side", threshold: 0, drift: 19, spin: 1.75 }
     ]
   };
   const hasFallen = (piece, armor, maxArmor) => armor <= 0 || armor / maxArmor < piece.threshold;
