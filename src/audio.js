@@ -115,6 +115,10 @@
       const prev = this.lastPlayed[key];
       if (prev !== undefined && now - prev < minGap) return false;
       this.lastPlayed[key] = now;
+      /* fresh pitch for this one sound; reset after it is scheduled so music stays in tune */
+      this.pv = 0.95 + Math.random() * 0.1;
+      const self = this;
+      Promise.resolve().then(function () { self.pv = 1; });
       return true;
     },
 
@@ -135,9 +139,11 @@
       return this.enabled;
     },
 
+    pv: 1,
     tone: function (f0, f1, dur, type, vol, delay) {
       const ac = this.ensure();
       if (!ac) return;
+      f0 *= this.pv; if (f1) f1 *= this.pv;
       const now = ac.currentTime + (delay || 0);
       const osc = ac.createOscillator();
       const gain = ac.createGain();
@@ -168,7 +174,7 @@
         src.buffer = buf;
         const filt = ac.createBiquadFilter();
         filt.type = ftype || "bandpass";
-        filt.frequency.setValueAtTime(bandFreq || 800, now);
+        filt.frequency.setValueAtTime((bandFreq || 800) * this.pv, now);
         filt.Q.setValueAtTime(qVal || 1.4, now);
         const g = ac.createGain();
         g.gain.setValueAtTime(0.0001, now);
@@ -191,6 +197,38 @@
       this.noiseBurst(0.025, 3200, 0.9, (vol || 0.11) * 0.35, delay);
     },
 
+    /* Formant "voice": a buzzy saw through vowel filters, gliding from one vowel to
+       another with a wobble. Gives the spirits PvZ-style groans and moans. */
+    voice: function (f0, f1, dur, vowelA, vowelB, vol, delay, wobble) {
+      const ac = this.ensure();
+      if (!ac) return;
+      const now = ac.currentTime + (delay || 0);
+      try {
+        const osc = ac.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(f0 * this.pv, now);
+        osc.frequency.linearRampToValueAtTime(f1 * this.pv, now + dur);
+        const lfo = ac.createOscillator(); lfo.frequency.value = wobble || 5.5;
+        const lg = ac.createGain(); lg.gain.value = f0 * 0.035;
+        lfo.connect(lg); lg.connect(osc.frequency);
+        const env = ac.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(vol, now + dur * 0.25);
+        env.gain.setValueAtTime(vol, now + dur * 0.6);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        for (let k = 0; k < 3; k++) {
+          const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 7 + k * 2;
+          bp.frequency.setValueAtTime(vowelA[k], now);
+          bp.frequency.linearRampToValueAtTime(vowelB[k], now + dur);
+          const g = ac.createGain(); g.gain.value = [1, 0.55, 0.25][k];
+          osc.connect(bp); bp.connect(g); g.connect(env);
+        }
+        env.connect(this.out());
+        osc.start(now); lfo.start(now);
+        osc.stop(now + dur + 0.05); lfo.stop(now + dur + 0.05);
+      } catch (_err) {}
+    },
+
     /* Deep sub thud for heavy impacts (felt more than heard). */
     sub: function (f, dur, vol, delay) {
       this.tone(f || 62, (f || 62) * 0.55, dur || 0.3, "sine", vol || 0.14, delay);
@@ -211,12 +249,18 @@
 
     playUproot: function () {
       if (!this.canPlay("uproot", 0.06)) return;
-      this.tone(240, 120, 0.11, "triangle", 0.07, 0);
+      /* hoe bites the sand, roots tear, a soft pop as the plant comes free */
+      this.noiseBurst(0.07, 1800, 1.4, 0.08, 0);
+      this.tone(240, 120, 0.11, "triangle", 0.07, 0.02);
+      this.noiseBurst(0.18, 520, 0.8, 0.07, 0.05, "lowpass");
+      this.tone(380, 760, 0.07, "sine", 0.04, 0.17);
     },
 
     playCoconutThrow: function (heavy) {
       if (!this.canPlay("coco", 0.14)) return;
+      /* fwip of the lob plus a little air */
       this.tone(heavy ? 220 : 320, heavy ? 130 : 440, 0.09, "triangle", heavy ? 0.07 : 0.045, 0);
+      this.noiseBurst(0.12, heavy ? 900 : 1500, 0.9, heavy ? 0.05 : 0.035, 0);
     },
 
     playCoconutHit: function (heavy) {
@@ -230,8 +274,11 @@
 
     playSourSplash: function () {
       if (!this.canPlay("sour", 0.16)) return;
+      /* wet squelch of sour lime juice */
+      this.noiseBurst(0.1, 1100, 2.2, 0.06, 0);
       this.tone(420, 740, 0.08, "sine", 0.045, 0);
       this.tone(580, 310, 0.11, "triangle", 0.045, 0.04);
+      this.noiseBurst(0.06, 3200, 3, 0.025, 0.05);
     },
 
     playChiliBlast: function () {
@@ -243,6 +290,7 @@
     playBreadfruitLob: function () {
       if (!this.canPlay("lob", 0.18)) return;
       this.tone(200, 350, 0.13, "sine", 0.045, 0);
+      this.noiseBurst(0.2, 700, 0.7, 0.05, 0, "lowpass");
     },
 
     playBreadfruitSmash: function () {
@@ -283,7 +331,9 @@
 
     playCardReady: function () {
       if (!this.canPlay("cardready", 0.18)) return;
-      this.tone(587, 880, 0.08, "sine", 0.03, 0);
+      /* tiny two-note wooden chime when a packet is ready again */
+      this.tone(587, 587, 0.09, "triangle", 0.03, 0);
+      this.tone(880, 880, 0.12, "sine", 0.026, 0.06);
     },
 
     playBroomSweep: function () {
@@ -304,9 +354,12 @@
     playSackRattle: function () {
       if (!this.canPlay("rattle", 0.25)) return;
       /* Santhi Mariyambu pearly tooth-sack clatter */
-      this.tone(920, 680, 0.04, "triangle", 0.035, 0);
-      this.tone(1080, 790, 0.04, "triangle", 0.03, 0.06);
-      this.tone(860, 620, 0.04, "triangle", 0.03, 0.12);
+      /* burlap drag and a dry clatter of teeth inside */
+      this.noiseBurst(0.35, 700, 0.7, 0.06, 0, "lowpass");
+      this.tone(920, 680, 0.04, "triangle", 0.035, 0.05);
+      this.tone(1080, 790, 0.04, "triangle", 0.03, 0.11);
+      this.tone(860, 620, 0.04, "triangle", 0.03, 0.17);
+      this.noiseBurst(0.04, 4200, 3, 0.02, 0.2);
     },
 
     playGaadiyaaRoll: function () {
@@ -381,6 +434,19 @@
       this.boduBeruBeat(64, 0.24, 0.64);
       this.tone(82, 73, 2.0, "sawtooth", 0.05, 0.64);
       this.sub(41, 1.2, 0.24, 0.64);
+    },
+
+    /* PvZ-style groans. Each spirit has its own voice: Kuda moans, Foolhu growls,
+       Santhi wails like an old woman, Bodu bellows, Kashi cackles. */
+    playSpiritMoan: function (type) {
+      if (!this.canPlay("moan", 1.2)) return;
+      const OH = [520, 900, 2400], OO = [320, 760, 2250], AH = [760, 1150, 2500], EE = [300, 2100, 2900], UH = [600, 1050, 2400];
+      if (type === "foolhu_dhigu_handi") { this.voice(78, 62, 1.0, AH, UH, 0.07, 0, 3.5); this.noiseBurst(0.6, 300, 1, 0.03, 0.05, "lowpass"); }
+      else if (type === "santhi_mariyambu") { this.voice(230, 170, 1.3, EE, OO, 0.05, 0, 6.5); }
+      else if (type === "bodu_fureytha") { this.voice(62, 50, 1.4, OH, UH, 0.09, 0, 2.5); this.sub(45, 0.8, 0.1, 0.1); }
+      else if (type === "kashi_handi") { for (let i = 0; i < 3; i++) this.voice(210 + i * 14, 180, 0.16, AH, EE, 0.045, i * 0.15, 9); }
+      else if (type === "vigani") { this.voice(150, 95, 1.1, OO, OH, 0.055, 0, 4); }
+      else { this.voice(115, 88, 1.0, OH, OO, 0.06, 0, 4.5); }
     },
 
     playSpiritDefeat: function () {

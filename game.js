@@ -1655,6 +1655,16 @@
       }
     }
 
+    /* Spirits groan now and then while they're on the board (PvZ-style) */
+    if (state.phase === "wave" && state.spirits.length) {
+      state.moanTimer = (state.moanTimer === undefined ? 2.5 : state.moanTimer) - dt;
+      if (state.moanTimer <= 0) {
+        state.moanTimer = 3.2 + Math.random() * 4.5;
+        const who = state.spirits[Math.floor(Math.random() * state.spirits.length)];
+        if (who && who.hp > 0 && AudioFX.playSpiritMoan) AudioFX.playSpiritMoan(who.type);
+      }
+    }
+
     /* Natural Sky Iru Sun Orbs */
     state.skyIruTimer -= dt;
     if (state.skyIruTimer <= 0) {
