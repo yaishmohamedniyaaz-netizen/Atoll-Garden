@@ -3099,6 +3099,35 @@
   ctx.imageSmoothingEnabled = false;
 
   buildSeedShelfUI();
+  /* Layout B (Dec 8, Yaish's pick): PvZ-style seed bank. Landscape and desktop: Iru,
+     the plant packets, Iloshi + Udhali and the menu sit in one bank across the top.
+     Phone upright: Iloshi + Udhali join the plant tray at the bottom (thumb reach).
+     The pieces move between their home spots in the HUD and the bank. */
+  (function setupSeedBank() {
+    const dock = document.querySelector(".seed-dock");
+    const tools = document.querySelector(".hud-tools");
+    const menu = document.querySelector(".hud-menu");
+    if (!dock || !tools || !menu || !hudIruPill || !global.matchMedia) return;
+    const homes = [hudIruPill, tools, menu].map(function (el) { return { el: el, parent: el.parentNode, next: el.nextSibling }; });
+    const portrait = global.matchMedia("(orientation: portrait) and (max-width: 900px)");
+    function arrange() {
+      homes.forEach(function (h) { h.parent.insertBefore(h.el, h.next); });
+      const upright = portrait.matches;
+      appShell.classList.toggle("layout-top", !upright);
+      appShell.classList.toggle("layout-tray-tools", upright);
+      if (upright) {
+        dock.appendChild(tools);
+      } else {
+        dock.insertBefore(hudIruPill, dock.firstChild);
+        dock.appendChild(tools);
+        dock.appendChild(menu);
+      }
+    }
+    arrange();
+    if (portrait.addEventListener) portrait.addEventListener("change", arrange);
+    else if (portrait.addListener) portrait.addListener(arrange);
+  })();
+
   buildAlmanacUI();
   syncMuteUI();
   resetGame(false);

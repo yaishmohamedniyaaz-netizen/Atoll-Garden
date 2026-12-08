@@ -2022,3 +2022,121 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   .speed-btn .speed-chevrons { width: 11px; }
   .wave-meter { min-width: 120px; }
 }
+
+
+/* ======================================================================
+   Layout B (Dec 8): PvZ-style seed bank. game.js moves Iru, the tools and
+   the menu into .seed-dock and sets .layout-top (landscape / desktop) or
+   .layout-tray-tools (phone upright).
+   ====================================================================== */
+/* Iloshi + Udhali drawn as big packets, like the plant cards */
+.layout-top .yard-tool-btn,
+.layout-tray-tools .yard-tool-btn {
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 1px !important;
+  padding: 2px !important;
+  color: #4a2a17 !important;
+  background: linear-gradient(#f3e2bd, #d9bf8c) !important;
+  border: 1.5px solid #4e2f1a !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 1px #fff6dc, inset 0 -3px 0 #7a542d3a, 0 2px 0 #3a1f13 !important;
+  overflow: hidden;
+}
+.layout-top .yard-tool-btn .tool-icon,
+.layout-tray-tools .yard-tool-btn .tool-icon { width: auto !important; height: 58% !important; max-width: 90%; object-fit: contain; flex: 0 1 auto; min-height: 0; }
+.layout-top .yard-tool-btn .yard-tool-meta,
+.layout-tray-tools .yard-tool-btn .yard-tool-meta,
+.layout-top .yard-tool-btn .yard-tool-name,
+.layout-tray-tools .yard-tool-btn .yard-tool-name,
+.layout-top .yard-tool-btn .yard-tool-sub,
+.layout-tray-tools .yard-tool-btn .yard-tool-sub {
+  display: flex !important;
+  position: static !important;
+  flex-direction: column;
+  align-items: center;
+  inset: auto !important;
+  background: none !important;
+}
+.layout-top .yard-tool-btn .yard-tool-name,
+.layout-tray-tools .yard-tool-btn .yard-tool-name { font-size: 11px !important; line-height: 1; color: #4a2a17 !important; }
+.layout-top .yard-tool-btn .yard-tool-sub,
+.layout-tray-tools .yard-tool-btn .yard-tool-sub { font-size: 9px !important; line-height: 1; color: #7a4a28 !important; }
+.layout-top .yard-tool-btn .hotkey-tag,
+.layout-tray-tools .yard-tool-btn .hotkey-tag { display: none !important; }
+.layout-top .yard-tool-btn.is-selected,
+.layout-tray-tools .yard-tool-btn.is-selected {
+  background: linear-gradient(#fff1b8, #f2c766) !important;
+  border-color: #fff2a8 !important;
+  box-shadow: 0 0 0 2px #ffda6b, 0 0 10px 2px rgba(255, 214, 92, 0.78), inset 0 0 0 1.5px #fff8cc !important;
+  z-index: 6;
+}
+.layout-top .broom-card.is-cooling .tool-icon,
+.layout-tray-tools .broom-card.is-cooling .tool-icon { opacity: 0.5; filter: saturate(0.4); }
+
+/* ---- landscape / desktop: one bank across the top ---- */
+.app-shell.layout-top { flex-direction: column !important; }
+.layout-top .seed-dock {
+  order: 0;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: clamp(60px, 15vh, 92px) !important;
+  flex: 0 0 clamp(60px, 15vh, 92px) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px max(6px, var(--safe-right)) 4px max(6px, var(--safe-left)) !important;
+  border-radius: 0 !important;
+  border-width: 0 0 2px 0 !important;
+}
+.layout-top .seed-dock::before,
+.layout-top .seed-dock::after { display: none !important; }
+.layout-top .shelf-plants {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 4px !important;
+  height: 100%;
+}
+.layout-top .shelf-plants .seed-card,
+.layout-top .seed-dock .yard-tool-btn {
+  height: 100% !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+  aspect-ratio: 0.88;
+}
+.layout-top .shelf-plants .seed-card .seed-info { display: none !important; }
+.layout-top .shelf-plants .seed-card .hotkey-tag { display: none !important; }
+.layout-top .seed-card.is-selected { transform: translateY(2px) scale(1.03) !important; }
+.layout-top .seed-dock .iru-bank { flex: 0 0 auto; align-self: stretch; min-height: 0 !important; }
+.layout-top .seed-dock .hud-tools {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 !important;
+  margin-left: 6px;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.layout-top .seed-dock .hud-menu { margin-left: auto; align-self: center; flex: 0 0 auto; }
+.layout-top .gaadiyaa-slot-card { display: none !important; }
+.layout-top .play-stage { flex: 1 1 auto !important; min-height: 0; width: 100% !important; }
+.layout-top .hud-top-left { display: none !important; }
+.layout-top.is-intro .seed-dock { translate: 0 -125%; }
+.layout-top.is-title-phase .seed-dock { opacity: 0.48; }
+@media (max-width: 720px) {
+  .layout-top .seed-dock .hud-menu-btn { min-width: 30px; padding-inline: 3px; }
+  .layout-top .seed-dock .iru-plate { min-width: 46px; }
+}
+
+/* ---- phone upright: tools join the bottom plant tray ---- */
+.layout-tray-tools .seed-dock { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.layout-tray-tools .seed-dock .hud-tools { display: contents; }
+.layout-tray-tools .seed-dock .yard-tool-btn { height: 68px !important; min-width: 0 !important; width: auto !important; }
