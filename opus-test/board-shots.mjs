@@ -1,11 +1,20 @@
 // 844x390 board screenshots: all seven plants planted, plus painted spirits posed or walking in.
 //   node opus-test/board-shots.mjs [plants|spirits|wave|throw] outfile.png
+//   node opus-test/board-shots.mjs foolhu outfile.png [width height]
+// Set BOARD_REF to capture the same scene directly from a git tag.
 import { launch, sleep, CELL_JS, root } from "./cdp.mjs";
 import { serveApprovedBoard } from "./approved-board.mjs";
 
 const mode = process.argv[2] || "plants";
 const out = process.argv[3] || `opus-test/overnight/board-${mode}.png`;
+const foolhu = mode === "foolhu";
+const width = foolhu ? Number(process.argv[4] || 874) : 844;
+const height = foolhu ? Number(process.argv[5] || 402) : 390;
 const roster = [["mirihi", 1, 1], ["ruh", 2, 3], ["kashikeyo", 2, 5], ["bilamagu", 4, 4], ["mirus", 1, 4], ["banbukeyo", 3, 1], ["dhunburi", 3, 6]];
+const foolhuRoster = [
+  ["kashikeyo", 3, 4], ["mirihi", 1, 1], ["ruh", 0, 3], ["bilamagu", 4, 4],
+  ["mirus", 1, 4], ["banbukeyo", 0, 1], ["dhunburi", 3, 6], ["kashikeyo", 2, 4]
+];
 // type, row, wx, extra state for a pose
 const poses = [
   ["kuda_fureytha", 0, 6.2, {}], ["santhi_mariyambu", 1, 7.4, { maxArmor: 95, armor: 95 }], ["kashi_handi", 2, 6.0, { attackAnim: 0.14 }],
@@ -16,15 +25,28 @@ const poses = [
 const c = await launch();
 let approved;
 try {
-  if (process.env.APPROVED_BOARD) approved = await serveApprovedBoard(root);
-  await c.open(844, 390, approved?.url);
+  if (process.env.BOARD_REF || process.env.APPROVED_BOARD) approved = await serveApprovedBoard(root, process.env.BOARD_REF);
+  if (foolhu) {
+    await c.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
+      let seed = 61, now = 1000, nextFrame;
+      Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      window.requestAnimationFrame = cb => { nextFrame = cb; return 1; };
+      window.__advance = () => { now += 50; nextFrame(now); };
+    })()` });
+  }
+  await c.open(width, height, approved?.url);
   if (process.env.GEOMETRY_BACKDROP) await c.evaluate("if (AtollGarden.Backdrop) AtollGarden.Backdrop.draw = () => false");
   await c.evaluate(`(function(){const W=AtollGarden.World3D,orig=W.render;window.__s=null;W.render=function(ctx,s,sp){window.__s=s;if(window.__pin)window.__pin(s);return orig.apply(this,arguments)};})()`);
+  if (foolhu) await c.evaluate("for (let i = 0; i < 70; i++) window.__advance()");
   await sleep(200);
   // Hold the one-use fuses open so Mirus and Dhunburi stay on the board for the shot.
   await c.evaluate(`window.__hold=s=>s.plants.forEach(p=>{if(AtollGarden.PLANT_DEFS[p.type].fuseTime)p.fuseTimer=30});window.__pin=window.__hold`);
   await c.evaluate(`window.__s.iru=5000`);
-  for (const [id, r, col] of roster) {
+  for (const [id, r, col] of foolhu ? foolhuRoster : roster) {
+    if (foolhu && id === "kashikeyo" && r === 2) {
+      // Let the second shield recharge after planting the one that catches Vigani.
+      await c.evaluate("for (let i = 0; i < 44; i++) window.__advance()");
+    }
     await c.tapEl(`[data-tool="${id}"]`);
     const p = await c.evaluate(`(function(){${CELL_JS};return cellClient(${r},${col})})()`);
     await c.tap(p.x, p.y);
@@ -50,6 +72,38 @@ try {
     let hit = false;
     for (let i = 0; i < 400 && !hit; i++) { await sleep(25); hit = await c.evaluate("window.__s.dialogPaused"); }
     if (!hit) throw new Error("Ruh did not reach the mid-throw pose with a kurumba in flight");
+  } else if (foolhu) {
+    // Use the actual Wave 3 spawn schedule and stop on Foolhu's first real tether hit.
+    await c.evaluate(`(() => {
+      const s = window.__s;
+      s.waveIndex = 2;
+      s.currentWave = AtollGarden.WAVES[2];
+      s.waveTotalSpirits = s.currentWave.spawns.length;
+      const world = AtollGarden.World3D;
+      const render = world.render;
+      world.render = function (...args) { window.__renderFrame = () => render.apply(this, args); };
+    })()`);
+    await c.tapEl("#btn-send-wave");
+    const strike = await c.evaluate(`(() => {
+      for (let i = 0; i < 760; i++) {
+        window.__advance();
+        const s = window.__s;
+        window.__hold(s);
+        if (i % 20 === 0 && s.waveElapsed < 18) {
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }));
+        }
+        const e = s.spirits.find(e => e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 &&
+          e.tetherTimer <= 0.29 && !e.hitFlash);
+        if (e) {
+          window.__renderFrame();
+          return { wave: s.currentWave.number, time: s.waveElapsed, row: e.row, wx: e.wx, target: e.tetherTargetX,
+            plants: s.plants.map(p => [p.type, p.row, p.col]) };
+        }
+      }
+      return null;
+    })()`);
+    if (!strike) throw new Error("Foolhu did not reach the middle of a Wave 3 tether strike");
+    console.log(JSON.stringify(strike));
   } else if (mode === "wave") {
     await c.tapEl("#btn-send-wave");
     await sleep(Number(process.argv[4] || 9000));
