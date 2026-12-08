@@ -19,7 +19,7 @@
      extra(e, t, m, ctx) may adjust the pose for the spirit's special states. */
   function makePose(spec, extra) {
     return function pose(e, t, quiet) {
-      const m = { body: {}, parts: {}, alpha: 1, swayGain: spec.sway ?? 2.2 };
+      const m = { body: {}, parts: {}, alpha: 1, swayGain: spec.sway ?? 2.2, afterPart: e.paintAfterPart };
       if (quiet || e.paintRest) { m.swayGain = 0; return m; }
       const stunned = e.stunTimer > 0;
       const ph = (t * (e.slowTimer > 0 ? 2.4 : 4.6) + (e.animSeed || 0)) * PI;
@@ -122,26 +122,26 @@
     }
   }, [{ label: "Dash", pose: { dashTimer: 0.3 }, t: 1 }]);
 
-  /* Foolhu Dhigu Handi: the long-reaching handi. The tendril arm lashes out on the tether, and
-     the whole shape recoils when a chili hits. */
+  /* Foolhu Dhigu Handi: the rope swings out from his grip on the tether and recoils on a chili hit. */
   def("foolhu_dhigu_handi", { bob: 0.9, tilt: 0.03, sway: 2.2, lean: 0.1, lunge: 1.6,
-    atk: { reach: { angle: -0.22, x: -2 } } },
+    atk: { reach: { angle: 0.2, sx: 0.15, sy: -0.12 } } },
   (e, t, m, c) => {
-    part(m, "reach", { angle: 0.07 * Math.sin(c.ph + 0.8), y: 0.5 * Math.sin(c.ph * 2) });
-    part(m, "cord", { angle: 0.05 * Math.sin(c.ph * 0.5) });
-    part(m, "hood-tip", { angle: 0.1 * Math.sin(c.ph * 0.5 + 1) });
+    part(m, "reach", { angle: 0.055 * Math.sin(c.ph + 0.8) });
+    part(m, "hair", { angle: 0.09 * Math.sin(c.ph * 0.5 + 1) });
+    const pulse = 0.07 * Math.sin(t * 4 + (e.animSeed || 0));
+    part(m, "navel-glow", { sx: pulse, sy: pulse });
     if (e.tetherTimer > 0) {
       const k = Math.sin(Math.min(1, e.tetherTimer / 0.55) * PI);
       m.body.angle -= 0.1 * k;
-      part(m, "reach", { angle: -0.28 * k, x: -2.4 * k, sx: 0.12 * k });
-      part(m, "cord", { angle: 0.2 * k });
+      part(m, "reach", { angle: 0.48 * k, sx: 0.38 * k, sy: -0.4 * k });
+      part(m, "navel-glow", { sx: 0.16 * k, sy: 0.16 * k });
     }
     if (e.panicTimer > 0) {
       const k = Math.min(1, e.panicTimer / 0.65);
       m.body.angle += 0.2 * k + 0.07 * Math.sin(t * 40) * k;
       m.body.x += 2 * k;
-      part(m, "reach", { angle: 0.45 * Math.sin(t * 30) * k });
-      part(m, "hood-tip", { angle: -0.4 * k });
+      part(m, "reach", { angle: 0.25 * Math.sin(t * 30) * k });
+      part(m, "hair", { angle: -0.2 * k });
     }
   }, [{ label: "Tether lash", pose: { tetherTimer: 0.27 }, t: 1 }, { label: "Chili panic", pose: { panicTimer: 0.4 }, t: 1 }]);
 
