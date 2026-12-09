@@ -56,9 +56,9 @@ export async function launch(port = 9377) {
   };
   const SKIP_INTRO = "new Promise(function(res){if(document.querySelector(\".app-shell.is-intro\"))document.dispatchEvent(new KeyboardEvent(\"keydown\",{key:\"Enter\",bubbles:true}));var n=0;(function w(){var b=document.getElementById(\"btn-send-wave\");if((b&&!b.hidden)||n++>600)return res(n);if(window.__tick)window.__tick(4);setTimeout(w,16)})()})";
   async function open(width = 844, height = 390, url = pathToFileURL(join(root, "index.html")).href) {
-    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true, screenOrientation: { type: "landscapePrimary", angle: 90 } });
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: Number(process.env.DSF || 1), mobile: true, screenOrientation: { type: "landscapePrimary", angle: 90 } });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-    await send("Page.navigate", { url: url + "?" + (process.env.BACKDROP ? "backdrop=" + process.env.BACKDROP + "&" : "") + "t=" + Date.now() });
+    await send("Page.navigate", { url: url + "?" + (process.env.BACKDROP ? "backdrop=" + process.env.BACKDROP + "&" : "") + (process.env.STYLE ? "style=" + process.env.STYLE + "&" : "") + "t=" + Date.now() });
     await sleep(1500);
     await tapEl("#btn-start-game");
     if (process.env.KEEP_INTRO) { await sleep(400); return; }

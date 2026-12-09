@@ -2792,7 +2792,8 @@
       drawBackCoralWall3D(ctx);
       drawVerandaBaseAndWalls3D(ctx);
     }
-    renderDepthSortedWorldAndEntities(ctx, state, sprites, painted);
+    if (STYLE === "hybrid") drawPixelLayer(ctx, function (c) { renderDepthSortedWorldAndEntities(c, state, sprites, painted); });
+    else renderDepthSortedWorldAndEntities(ctx, state, sprites, painted);
     if (!painted) {
       drawVerandaRoof3D(ctx);
       drawForegroundBlockout(ctx);
@@ -2805,6 +2806,53 @@
       drawGeometryRegistrationOverlay(ctx, state);
     }
 
+    ctx.restore();
+    if (STYLE === "pixel") pixelate(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+
+  /* Style experiment (?style=pixel|hybrid). pixel: the whole frame snaps to the
+     640x360 logical grid. hybrid: painted backdrop and ground stay smooth, the
+     plants and spirits snap to the logical pixel grid. */
+  const STYLE = (function () {
+    try { return new URLSearchParams(global.location.search).get("style") || ""; } catch (_) { return ""; }
+  })();
+  const pix = { big: null, small: null };
+  function pixelCanvases(w, h) {
+    if (!pix.big) { pix.big = document.createElement("canvas"); pix.small = document.createElement("canvas"); }
+    if (pix.big.width !== w || pix.big.height !== h) { pix.big.width = w; pix.big.height = h; }
+    const sw = Math.round(w / RENDER_SCALE), sh = Math.round(h / RENDER_SCALE);
+    if (pix.small.width !== sw || pix.small.height !== sh) { pix.small.width = sw; pix.small.height = sh; }
+    return pix;
+  }
+  function pixelate(src, x, y, w, h) {
+    const p = pixelCanvases(w, h);
+    const sg = p.small.getContext("2d");
+    sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = "high";
+    sg.clearRect(0, 0, p.small.width, p.small.height);
+    sg.drawImage(src, 0, 0, p.small.width, p.small.height);
+    const g = src.getContext("2d");
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, w, h);
+    g.drawImage(p.small, 0, 0, w, h);
+    g.restore();
+  }
+  function drawPixelLayer(ctx, drawFn) {
+    const w = ctx.canvas.width, h = ctx.canvas.height;
+    const p = pixelCanvases(w, h);
+    const bg = p.big.getContext("2d");
+    bg.setTransform(1, 0, 0, 1, 0, 0);
+    bg.clearRect(0, 0, w, h);
+    bg.setTransform(ctx.getTransform());
+    bg.imageSmoothingEnabled = true;
+    drawFn(bg);
+    const sg = p.small.getContext("2d");
+    sg.setTransform(1, 0, 0, 1, 0, 0);
+    /* nearest-neighbour downscale: hard pixel edges, no soft halo */
+    sg.imageSmoothingEnabled = false;
+    sg.clearRect(0, 0, p.small.width, p.small.height);
+    sg.drawImage(p.big, 0, 0, p.small.width, p.small.height);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(p.small, 0, 0, w, h);
     ctx.restore();
   }
 

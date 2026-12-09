@@ -39,7 +39,7 @@ try {
   if (process.env.GEOMETRY_BACKDROP) await c.evaluate("if (AtollGarden.Backdrop) AtollGarden.Backdrop.draw = () => false");
   await c.evaluate(`(function(){const W=AtollGarden.World3D,orig=W.render;window.__s=null;W.render=function(ctx,s,sp){window.__s=s;if(window.__pin)window.__pin(s);return orig.apply(this,arguments)};})()`);
   if (foolhu) await c.evaluate("for (let i = 0; i < 70; i++) window.__advance()");
-  await sleep(200);
+  for (let i = 0; i < 40 && !(await c.evaluate("!!window.__s")); i++) await sleep(100);
   // Hold the one-use fuses open so Mirus and Dhunburi stay on the board for the shot.
   await c.evaluate(`window.__hold=s=>s.plants.forEach(p=>{if(AtollGarden.PLANT_DEFS[p.type].fuseTime)p.fuseTimer=30});window.__pin=window.__hold`);
   await c.evaluate(`window.__s.iru=5000`);
