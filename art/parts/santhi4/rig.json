@@ -1,0 +1,121 @@
+{
+ "id": "santhi_mariyambu",
+ "name": "Santhi Mariyambu",
+ "height": 64,
+ "gameHeight": 52,
+ "dir": "art/parts/santhi4",
+ "parts": [
+  {
+   "id": "foot-far",
+   "png": "foot-far.png",
+   "pivot": [
+    125,
+    30
+   ],
+   "parent": "shin-far",
+   "at": [
+    165,
+    210
+   ]
+  },
+  {
+   "id": "shin-far",
+   "png": "shin-far.png",
+   "pivot": [
+    25,
+    100
+   ],
+   "parent": "thigh-far",
+   "at": [
+    205,
+    260
+   ]
+  },
+  {
+   "id": "thigh-far",
+   "png": "thigh-far.png",
+   "pivot": [
+    60,
+    50
+   ],
+   "parent": "torso",
+   "at": [
+    765,
+    1398
+   ]
+  },
+  {
+   "id": "foot-near",
+   "png": "foot-near.png",
+   "pivot": [
+    265,
+    18
+   ],
+   "parent": "shin-near",
+   "at": [
+    145,
+    198
+   ]
+  },
+  {
+   "id": "shin-near",
+   "png": "shin-near.png",
+   "pivot": [
+    135,
+    30
+   ],
+   "parent": "thigh-near",
+   "at": [
+    175,
+    250
+   ]
+  },
+  {
+   "id": "thigh-near",
+   "png": "thigh-near.png",
+   "pivot": [
+    170,
+    40
+   ],
+   "parent": "torso",
+   "at": [
+    415,
+    1388
+   ]
+  },
+  {
+   "id": "torso",
+   "png": "torso.png",
+   "pivot": [
+    595,
+    1388
+   ]
+  },
+  {
+   "id": "hand",
+   "png": "hand.png",
+   "pivot": [
+    250,
+    65
+   ],
+   "parent": "upper-arm",
+   "at": [
+    70,
+    145
+   ]
+  },
+  {
+   "id": "upper-arm",
+   "png": "upper-arm.png",
+   "pivot": [
+    160,
+    30
+   ],
+   "parent": "torso",
+   "at": [
+    425,
+    958
+   ]
+  }
+ ]
+}
