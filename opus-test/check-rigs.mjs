@@ -224,7 +224,7 @@ async function plantRoster(touch) {
       const { x, z } = AG.World3D.cellToWorldCenter(row, col);
       const ground = AG.World3D.project(x, 0, z);
       const rect = document.getElementById("game-canvas").getBoundingClientRect();
-      return { x: rect.left + ground.x / AG.CONFIG.PIXEL_W * rect.width,
+      return { x: rect.left + (ground.x + (AtollGarden.VIEW||{padL:0,padR:0}).padL) / (AG.CONFIG.PIXEL_W + (AtollGarden.VIEW||{padL:0,padR:0}).padL + (AtollGarden.VIEW||{padL:0,padR:0}).padR) * rect.width,
         y: rect.top + ground.y / AG.CONFIG.PIXEL_H * rect.height };
     }, id, row, col);
     if (touch) {

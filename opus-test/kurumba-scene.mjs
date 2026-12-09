@@ -53,7 +53,7 @@ async function setUp({ send, nav, evaluate, tap, tapEl }, url, type, extraSpirit
       const cv = document.getElementById("game-canvas");
       const r = cv.getBoundingClientRect();
       const { PIXEL_W, PIXEL_H } = AtollGarden.CONFIG;
-      return { x: r.left + p.x / PIXEL_W * r.width, y: r.top + p.y / PIXEL_H * r.height };
+      return { x: r.left + (p.x + (AtollGarden.VIEW||{padL:0,padR:0}).padL) / (PIXEL_W + (AtollGarden.VIEW||{padL:0,padR:0}).padL + (AtollGarden.VIEW||{padL:0,padR:0}).padR) * r.width, y: r.top + p.y / PIXEL_H * r.height };
     })()`);
     await tap(point.x, point.y, true);
   }

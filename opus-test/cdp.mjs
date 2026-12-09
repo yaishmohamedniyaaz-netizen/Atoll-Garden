@@ -70,4 +70,4 @@ export async function launch(port = 9377) {
   return { send, evaluate, shot, tap, tapEl, open, close };
 }
 
-export const CELL_JS = `function cellClient(row,col){const W=AtollGarden.World3D,cv=document.getElementById('game-canvas');const r=cv.getBoundingClientRect();const p=W.project(col+0.5,0,(row+0.5)*AtollGarden.CONFIG.CELL_Z);return {x:r.left+p.x/640*r.width,y:r.top+p.y/360*r.height,lx:p.x,ly:p.y};}`;
+export const CELL_JS = `function cellClient(row,col){const W=AtollGarden.World3D,cv=document.getElementById('game-canvas');const r=cv.getBoundingClientRect();const p=W.project(col+0.5,0,(row+0.5)*AtollGarden.CONFIG.CELL_Z);return {x:r.left+(p.x+(AtollGarden.VIEW||{padL:0,padR:0}).padL)/(640+(AtollGarden.VIEW||{padL:0,padR:0}).padL+(AtollGarden.VIEW||{padL:0,padR:0}).padR)*r.width,y:r.top+p.y/360*r.height,lx:p.x,ly:p.y};}`;

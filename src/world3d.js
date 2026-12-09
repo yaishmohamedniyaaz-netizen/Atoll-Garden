@@ -2749,7 +2749,10 @@
   function renderWorld(ctx, state, sprites) {
     const W = AG.CONFIG.PIXEL_W;
     const H = AG.CONFIG.PIXEL_H;
-    const targetW = W * RENDER_SCALE;
+    /* wide phones: the view grows sideways (more beach) instead of stretching */
+    const view = AG.VIEW || { padL: 0, padR: 0 };
+    const VW = W + view.padL + view.padR;
+    const targetW = Math.round(VW * RENDER_SCALE);
     const targetH = H * RENDER_SCALE;
     if (ctx.canvas.width !== targetW || ctx.canvas.height !== targetH) {
       ctx.canvas.width = targetW;
@@ -2762,9 +2765,10 @@
     worldGrade = null;
 
     ctx.fillStyle = VAL.v2SkyTop;
-    ctx.fillRect(0, 0, W, 125);
+    ctx.fillRect(0, 0, VW, 125);
     ctx.fillStyle = VAL.v3YardApron;
-    ctx.fillRect(0, 125, W, H - 125);
+    ctx.fillRect(0, 125, VW, H - 125);
+    if (view.padL) ctx.translate(view.padL, 0);
 
     const shakeMag = state.screenShake > 0 ? state.screenShake * 4.5 : 0;
     const shX = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;

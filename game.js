@@ -730,7 +730,7 @@
     const cx = bRect.left + bRect.width * 0.5;
     const cy = bRect.top + bRect.height * 0.5;
     return {
-      x: Math.max(8, Math.min(CFG.PIXEL_W - 8, ((cx - cRect.left) / cRect.width) * CFG.PIXEL_W)),
+      x: Math.max(8 - AG.VIEW.padL, Math.min(CFG.PIXEL_W + AG.VIEW.padR - 8, ((cx - cRect.left) / cRect.width) * viewWidth() - AG.VIEW.padL)),
       y: Math.max(8, Math.min(CFG.PIXEL_H - 8, ((cy - cRect.top) / cRect.height) * CFG.PIXEL_H))
     };
   }
@@ -1188,6 +1188,29 @@
   /* ------------------------------------------------------------------------
      7. Spirit Spawning, Damage & Folklore Mechanics
      ------------------------------------------------------------------------ */
+  /* Wide view (landscape phones). The board is drawn at 640 logical px; extra
+     width shows more of the painted beach instead of stretching the picture.
+     The backdrop painting reaches 94 px past the left edge (house side) and its
+     mirrored copy carries on to the right. */
+  const VIEW_PAD_L_MAX = 94;
+  const VIEW_PAD_R_MAX = 190;
+  AG.VIEW = { padL: 0, padR: 0 };
+  function viewWidth() { return CFG.PIXEL_W + AG.VIEW.padL + AG.VIEW.padR; }
+  function updateView() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const ideal = Math.round(CFG.PIXEL_H * r.width / r.height);
+    const extra = Math.max(0, Math.min(VIEW_PAD_L_MAX + VIEW_PAD_R_MAX, ideal - CFG.PIXEL_W));
+    const padL = Math.min(VIEW_PAD_L_MAX, Math.round(extra / 2));
+    AG.VIEW = { padL: padL, padR: extra - padL };
+  }
+  function offscreenSpawnX() {
+    const edge = CFG.PIXEL_W + AG.VIEW.padR + 34;
+    let x = CFG.SPAWN_X;
+    while (x < 14 && W3D.project(x, 0, 0).x < edge) x += 0.25;
+    return x;
+  }
+
   function spawnSpirit(type, row, customX, opts) {
     const def = SPIRITS[type];
     if (!def) return null;
@@ -1197,7 +1220,7 @@
       id: state.nextId++,
       type: type,
       row: row,
-      wx: customX !== undefined ? customX : CFG.SPAWN_X,
+      wx: customX !== undefined ? customX : offscreenSpawnX(),
       wz: (row + 0.5) * CFG.CELL_Z,
       hp: def.hp,
       maxHp: def.hp,
@@ -1527,18 +1550,18 @@
 
     /* Dhoni sailing peacefully across the Falhu lagoon */
     state.dhoniX += dt * 4.5;
-    if (state.dhoniX > CFG.PIXEL_W + 50) state.dhoniX = -50;
+    if (state.dhoniX > CFG.PIXEL_W + AG.VIEW.padR + 50) state.dhoniX = -AG.VIEW.padL - 50;
 
     /* Clouds & Addu Dhon Dheeni terns */
     for (let i = 0; i < state.clouds.length; i++) {
       const cl = state.clouds[i];
       cl.x += cl.speed * dt;
-      if (cl.x > CFG.PIXEL_W + 60) cl.x = -60;
+      if (cl.x > CFG.PIXEL_W + AG.VIEW.padR + 60) cl.x = -AG.VIEW.padL - 60;
     }
     for (let i = 0; i < state.terns.length; i++) {
       const tn = state.terns[i];
       tn.x -= tn.speed * dt;
-      if (tn.x < -30) tn.x = CFG.PIXEL_W + 30;
+      if (tn.x < -AG.VIEW.padL - 30) tn.x = CFG.PIXEL_W + AG.VIEW.padR + 30;
     }
 
     /* Monsoon rain streaks */
@@ -1550,7 +1573,7 @@
         rs.y += rs.speed * dt;
         if (rs.y > CFG.PIXEL_H + 10) {
           rs.y = -10;
-          rs.x = Math.random() * (CFG.PIXEL_W + 80);
+          rs.x = -AG.VIEW.padL + Math.random() * (viewWidth() + 80);
         }
       }
     }
@@ -2141,7 +2164,10 @@
           }
         }
       } else {
-        const curSpd = spiritWalkSpeed(e, def) * spiritPace(e, dt);
+        let curSpd = spiritWalkSpeed(e, def) * spiritPace(e, dt);
+        /* on a wide view spirits start further out, off screen: they stride in
+           quickly to the usual spawn line so wave timing stays the same */
+        if (e.wx > CFG.SPAWN_X) curSpd = Math.max(curSpd, 1.6);
         e.wx -= curSpd * dt;
 
         /* Left-edge Gaadiyaa trigger or Hirigaa Ge house breach! */
@@ -2567,7 +2593,7 @@
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return { x: -1, y: -1 };
     return {
-      x: ((clientX - rect.left) / rect.width) * CFG.PIXEL_W,
+      x: ((clientX - rect.left) / rect.width) * viewWidth() - AG.VIEW.padL,
       y: ((clientY - rect.top) / rect.height) * CFG.PIXEL_H
     };
   }
@@ -3096,6 +3122,9 @@
      ------------------------------------------------------------------------ */
   canvas.width = CFG.PIXEL_W;
   canvas.height = CFG.PIXEL_H;
+  updateView();
+  if (global.ResizeObserver) new ResizeObserver(updateView).observe(canvas);
+  else global.addEventListener("resize", updateView);
   ctx.imageSmoothingEnabled = false;
 
   buildSeedShelfUI();

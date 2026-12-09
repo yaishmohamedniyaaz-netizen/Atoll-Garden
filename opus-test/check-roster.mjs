@@ -76,7 +76,7 @@ async function tapEl(sel, touch) {
 }
 const iru = () => evaluate(`parseInt(document.getElementById('hud-iru').textContent,10)`);
 
-const CELL_JS = `function cellClient(row,col){const W=AtollGarden.World3D,cv=document.getElementById('game-canvas');const r=cv.getBoundingClientRect();const p=W.project(col+0.5,0,(row+0.5)*AtollGarden.CONFIG.CELL_Z);return {x:r.left+p.x/640*r.width,y:r.top+p.y/360*r.height,lx:p.x,ly:p.y};}`;
+const CELL_JS = `function cellClient(row,col){const W=AtollGarden.World3D,cv=document.getElementById('game-canvas');const r=cv.getBoundingClientRect();const p=W.project(col+0.5,0,(row+0.5)*AtollGarden.CONFIG.CELL_Z);return {x:r.left+(p.x+(AtollGarden.VIEW||{padL:0,padR:0}).padL)/(640+(AtollGarden.VIEW||{padL:0,padR:0}).padL+(AtollGarden.VIEW||{padL:0,padR:0}).padR)*r.width,y:r.top+p.y/360*r.height,lx:p.x,ly:p.y};}`;
 
 async function runViewport(name, width, height, touch, shotsOnly) {
   const report = { name, width, height, touch, checks: [] };
