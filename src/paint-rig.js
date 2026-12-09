@@ -8,7 +8,21 @@
   const idleSteps = 36;
   const circle = Math.PI * 2;
 
+  /* Part images (PvZ-style cutout rigs): a layer with `img` is one painted PNG placed at `bounds` in
+     the rig's source space instead of traced paths. Images load async; a layer is not cached until ready. */
+  const images = new Map();
+  function partImage(src) {
+    if (!images.has(src)) {
+      const img = new Image();
+      img.src = src;
+      images.set(src, img);
+    }
+    return images.get(src);
+  }
+  const imageReady = layer => !layer.img || (partImage(layer.img).complete && partImage(layer.img).naturalWidth > 0);
+
   function cacheLayer(layer, scale, ground) {
+    if (!imageReady(layer)) return null;
     const [left, top, right, bottom] = layer.bounds;
     const x = Math.floor((left - ground[0]) * scale * density) - 2;
     const y = Math.floor((top - ground[1]) * scale * density) - 2;
@@ -20,7 +34,8 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(scale * density, 0, 0, scale * density,
       -x - ground[0] * scale * density, -y - ground[1] * scale * density);
-    for (const [color, tx, ty, path] of layer.paths) {
+    if (layer.img) ctx.drawImage(partImage(layer.img), left, top, right - left, bottom - top);
+    for (const [color, tx, ty, path] of layer.paths || []) {
       ctx.save();
       ctx.translate(tx, ty);
       ctx.fillStyle = color;
@@ -130,6 +145,7 @@
         const layer = layers[i];
         if (hidden[i]) continue;
         const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        if (!tile) continue;
         ctx.save();
         apply(i);
         ctx.drawImage(hit ? tile.flash : tint ? tintedTile(tile, tint) : tile.canvas, tile.x, tile.y, tile.w, tile.h);
@@ -177,6 +193,7 @@
       drawDetached(ctx, id, x, y, size, angle, hit, filter = "none") {
         const layer = detached.get(id);
         const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        if (!tile) return;
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(angle);
@@ -201,7 +218,7 @@
         const amount = (motion?.amount ?? timerAmount) * (quiet ? (motion?.quietGain ?? 0.38) : 1);
         const open = idle ? blink(t, pl, 3.9, quiet) : 1;
         const hp = pl.maxHp > 0 ? pl.hp / pl.maxHp : 1;
-        if (idle && size <= idleDensity && !hit && !amount && !motion && open === 1 && hp >= 1) {
+        if (idle && size <= idleDensity && !hit && !amount && !motion && open === 1 && hp >= 1 && layers.every(imageReady)) {
           drawIdle(ctx, x, y, size, phase);
           return;
         }
@@ -220,6 +237,7 @@
       name: name || id,
       height,
       box,
+      parts: layers.some(layer => layer.img),
       /* e is the game's spirit object. tintKind overrides the state-derived tint (used by previews). */
       draw(ctx, x, y, size, e, t, quiet = false, tintKind) {
         const driver = AG.SPIRIT_DRIVERS?.[id];
@@ -235,6 +253,7 @@
         const layer = layers.find(layer => layer.id === drop.part);
         if (!layer) return;
         const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        if (!tile) return;
         const fall = Math.min(1, progress / 0.78);
         const landing = -tile.h * 0.36;
         const travelY = (landing - layer.py) * fall ** 2 - 4 * Math.sin(Math.PI * fall);

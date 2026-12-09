@@ -119,12 +119,73 @@
     if (shin) part(m, shin, { angle: -flex });
   }
 
+  /* Hand-keyed cycles for cutout (parts) rigs, PvZ style. keys are evenly spaced poses over one full
+     stride (ph 0..2π); the value between keys follows a looping Catmull-Rom curve so motion eases. */
+  function keyed(ph, keys) {
+    const n = keys.length;
+    const f = ((ph / (2 * PI)) % 1 + 1) % 1 * n;
+    const i = Math.floor(f), u = f - i;
+    const p0 = keys[(i - 1 + n) % n], p1 = keys[i], p2 = keys[(i + 1) % n], p3 = keys[(i + 2) % n];
+    return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+  }
+  /* table: { partId: { angle: [keys], x: [keys], y: [keys] } }, applied at strength k. */
+  function keyPose(m, ph, table, k = 1) {
+    for (const [id, chans] of Object.entries(table)) {
+      const v = {};
+      for (const [ch, keys] of Object.entries(chans)) v[ch] = k * keyed(ph, keys);
+      part(m, id, v);
+    }
+  }
+  const half = keys => keys.map((_, i) => keys[(i + keys.length / 2) % keys.length]);
+
+  /* Santhi's cutout walk: 8 keys from the near foot's heel strike. Contact, down (weight), passing, up
+     (push off), then the same for the far leg. Hanging limbs: a positive angle swings them forward. */
+  const SANTHI_NEAR = {
+    thigh: { angle: [0.34, 0.2, 0.02, -0.18, -0.32, -0.12, 0.16, 0.36] },
+    shin: { angle: [-0.02, -0.16, -0.04, -0.06, -0.22, -0.78, -0.62, -0.18] },
+    foot: { angle: [0.26, 0.02, 0, -0.08, -0.38, -0.22, 0.1, 0.24] }
+  };
+  const SANTHI_WALK = {
+    "thigh-near": SANTHI_NEAR.thigh, "shin-near": SANTHI_NEAR.shin, "foot-near": SANTHI_NEAR.foot,
+    "thigh-far": { angle: half(SANTHI_NEAR.thigh.angle) },
+    "shin-far": { angle: half(SANTHI_NEAR.shin.angle) },
+    "foot-far": { angle: half(SANTHI_NEAR.foot.angle) },
+    /* torso rocks over the planted foot; head nods a beat late, twice a stride */
+    torso: { angle: [0.03, 0.045, 0.02, -0.01, 0.03, 0.045, 0.02, -0.01] },
+    head: { angle: [-0.05, 0.02, 0.07, 0.03, -0.05, 0.02, 0.07, 0.03] },
+    /* the claw arm swings against the near leg, the forearm and hand trail it */
+    "upper-arm": { angle: [-0.14, -0.08, 0.02, 0.1, 0.14, 0.08, -0.02, -0.1] },
+    forearm: { angle: [-0.04, -0.1, -0.08, -0.02, 0.04, 0.1, 0.08, 0.02] },
+    hand: { angle: [0.06, 0, -0.08, -0.12, -0.06, 0, 0.08, 0.12] },
+    /* the sack lags the body: it drops after each footfall and swings back */
+    "arm-far": { angle: [0.02, 0.04, 0.02, -0.01, 0.02, 0.04, 0.02, -0.01] },
+    sack: { angle: [-0.03, 0.03, 0.06, 0.02, -0.03, 0.03, 0.06, 0.02] }
+  };
+
   /* Santhi Mariyambu limps under her dirty sack. The near leg is the bad one: it swings short and stiff,
      barely lifts, and scuffs forward. Weight drops hard onto it (a hitch down and a lean), then she hurries
      the good far leg through. The step timing is uneven, so the rhythm reads as a limp, not a walk. */
   def("santhi_mariyambu", { stepLen: 0.2, bob: 0.5, tilt: 0.02, sway: 1.6, lean: 0.15, lunge: 1.8,
-    atk: { arm: { angle: -0.3 }, hair: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 } } },
+    atk: { arm: { angle: -0.3 }, hair: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 },
+      /* parts rig: the claw lunges forward and up, the fingers snap shut, the head juts in */
+      "upper-arm": { angle: 0.75 }, forearm: { angle: -0.35 }, hand: { angle: 0.45 }, head: { angle: -0.12, x: -1 },
+      torso: { angle: -0.08 } } },
   (e, t, m, c) => {
+    if (AG.SPIRIT_RIGS?.santhi_mariyambu?.parts) {
+      if (c.walk) keyPose(m, c.ph + 0.35 * Math.sin(c.ph), SANTHI_WALK, c.walk);
+      else {
+        /* standing: slow breath in the torso, the claw fingers twitch, the head bobs */
+        part(m, "head", { angle: 0.04 * Math.sin(t * 1.3 + (e.animSeed || 0)) });
+        part(m, "hand", { angle: 0.05 * Math.sin(t * 2.1) });
+        part(m, "torso", { angle: 0.015 * Math.sin(t * 1.1) });
+      }
+      if (c.dying) {
+        /* defeat: the limbs go slack and the sack slides off */
+        part(m, "upper-arm", { angle: -0.5 * c.dying }); part(m, "head", { angle: 0.4 * c.dying });
+        part(m, "sack", { angle: 0.6 * c.dying, y: 6 * c.dying });
+      }
+      return;
+    }
     if (!c.walk) {
       part(m, "hair", { angle: 0.03 * Math.sin(t * 0.8 + (e.animSeed || 0)) });
       return;
