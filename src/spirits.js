@@ -144,7 +144,8 @@
     part(m, "sack", { angle: 0.07 * drag + 0.03 * onBad });
     part(m, "sack-hand", { angle: 0.03 * drag });
     part(m, "hair", { angle: 0.08 * drag });
-    part(m, "arm", { angle: 0.06 * c.walk * Math.sin(w - 0.4) + 0.04 * onBad });
+    const armSwing = c.walk * Math.sin(w - 0.55);
+    part(m, "arm", { angle: 0.075 * armSwing + 0.025 * onBad });
   }, [{ label: "Sack burst", pose: { maxArmor: 95, armor: 0 }, t: 1 }]);
 
   /* Kashi-Handi: a runner. Legs scissor, the scarf streams, and the vault tucks her into a leap. */
