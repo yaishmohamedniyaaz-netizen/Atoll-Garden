@@ -337,19 +337,23 @@
     return m;
   };
 
-  /* Safaru Kaiydha: the sea-mist matriarch. The ladle dips with each step and rises high when she summons. */
-  def("safaru_kaiydha", { bob: 0.8, tilt: 0.03, sway: 2.2, lean: 0.12, lunge: 1.6,
-    atk: { ladle: { angle: -0.4, x: -1.6, y: 0.6 } } },
+  /* Safaru Kaiydha: the ankles step under the sweeping dress, and the hair follows a beat behind. */
+  def("safaru_kaiydha", { stepLen: 0.44, bob: 0.55, tilt: 0.022, sway: 0, lean: 0.10, lunge: 1.6,
+    atk: { "arm-raised": { angle: -0.26 }, "hand-raised": { angle: 0.18 }, hair: { angle: -0.03 } } },
   (e, t, m, c) => {
-    part(m, "ladle", { angle: 0.07 * Math.sin(c.ph + 0.6), y: 0.5 * Math.sin(c.ph * 2) });
-    part(m, "swirl-left", { angle: 0.1 * Math.sin(c.ph * 0.5) });
-    part(m, "swirl-right", { angle: -0.1 * Math.sin(c.ph * 0.5 + 1) });
-    part(m, "knot", { angle: 0.1 * Math.sin(c.ph * 0.5 + 2) });
+    const lift = c.walk * Math.cos(c.ph);
+    part(m, "skirt", { angle: 0.055 * c.walk * Math.sin(c.ph - 0.4) });
+    part(m, "leg-near", { x: -0.85 * c.s, y: -1.25 * Math.max(0, lift), angle: 0.12 * lift });
+    part(m, "leg-far", { x: 0.85 * c.s, y: -1.25 * Math.max(0, -lift), angle: -0.12 * lift });
+    part(m, "hair", { angle: 0.034 * c.walk * Math.sin(c.ph - 1) + 0.016 * Math.sin(t * 1.6 + (e.animSeed || 0)) });
+    part(m, "arm-raised", { angle: -0.045 * c.s });
     if (e.summonAnim > 0) {
       const k = Math.sin(Math.min(1, e.summonAnim / 0.7) * PI);
-      m.body.y -= 1.2 * k;
-      m.body.sy += 0.05 * k;
-      part(m, "ladle", { angle: 0.6 * k + 0.12 * Math.sin(t * 22) * k, y: -2.5 * k });
+      m.body.y -= 2.6 * k;
+      m.body.angle += 0.055 * k;
+      part(m, "arm-raised", { angle: 0.84 * k });
+      part(m, "hand-raised", { angle: -0.22 * k, sx: 0.09 * k, sy: 0.22 * k });
+      part(m, "hair", { angle: -0.05 * k });
     }
   }, [{ label: "Summon", pose: { summonAnim: 0.35 }, t: 1 }]);
 
