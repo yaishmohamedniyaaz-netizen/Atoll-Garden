@@ -136,20 +136,43 @@
       part(m, id, v);
     }
   }
-  const half = keys => keys.map((_, i) => keys[(i + keys.length / 2) % keys.length]);
 
   /* Santhi's cutout walk: 8 keys from the near foot's heel strike. Contact, down (weight), passing, up
      (push off), then the same for the far leg. Hanging limbs: a positive angle swings them forward. */
-  const SANTHI_NEAR = {
-    thigh: { angle: [0.34, 0.2, 0.02, -0.18, -0.32, -0.12, 0.16, 0.36] },
-    shin: { angle: [-0.02, -0.16, -0.04, -0.06, -0.22, -0.78, -0.62, -0.18] },
-    foot: { angle: [0.26, 0.02, 0, -0.08, -0.38, -0.22, 0.1, 0.24] }
+  /* Legs are keyed as goals, not turns: thigh = where the thigh points (0 straight down, + forward),
+     bend = how far the knee folds, pitch = the foot's tilt (+ toe up). legPose turns those goals into
+     part rotations from the painted rest pose, then keeps the standing foot on the ground. */
+  const SANTHI_LEG = {
+    thigh: [0.36, 0.2, 0.0, -0.18, -0.34, -0.16, 0.12, 0.32],
+    bend: [0.06, 0.24, 0.1, 0.06, 0.16, 0.72, 0.58, 0.16],
+    pitch: [0.24, 0, 0, -0.06, -0.34, -0.2, 0.06, 0.2]
   };
+  const dirOf = (a, b) => Math.atan2(-(b.px - a.px), b.py - a.py);
+  const turn = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  function legPose(m, rig, ph, k, sides) {
+    const L = id => rig.layers.find(l => l.id === id);
+    let restLow = -Infinity, low = -Infinity;
+    for (const [side, offset] of sides) {
+      const hip = L("thigh-" + side), knee = L("shin-" + side), ankle = L("foot-" + side);
+      if (!hip || !knee || !ankle) return;
+      const p = ph + offset;
+      const thighGoal = keyed(p, SANTHI_LEG.thigh), bend = keyed(p, SANTHI_LEG.bend), pitch = keyed(p, SANTHI_LEG.pitch);
+      const thighRest = dirOf(hip, knee), shinRest = dirOf(knee, ankle);
+      const dThigh = k * (thighGoal - thighRest);
+      const dShinWorld = k * (thighGoal - bend - shinRest);
+      part(m, "thigh-" + side, { angle: dThigh });
+      part(m, "shin-" + side, { angle: dShinWorld - dThigh });
+      part(m, "foot-" + side, { angle: k * pitch - dShinWorld });
+      /* where the ankle lands after the turns */
+      const [, ky] = turn(knee.px - hip.px, knee.py - hip.py, dThigh);
+      const [, ay] = turn(ankle.px - knee.px, ankle.py - knee.py, dShinWorld);
+      low = Math.max(low, hip.py + ky + ay);
+      restLow = Math.max(restLow, ankle.py);
+    }
+    /* plant: lift or drop the body so the lower ankle stays where the standing pose had it */
+    m.body.y += restLow - low;
+  }
   const SANTHI_WALK = {
-    "thigh-near": SANTHI_NEAR.thigh, "shin-near": SANTHI_NEAR.shin, "foot-near": SANTHI_NEAR.foot,
-    "thigh-far": { angle: half(SANTHI_NEAR.thigh.angle) },
-    "shin-far": { angle: half(SANTHI_NEAR.shin.angle) },
-    "foot-far": { angle: half(SANTHI_NEAR.foot.angle) },
     /* torso rocks over the planted foot; head nods a beat late, twice a stride */
     torso: { angle: [0.03, 0.045, 0.02, -0.01, 0.03, 0.045, 0.02, -0.01] },
     head: { angle: [-0.05, 0.02, 0.07, 0.03, -0.05, 0.02, 0.07, 0.03] },
@@ -172,7 +195,12 @@
       torso: { angle: -0.08 } } },
   (e, t, m, c) => {
     if (AG.SPIRIT_RIGS?.santhi_mariyambu?.parts) {
-      if (c.walk) keyPose(m, c.ph + 0.35 * Math.sin(c.ph), SANTHI_WALK, c.walk);
+      if (c.walk) {
+        const ph = c.ph + 0.35 * Math.sin(c.ph);   /* a hitch in the rhythm: she lingers on the good leg */
+        keyPose(m, ph, SANTHI_WALK, c.walk);
+        m.body.y += 0.5 * c.step;                  /* the planted foot drives the bob, not the generic one */
+        legPose(m, AG.SPIRIT_RIGS.santhi_mariyambu, ph, c.walk, [["near", 0], ["far", PI]]);
+      }
       else {
         /* standing: slow breath in the torso, the claw fingers twitch, the head bobs */
         part(m, "head", { angle: 0.04 * Math.sin(t * 1.3 + (e.animSeed || 0)) });

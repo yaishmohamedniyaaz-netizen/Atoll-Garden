@@ -13,7 +13,7 @@ export async function launch(port = 9377) {
   const tempProfiles = join(here, "rig-output");
   mkdirSync(tempProfiles, { recursive: true });
   const profile = mkdtempSync(join(tempProfiles, "chrome-"));
-  const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", "--mute-audio",
+  const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", "--mute-audio", "--allow-file-access-from-files",
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--window-size=1400,900", "about:blank"], { stdio: "ignore" });
   async function getJSON(path) {
     for (let i = 0; i < 60; i++) {

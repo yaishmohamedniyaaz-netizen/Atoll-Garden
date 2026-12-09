@@ -238,6 +238,7 @@
       height,
       box,
       parts: layers.some(layer => layer.img),
+      layers,
       /* e is the game's spirit object. tintKind overrides the state-derived tint (used by previews). */
       draw(ctx, x, y, size, e, t, quiet = false, tintKind) {
         const driver = AG.SPIRIT_DRIVERS?.[id];

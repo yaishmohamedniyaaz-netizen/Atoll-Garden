@@ -1,0 +1,176 @@
+{
+  "character": "santhi_mariyambu",
+  "facing": "left",
+  "sheet": "sheet.png",
+  "root": "torso",
+  "drawOrder": [
+    "sack",
+    "arm-far",
+    "foot-far",
+    "shin-far",
+    "thigh-far",
+    "foot-near",
+    "shin-near",
+    "thigh-near",
+    "torso",
+    "head",
+    "upper-arm-near",
+    "forearm-near",
+    "hand-near"
+  ],
+  "parts": {
+    "torso": {
+      "png": "torso.png",
+      "size": [269, 375],
+      "parent": null,
+      "parentAttach": null,
+      "pivot": [135, 295],
+      "pivotName": "hips",
+      "attach": {
+        "neck": [74, 72],
+        "shoulder-near": [106, 84],
+        "shoulder-far": [112, 102],
+        "hip-near": [112, 286],
+        "hip-far": [160, 288],
+        "sack": [196, -24]
+      }
+    },
+    "head": {
+      "png": "head.png",
+      "size": [352, 341],
+      "parent": "torso",
+      "parentAttach": "neck",
+      "pivot": [256, 224],
+      "pivotName": "neck",
+      "attach": {}
+    },
+    "upper-arm-near": {
+      "png": "upper-arm-near.png",
+      "size": [80, 174],
+      "parent": "torso",
+      "parentAttach": "shoulder-near",
+      "pivot": [32, 32],
+      "pivotName": "shoulder",
+      "attach": {
+        "elbow": [50, 146]
+      }
+    },
+    "forearm-near": {
+      "png": "forearm-near.png",
+      "size": [207, 80],
+      "parent": "upper-arm-near",
+      "parentAttach": "elbow",
+      "pivot": [172, 44],
+      "pivotName": "elbow",
+      "attach": {
+        "wrist": [54, 34]
+      }
+    },
+    "hand-near": {
+      "png": "hand-near.png",
+      "size": [154, 108],
+      "parent": "forearm-near",
+      "parentAttach": "wrist",
+      "pivot": [134, 25],
+      "pivotName": "wrist",
+      "attach": {}
+    },
+    "arm-far": {
+      "png": "arm-far.png",
+      "size": [157, 203],
+      "parent": "torso",
+      "parentAttach": "shoulder-far",
+      "pivot": [32, 174],
+      "pivotName": "shoulder",
+      "attach": {
+        "sack": [118, 44]
+      }
+    },
+    "sack": {
+      "png": "sack.png",
+      "size": [310, 477],
+      "parent": "arm-far",
+      "parentAttach": "sack",
+      "pivot": [44, 52],
+      "pivotName": "sack-neck",
+      "attach": {}
+    },
+    "thigh-near": {
+      "png": "thigh-near.png",
+      "size": [124, 135],
+      "parent": "torso",
+      "parentAttach": "hip-near",
+      "pivot": [92, 32],
+      "pivotName": "hip",
+      "attach": {
+        "knee": [32, 106]
+      }
+    },
+    "shin-near": {
+      "png": "shin-near.png",
+      "size": [84, 158],
+      "parent": "thigh-near",
+      "parentAttach": "knee",
+      "pivot": [34, 30],
+      "pivotName": "knee",
+      "attach": {
+        "ankle": [58, 134]
+      }
+    },
+    "foot-near": {
+      "png": "foot-near.png",
+      "size": [124, 92],
+      "parent": "shin-near",
+      "parentAttach": "ankle",
+      "pivot": [86, 24],
+      "pivotName": "ankle",
+      "attach": {}
+    },
+    "thigh-far": {
+      "png": "thigh-far.png",
+      "size": [118, 141],
+      "parent": "torso",
+      "parentAttach": "hip-far",
+      "pivot": [88, 32],
+      "pivotName": "hip",
+      "attach": {
+        "knee": [30, 112]
+      }
+    },
+    "shin-far": {
+      "png": "shin-far.png",
+      "size": [85, 149],
+      "parent": "thigh-far",
+      "parentAttach": "knee",
+      "pivot": [34, 30],
+      "pivotName": "knee",
+      "attach": {
+        "ankle": [59, 128]
+      }
+    },
+    "foot-far": {
+      "png": "foot-far.png",
+      "size": [123, 91],
+      "parent": "shin-far",
+      "parentAttach": "ankle",
+      "pivot": [86, 24],
+      "pivotName": "ankle",
+      "attach": {}
+    }
+  },
+  "standingPoseDeg": {
+    "torso": 0,
+    "head": 0,
+    "upper-arm-near": 4,
+    "forearm-near": -6,
+    "hand-near": 6,
+    "arm-far": -12,
+    "sack": 6,
+    "thigh-near": 8,
+    "shin-near": -10,
+    "foot-near": 2,
+    "thigh-far": -55,
+    "shin-far": 18,
+    "foot-far": 37
+  }
+}

@@ -1,0 +1,187 @@
+{
+ "id": "santhi_mariyambu",
+ "name": "Santhi Mariyambu",
+ "height": 64,
+ "gameHeight": 51,
+ "dir": "art/parts/santhi",
+ "parts": [
+  {
+   "id": "sack",
+   "png": "sack.png",
+   "pivot": [
+    44,
+    52
+   ],
+   "rest": -0.10471975511965977,
+   "parent": "arm-far",
+   "at": [
+    118,
+    44
+   ]
+  },
+  {
+   "id": "arm-far",
+   "png": "arm-far.png",
+   "pivot": [
+    32,
+    174
+   ],
+   "rest": -0.20943951023931953,
+   "parent": "torso",
+   "at": [
+    112,
+    102
+   ]
+  },
+  {
+   "id": "foot-far",
+   "png": "foot-far.png",
+   "pivot": [
+    86,
+    24
+   ],
+   "rest": 0,
+   "parent": "shin-far",
+   "at": [
+    59,
+    128
+   ]
+  },
+  {
+   "id": "shin-far",
+   "png": "shin-far.png",
+   "pivot": [
+    34,
+    30
+   ],
+   "rest": -0.6457718232379019,
+   "parent": "thigh-far",
+   "at": [
+    30,
+    112
+   ]
+  },
+  {
+   "id": "thigh-far",
+   "png": "thigh-far.png",
+   "pivot": [
+    88,
+    32
+   ],
+   "rest": -0.9599310885968813,
+   "parent": "torso",
+   "at": [
+    160,
+    288
+   ]
+  },
+  {
+   "id": "foot-near",
+   "png": "foot-near.png",
+   "pivot": [
+    86,
+    24
+   ],
+   "rest": 0,
+   "parent": "shin-near",
+   "at": [
+    58,
+    134
+   ]
+  },
+  {
+   "id": "shin-near",
+   "png": "shin-near.png",
+   "pivot": [
+    34,
+    30
+   ],
+   "rest": -0.03490658503988659,
+   "parent": "thigh-near",
+   "at": [
+    32,
+    106
+   ]
+  },
+  {
+   "id": "thigh-near",
+   "png": "thigh-near.png",
+   "pivot": [
+    92,
+    32
+   ],
+   "rest": 0.13962634015954636,
+   "parent": "torso",
+   "at": [
+    112,
+    286
+   ]
+  },
+  {
+   "id": "torso",
+   "png": "torso.png",
+   "pivot": [
+    135,
+    295
+   ],
+   "rest": 0
+  },
+  {
+   "id": "head",
+   "png": "head.png",
+   "pivot": [
+    256,
+    224
+   ],
+   "rest": 0,
+   "parent": "torso",
+   "at": [
+    74,
+    72
+   ],
+   "sway": 0.02
+  },
+  {
+   "id": "upper-arm",
+   "png": "upper-arm-near.png",
+   "pivot": [
+    32,
+    32
+   ],
+   "rest": 0.06981317007977318,
+   "parent": "torso",
+   "at": [
+    106,
+    84
+   ]
+  },
+  {
+   "id": "forearm",
+   "png": "forearm-near.png",
+   "pivot": [
+    172,
+    44
+   ],
+   "rest": -0.03490658503988659,
+   "parent": "upper-arm",
+   "at": [
+    50,
+    146
+   ]
+  },
+  {
+   "id": "hand",
+   "png": "hand-near.png",
+   "pivot": [
+    134,
+    25
+   ],
+   "rest": 0.06981317007977318,
+   "parent": "forearm",
+   "at": [
+    54,
+    34
+   ]
+  }
+ ]
+}
