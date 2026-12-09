@@ -1,0 +1,18 @@
+{
+ "id": "santhi_mariyambu", "name": "Santhi Mariyambu", "height": 64, "gameHeight": 52, "dir": "art/parts/santhi3",
+ "parts": [
+  { "id": "sack", "png": "sack.png", "pivot": [115, 125], "parent": "arm-far", "at": [58, 245], "rest": -0.35 },
+  { "id": "foot-far", "png": "foot-far.png", "pivot": [172, 50], "parent": "shin-far", "at": [88, 315], "rest": -0.1 },
+  { "id": "shin-far", "png": "shin-far.png", "pivot": [70, 50], "parent": "thigh-far", "at": [80, 315], "rest": -0.1 },
+  { "id": "thigh-far", "png": "thigh-far.png", "pivot": [125, 75], "parent": "torso", "at": [300, 720], "rest": -0.3 },
+  { "id": "foot-near", "png": "foot-near.png", "pivot": [165, 50], "parent": "shin-near", "at": [100, 315], "rest": -0.1 },
+  { "id": "shin-near", "png": "shin-near.png", "pivot": [75, 55], "parent": "thigh-near", "at": [95, 295], "rest": -0.1 },
+  { "id": "thigh-near", "png": "thigh-near.png", "pivot": [220, 85], "parent": "torso", "at": [220, 710], "rest": -0.45 },
+  { "id": "torso", "png": "torso.png", "pivot": [260, 700], "rest": -0.25 },
+  { "id": "head", "png": "head.png", "pivot": [235, 320], "parent": "torso", "at": [160, 55], "rest": -0.2, "sway": 0.02 },
+  { "id": "arm-far", "png": "arm-far.png", "pivot": [300, 60], "parent": "torso", "at": [310, 115], "rest": 0.0 },
+  { "id": "hand", "png": "hand.png", "pivot": [345, 55], "parent": "forearm", "at": [45, 85], "rest": -0.82 },
+  { "id": "forearm", "png": "forearm.png", "pivot": [335, 85], "parent": "upper-arm", "at": [318, 108], "rest": -1.05 },
+  { "id": "upper-arm", "png": "upper-arm.png", "pivot": [60, 110], "parent": "torso", "at": [335, 130], "rest": 1.75 }
+ ]
+}
