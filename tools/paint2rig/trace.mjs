@@ -210,8 +210,14 @@ export async function compile(png, config, imageDir) {
     }
     const output = Buffer.alloc(pixels.length);
     const own = original.map((present, i) => Number(present && owner[i] === layerIndex));
+    // bodyOver: false keeps the body's own underlap off that part (a leg that has underBody instead).
     const under = spread(own, width, height, Math.ceil((part.underlap ?? 0.65) / scale),
-      i => original[i] && owner[i] > layerIndex);
+      i => original[i] && owner[i] > layerIndex && !(layerIndex === 0 && parts[owner[i]].bodyOver === false));
+    // A piece painted behind the body may also reach under the body's own paint, so a swinging leg
+    // shows its own colour, not a hole, where it comes out from under the clothes.
+    const underBody = layerIndex > 0 && part.behind && part.underBody
+      ? spread(own, width, height, Math.ceil(part.underBody / scale), i => original[i] && owner[i] === 0)
+      : null;
     // Moving expression ink needs a complete patch of the parent's paint behind it.
     const underFace = spread(own, width, height, width + height,
       i => original[i] && (parts[owner[i]].blink || parts[owner[i]].fillBehind) &&
@@ -219,8 +225,8 @@ export async function compile(png, config, imageDir) {
     const occupied = original.map((present, i) => {
       if (own[i]) {
         pixels.copy(output, i * 4, i * 4, i * 4 + 4);
-      } else if (present && (under[i] >= 0 || underFace[i] >= 0)) {
-        const k = (underFace[i] >= 0 ? underFace[i] : under[i]) * 4;
+      } else if (present && (under[i] >= 0 || underFace[i] >= 0 || underBody?.[i] >= 0)) {
+        const k = (underFace[i] >= 0 ? underFace[i] : under[i] >= 0 ? under[i] : underBody[i]) * 4;
         pixels.copy(output, i * 4, k, k + 4);
       } else if (!present && exterior[i] >= 0 && owner[exterior[i]] === layerIndex) {
         output.set(INK, i * 4);

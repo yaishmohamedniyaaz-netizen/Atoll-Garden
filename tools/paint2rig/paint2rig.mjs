@@ -39,8 +39,10 @@ function validate(config) {
     }
     if ((part.hideBelow !== undefined && !inRange(part.hideBelow, 0, 1)) ||
         (part.expand !== undefined && !inRange(part.expand, 0, 80)) ||
-        (part.underlap !== undefined && !inRange(part.underlap, 0, 30))) {
-      throw Error(`Part "${part.id}" has an out-of-range hideBelow, expand or underlap`);
+        (part.underlap !== undefined && !inRange(part.underlap, 0, 30)) ||
+        (part.underBody !== undefined && !(part.behind && inRange(part.underBody, 0, 30))) ||
+        (part.bodyOver !== undefined && typeof part.bodyOver !== "boolean")) {
+      throw Error(`Part "${part.id}" has an out-of-range hideBelow, expand, underlap or underBody (underBody needs behind: true)`);
     }
     parts.add(part.id);
   }

@@ -43,12 +43,13 @@
         dying: e.dying || 0
       };
       const bob = (spec.bob ?? 1.4) * (1 + 0.9 * run);
+      const walkBody = spec.walkBody === false ? 0 : 1;   /* 0: the driver moves the body for walking itself */
       m.body = {
         y: -bob * step,
         angle: (spec.tilt ?? 0.04) * ctx.s - (spec.lean ?? 0.14) * ctx.a - (spec.runLean ?? 0.12) * run * walk,
         x: -(spec.lunge ?? 2) * ctx.a,
-        sx: 0.025 * Math.cos(ph * 2) * walk,
-        sy: -0.03 * Math.cos(ph * 2) * walk
+        sx: 0.025 * Math.cos(ph * 2) * walk * walkBody,
+        sy: -0.03 * Math.cos(ph * 2) * walk * walkBody
       };
       m.swayGain = (spec.sway ?? 2.2) * (0.35 + 0.65 * walk);
       if (ctx.a) for (const [id, k] of Object.entries(spec.atk || {})) m.parts[id] = mix(m.parts[id] || {}, scaleBy(k, ctx.a));
@@ -86,18 +87,121 @@
     DRIVERS[id] = { pose: makePose(spec, extra), demo: [...demoBase.slice(0, 1), ...demo, ...demoBase.slice(1)] };
   }
 
-  /* Kuda shuffles in short steps, with reaching hands that lag behind the footfalls. */
-  def("kuda_fureytha", { bob: 0.65, tilt: 0.035, lean: 0.12, lunge: 2.2,
+  /* Kuda walks on its painted legs. Each leg is cut from the same painting into thigh, shin and foot.
+     A foot on the ground stays where it landed while the body moves over it; then it lifts, swings forward
+     and lands again. The steps are measured in ground covered, so the feet never slide: one full cycle
+     (both feet) covers KUDA_GAIT.cycle tiles. A two-bone solve (law of cosines) bends each knee so the
+     ankle reaches its foot target; the knees keep the bend the painting gives them (front knee forward,
+     back knee back). The body surges a little: it moves faster while the back foot is in the air, so the
+     short back leg never has to reach further than the painting allows. */
+  const KUDA_GAIT = AG.KUDA_GAIT = {
+    cycle: 0.21,      /* tiles per full cycle (two steps) */
+    duty: 0.62,       /* share of the cycle a foot spends on the ground */
+    lift: 1.25,       /* how high a swinging foot rises, rig px */
+    surge: 0.55,      /* body speed swing: 0 = steady, 0.55 = from 0.45x to 1.55x */
+    surgeAt: 0.31,    /* cycle point of the fastest body motion (mid swing of the back foot) */
+    bob: 0.45,        /* body dip after each footfall, rig px */
+    roll: 0.02,       /* body rock, radians */
+    front: { phase: 0, at: 0.0 },     /* at: where the stance sits, in cycles behind the painted ankle */
+    back: { phase: 0.5, at: 0.36 },
+    toe: 0.22         /* toe down on lift off, toe up before the heel lands, radians */
+  };
+  const frac = v => v - Math.floor(v);
+  const wrapAngle = a => a - 2 * PI * Math.round(a / (2 * PI));
+  const ease = u => u * u * (3 - 2 * u);
+  let kudaLegs = null;
+  function kudaLegRig() {
+    if (kudaLegs) return kudaLegs;
+    const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS.kuda_fureytha;
+    if (!rig) return null;
+    const L = id => rig.layers.find(l => l.id === id);
+    const legs = {};
+    for (const side of ["front", "back"]) {
+      const hip = L("thigh-" + side), knee = L("shin-" + side), ankle = L("foot-" + side);
+      if (!hip || !knee || !ankle) return null;
+      const H = [hip.px, hip.py], K = [knee.px, knee.py], A = [ankle.px, ankle.py];
+      const l1 = Math.hypot(K[0] - H[0], K[1] - H[1]), l2 = Math.hypot(A[0] - K[0], A[1] - K[1]);
+      /* which side of the hip-ankle line the painted knee sits on */
+      const bend = Math.sign((A[0] - H[0]) * (K[1] - H[1]) - (A[1] - H[1]) * (K[0] - H[0])) || 1;
+      legs[side] = { H, K, A, l1, l2, bend, thigh0: Math.atan2(K[1] - H[1], K[0] - H[0]), shin0: Math.atan2(A[1] - K[1], A[0] - K[0]) };
+    }
+    return (kudaLegs = legs);
+  }
+  /* Body ground track: share of the cycle's ground the body has covered at cycle point f (0..1). */
+  const surgeTrack = (f, g) => f + g.surge / (2 * PI) * (Math.sin(2 * PI * (f - g.surgeAt)) + Math.sin(2 * PI * g.surgeAt));
+  /* Rig px per tile for Kuda (same sizing world3d uses to draw it). */
+  function kudaTile() {
+    const def = AG.SPIRIT_DEFS && AG.SPIRIT_DEFS.kuda_fureytha;
+    const ref = (AG.World3D && AG.World3D.CAM && AG.World3D.CAM.refScale) || 57.07;
+    return ref / (((def && def.scale) || 0.96) * 1.10 * (AG.unitSize ? AG.unitSize("kuda_fureytha") : 1));
+  }
+  function kudaWalk(e, t, m, c) {
+    const legs = kudaLegRig();
+    if (!legs) return;
+    const g = KUDA_GAIT;
+    /* ground covered, in tiles. walkDist lags the drawn position by this frame's step, so add it back. */
+    const inGame = e.walkDist !== undefined;
+    const dist = inGame
+      ? e.walkDist + Math.max(0, Math.min(1, (e.gaitLastWx ?? e.wx) - e.wx))
+      : t * Math.max(0.05, e.speed || 0.4) * (e.slowTimer > 0 ? 0.5 : 1);
+    const tile = kudaTile();
+    const cyc = g.cycle * tile;                     /* rig px of ground per cycle */
+    const u = dist / g.cycle + (e.animSeed || 0) * 0.5;
+    const f = frac(u);
+    const w = c.walk;
+
+    /* Body: surge (moves on the ground track, not the clock), dip after footfalls, small rock. */
+    const track = surgeTrack(f, g) - f;             /* periodic, mean -surge/2pi*sin(2pi*surgeAt) */
+    const trackMean = g.surge / (2 * PI) * Math.sin(2 * PI * g.surgeAt);
+    const surgeX = -cyc * (track - trackMean);      /* body ahead (-x) of the game position when > 0 track */
+    const dip = 0.5 + 0.5 * Math.cos(4 * PI * (f - 0.08));
+    m.body.x = (m.body.x || 0) + surgeX;
+    m.body.y = (m.body.y || 0) + g.bob * w * dip;
+    m.body.angle = (m.body.angle || 0) + g.roll * w * Math.sin(2 * PI * f);
+    m.ownBody = true;
+
+    const bx = m.body.x || 0, by = m.body.y || 0, ba = m.body.angle || 0;
+    const bsx = 1 + (m.body.sx || 0), bsy = 1 + (m.body.sy || 0);
+    const cosA = Math.cos(ba), sinA = Math.sin(ba);
+    for (const side of ["front", "back"]) {
+      const leg = legs[side], cfg = g[side];
+      const p = frac(u - cfg.phase);               /* this foot's own cycle point: 0 = heel strike */
+      const swing = p >= g.duty ? (p - g.duty) / (1 - g.duty) : -1;
+      const ahead = swing >= 0 ? ease(swing) : 0;   /* how far through its forward swing */
+      /* foot target, in rig px from the game position: planted feet move back exactly as fast as
+         the ground does; a swinging foot travels forward one cycle of ground */
+      const fx = leg.A[0] + cyc * (p - ahead - cfg.at);
+      const lift = swing >= 0 ? g.lift * w * Math.sin(PI * Math.pow(swing, 0.8)) : 0;
+      const fy = leg.A[1] - lift;
+      const pitch = swing >= 0 ? w * g.toe * (swing < 0.45 ? -Math.sin(PI * swing / 0.45) : 0.7 * Math.sin(PI * (swing - 0.45) / 0.55)) : 0;
+      /* into the body's own frame (undo translate, rotate, scale) */
+      const ox = fx - bx, oy = fy - by;
+      const qx = (cosA * ox + sinA * oy) / bsx, qy = (-sinA * ox + cosA * oy) / bsy;
+      /* two-bone solve */
+      const dx = qx - leg.H[0], dy = qy - leg.H[1];
+      const d = Math.min(leg.l1 + leg.l2 - 1e-3, Math.max(Math.abs(leg.l1 - leg.l2) + 1e-3, Math.hypot(dx, dy)));
+      const cosHip = Math.max(-1, Math.min(1, (leg.l1 * leg.l1 + d * d - leg.l2 * leg.l2) / (2 * leg.l1 * d)));
+      const thighDir = Math.atan2(dy, dx) + leg.bend * Math.acos(cosHip);
+      const kx = leg.H[0] + leg.l1 * Math.cos(thighDir), ky = leg.H[1] + leg.l1 * Math.sin(thighDir);
+      const shinDir = Math.atan2(qy - ky, qx - kx);
+      const a1 = wrapAngle(thighDir - leg.thigh0);
+      const a2 = wrapAngle(shinDir - leg.shin0 - a1);
+      part(m, "thigh-" + side, { angle: a1 });
+      part(m, "shin-" + side, { angle: a2 });
+      part(m, "foot-" + side, { angle: wrapAngle(pitch - ba - a1 - a2) });
+    }
+
+    /* Arms swing against the legs; the hands trail. Hair flicks on each step. */
+    const ph = 2 * PI * u;
+    const armSwing = w * Math.sin(ph - 0.9);
+    part(m, "arm-front", { angle: -0.08 * armSwing });
+    part(m, "arm-back", { angle: 0.06 * armSwing });
+    part(m, "hair-tuft", { angle: 0.05 * Math.sin(ph * 2 - 1) * w + 0.04 * Math.sin(t * 1.7) });
+    m.phase = ph;
+  }
+  def("kuda_fureytha", { bob: 0, tilt: 0, lean: 0.12, lunge: 1.6, walkBody: false,
     atk: { "arm-front": { angle: 0.31, sx: 0.09 }, "arm-back": { angle: 0.12 } } },
-  (e, t, m, c) => {
-    const step = c.s * (1 + 0.6 * c.run);
-    part(m, "leg-front", { angle: 0.14 * step, y: -1.15 * Math.max(0, step) });
-    part(m, "leg-back", { angle: -0.12 * step, y: -1.15 * Math.max(0, -step) });
-    const swing = c.walk * Math.sin(c.ph - 0.65);
-    part(m, "arm-front", { angle: -0.09 * swing });
-    part(m, "arm-back", { angle: 0.06 * swing });
-    part(m, "hair-tuft", { angle: 0.08 * Math.sin(c.ph * 0.5 + 1) });
-  });
+  kudaWalk, [{ label: "Walk", pose: {}, t: 0.37 }]);
 
   /* Alternate two feet: one lifts while the other plants. */
   function stride(e, m, c, left, right, lift) {

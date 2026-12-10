@@ -109,9 +109,11 @@
 
     function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0, tint = null, swayGain = look.sway, hide = null, alpha = 1, grow = null }) {
       const body = motion?.body || action?.body || {};
-      const breath = idle ? look.breath * Math.sin(phase * 2) : 0;
+      /* ownBody: the driver places the body itself (Kuda plants its feet by solving its legs against it). */
+      const own = Boolean(motion?.ownBody);
+      const breath = idle && !own ? look.breath * Math.sin(phase * 2) : 0;
       const shake = (body.shake || 0) * Math.sin(t * 53) * amount;
-      const tilt = idle ? look.tilt * Math.sin(phase) : 0;
+      const tilt = idle && !own ? look.tilt * Math.sin(phase) : 0;
       ctx.save();
       if (alpha < 1) ctx.globalAlpha *= alpha;
       ctx.translate(x, y);
