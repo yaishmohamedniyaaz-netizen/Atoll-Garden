@@ -235,13 +235,6 @@
         if (t > 2.4 && t < 2.55) return { hitFlash: 0.1 };
         return {};
       },
-      /* The ground shadow only needs the outline, so it is always a one-blit idle pose
-         (phase 0 is the plant at rest). Returns false while the painting is still loading. */
-      drawShadowAt(ctx, x, y, size, phase) {
-        if (!layers.every(imageReady)) return false;
-        drawIdle(ctx, x, y, size, phase);
-        return true;
-      },
       draw(ctx, x, y, size, pl, t, quiet, hit) {
         const rest = pl.paintRest === true;
         const idle = !quiet && !rest;

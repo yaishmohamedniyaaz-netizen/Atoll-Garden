@@ -1,4 +1,4 @@
-/* Atoll Garden effects kit (Fable wave 1): cast shadows, soft light sprites, the Iru sun,
+/* Atoll Garden effects kit (Fable wave 1): ground shadows, soft light sprites, the Iru sun,
    particles and small status marks. This file only draws; game state stays in game.js. */
 (function (global) {
   "use strict";
@@ -39,8 +39,10 @@
     cache.set(key, c);
     return c;
   }
-  function blobSprite() {
-    return radial("blob", 96, [[0, "rgba(0,0,0,1)"], [0.38, "rgba(0,0,0,0.80)"], [0.72, "rgba(0,0,0,0.26)"], [1, "rgba(0,0,0,0)"]]);
+  /* The ground shadow: an oval that is solid in the middle and blurs out to nothing at the
+     edge, with no hard line (PvZ style). Drawn squashed, so the soft edge is soft both ways. */
+  function ovalSprite() {
+    return radial("oval", 128, [[0, "rgba(0,0,0,1)"], [0.42, "rgba(0,0,0,0.94)"], [0.62, "rgba(0,0,0,0.70)"], [0.8, "rgba(0,0,0,0.33)"], [0.92, "rgba(0,0,0,0.09)"], [1, "rgba(0,0,0,0)"]]);
   }
   function glowSprite(color) {
     const rgb = rgbOf(color);
@@ -52,17 +54,35 @@
   }
 
   /* ------------------------------------------------------------------------
-     Cast shadows.
-     Every plant, spirit and cart is drawn a second time, sheared flat onto the
-     ground away from the light, into one low-resolution buffer. The buffer is
-     then turned into a single flat colour and multiplied onto the yard once, so
-     overlapping shadows merge instead of stacking, and the shadow has the real
-     shape of the thing that casts it. A soft blob at the feet seats each unit.
+     Ground shadows.
+     Every plant, spirit, cart and thrown fruit sits on a soft dark oval right under
+     its feet. That oval is what makes a unit look like it stands on the ground, so it
+     is never pushed sideways by the light. All ovals are drawn into one low-resolution
+     buffer, turned into one flat colour (a little warm or cool for the time of day)
+     and multiplied onto the yard once, so two ovals that overlap merge softly.
      ------------------------------------------------------------------------ */
   const DEFAULT_LIGHT = { dx: -0.30, dz: 0.95, len: 0.5, a: 0.34, contact: 0.3, r: 58, g: 34, b: 52, pool: [255, 226, 150], flicker: 0 };
+  const OVAL_STRENGTH = 0.56;  /* how dark the middle of an oval is (0..1) */
+  const OVAL_SOFT = 1.22;      /* the soft edge reaches this much past the old hard oval */
   const shadow = { canvas: null, c: null, pw: 0, ph: 0, x0: 0, y0: 0, vw: 0, vh: 0, res: 0.5, light: DEFAULT_LIGHT, on: false,
-    bx0: 0, by0: 0, bx1: 0, by1: 0, dx: 0, dy: 0, dw: 0, dh: 0, off: false, blend: null,
-    ver: 1, ldx: 0, ldz: 0, llen: 0, lres: 0, lk: 0, useLayer: false };
+    bx0: 0, by0: 0, bx1: 0, by1: 0, dx: 0, dy: 0, dw: 0, dh: 0, off: false, blend: null, useLayer: false };
+
+  /* Screen size of a unit's oval: rx and rz are world radii (the same numbers the old hard
+     ovals used), lifted is how high the unit is off the ground in world units. */
+  const ovalOut = { x: 0, y: 0, w: 0, h: 0, a: 0 };
+  function ovalAt(project, wx, wz, rx, rz, lifted) {
+    const p = project(wx, 0, wz);
+    if (!p.visible) return null;
+    const up = lifted > 0 ? lifted : 0;
+    const shrink = 1 / (1 + up * 0.45);
+    ovalOut.w = Math.max(3, rx * p.scale * 0.94 * OVAL_SOFT * shrink);
+    ovalOut.h = Math.max(1.5, rz * p.scale * 0.44 * OVAL_SOFT * shrink);
+    /* a little in front of the feet, so the unit stands in the back half and the front half shows */
+    ovalOut.x = p.x + ovalOut.w * 0.05;
+    ovalOut.y = p.y + ovalOut.h * 0.28;
+    ovalOut.a = 1 / (1 + up * 1.6);
+    return ovalOut;
+  }
 
   /* The buffer covers the logical rectangle (x0, y0, vw, vh): the strip of ground where
      shadows can fall. Only the part that really gets drawn on is cleared, flattened
@@ -87,15 +107,7 @@
     shadow.bx0 = 1e9; shadow.by0 = 1e9; shadow.bx1 = -1e9; shadow.by1 = -1e9;
     shadow.dw = 0;
     shadow.useLayer = false;
-    const L = shadow.light = light || DEFAULT_LIGHT;
-    /* Kept shadows (the standing layer, the sprites) are only good for the light they were
-       laid down under. The light is compared in whole steps, so a slow fade between two
-       times of day lays them down a few times, not every frame. */
-    const qdx = Math.round(L.dx * 100), qdz = Math.round(L.dz * 100), qlen = Math.round(L.len * 100), qk = Math.round(L.contact / Math.max(0.05, L.a) * 40);
-    if (qdx !== shadow.ldx || qdz !== shadow.ldz || qlen !== shadow.llen || res !== shadow.lres || qk !== shadow.lk) {
-      shadow.ldx = qdx; shadow.ldz = qdz; shadow.llen = qlen; shadow.lres = res; shadow.lk = qk;
-      shadow.ver++;
-    }
+    shadow.light = light || DEFAULT_LIGHT;
     shadow.on = true;
     return c;
   }
@@ -106,111 +118,11 @@
     if (y1 > shadow.by1) shadow.by1 = y1;
   }
 
-  /* Start the shadow of something standing at ground point (wx, wz), lifted wy above it.
-     Returns the buffer context, set so that drawing the unit with its feet at (0, 0),
-     exactly as on the board, lays it down along the light. hw and hh are its half width
-     and its height in logical px. Draw, then call shadowCastEnd(). Returns null when the
-     shadow is off or out of sight: then draw nothing and do not call shadowCastEnd(). */
-  function shadowCastBegin(project, wx, wy, wz, hw, hh) {
-    if (!shadow.on) return null;
-    const L = shadow.light, c = shadow.c;
-    const g = project(wx, 0, wz);
-    const U = g.y - project(wx, 1, wz).y;
-    if (!(U > 1)) return null;
-    const tip = project(wx + L.dx * L.len, 0, wz + L.dz * L.len);
-    const kx = (tip.x - g.x) / U, ky = (tip.y - g.y) / U;
-    const p0 = wy > 0.001 ? project(wx + L.dx * L.len * wy, 0, wz + L.dz * L.len * wy) : g;
-    /* the unit's box (feet at 0,0, up to -hh) under the shear x' = x + kx*h, y' = ky*h */
-    const tx = kx * hh, ty = ky * hh;
-    const bx0 = p0.x - hw + Math.min(0, tx) - 3, bx1 = p0.x + hw + Math.max(0, tx) + 3;
-    const by0 = p0.y + Math.min(0, ty) - 3, by1 = p0.y + Math.max(0, ty) + 3;
-    if (bx1 < shadow.x0 || bx0 > shadow.x0 + shadow.vw || by1 < shadow.y0 || by0 > shadow.y0 + shadow.vh) return null;
-    shadowMark(bx0, by0, bx1, by1);
-    c.save();
-    c.translate(p0.x, p0.y);
-    c.transform(1, 0, -kx, -ky, 0, 0);
-    return c;
-  }
-  function shadowCastEnd() { shadow.c.restore(); }
-
-  /* The fast way to cast a shadow. The unit's shadow is laid down once into a small
-     sprite at buffer size (kept in `cache`, which the caller owns), then copied in
-     with a plain blit each frame. The sprite is redrawn when `sig` changes, when the
-     unit's size changes, or when the light does. drawFn(ctx, a1..a5) must draw the
-     unit with its feet at (0, 0), exactly as on the board; if it returns false the
-     sprite is not kept.
-     hw, hh: half width and height of the unit in logical px.
-     bw, bh: half size of the soft contact blob at its feet in logical px (0 = none).
-     snap: the unit stands still, so its sprite sits on whole buffer pixels (the
-     cheapest copy); the leftover fraction of a pixel is baked into the sprite. */
-  function shadowStamp(project, wx, wy, wz, hw, hh, bw, bh, cache, sig, snap, drawFn, a1, a2, a3, a4, a5) {
-    if (!shadow.on) return;
-    const L = shadow.light, c = shadow.c, res = shadow.res;
-    const g = project(wx, 0, wz);
-    const p0 = wy > 0.001 ? project(wx + L.dx * L.len * wy, 0, wz + L.dz * L.len * wy) : g;
-    if (cache.sig !== sig || cache.ver !== shadow.ver || cache.hw !== hw || cache.hh !== hh || cache.bw !== bw) {
-      const U = g.y - project(wx, 1, wz).y;
-      if (!(U > 1)) return;
-      const tip = project(wx + L.dx * L.len, 0, wz + L.dz * L.len);
-      /* a point h px above the feet lands kx*h to the side and ky*h down the screen */
-      const kx = (tip.x - g.x) / U, ky = (tip.y - g.y) / U;
-      const tx = kx * hh, ty = ky * hh;
-      let rx0 = -hw + (tx < 0 ? tx : 0), rx1 = hw + (tx > 0 ? tx : 0);
-      let ry0 = ty < 0 ? ty : 0, ry1 = ty > 0 ? ty : 0;
-      if (bw > 0) {
-        if (-bw < rx0) rx0 = -bw;
-        if (bw > rx1) rx1 = bw;
-        if (-bh < ry0) ry0 = -bh;
-        if (bh > ry1) ry1 = bh;
-      }
-      rx0 -= 6; rx1 += 6; ry0 -= 6; ry1 += 6;
-      const w = Math.ceil((rx1 - rx0) * res) + 2, h = Math.ceil((ry1 - ry0) * res) + 2;
-      if (!cache.canvas) {
-        cache.canvas = makeCanvas(w + 4, h + 4);
-        cache.c = cache.canvas.getContext("2d");
-      }
-      const sc = cache.c, cv = cache.canvas;
-      sc.setTransform(1, 0, 0, 1, 0, 0);
-      /* the sprite canvas only ever grows, so a walking spirit does not keep reallocating it */
-      if (cv.width < w || cv.height < h) {
-        cv.width = Math.max(cv.width, w + 4);
-        cv.height = Math.max(cv.height, h + 4);
-      } else sc.clearRect(0, 0, cv.width, cv.height);
-      let ox = 0, oy = 0;
-      if (snap) {
-        const fx0 = (p0.x + rx0 - shadow.x0) * res, fy0 = (p0.y + ry0 - shadow.y0) * res;
-        ox = fx0 - Math.floor(fx0);
-        oy = fy0 - Math.floor(fy0);
-      }
-      sc.imageSmoothingEnabled = true;
-      if (bw > 0) {
-        sc.setTransform(res, 0, 0, res, ox - rx0 * res, oy - ry0 * res);
-        sc.globalAlpha = clamp01(L.contact / Math.max(0.05, L.a));
-        sc.drawImage(blobSprite(), -bw, -bh, bw * 2, bh * 2);
-      }
-      sc.globalAlpha = 1;
-      /* buffer scale, the box corner moved to 0,0, and the shear along the light */
-      sc.setTransform(res, 0, -kx * res, -ky * res, ox - rx0 * res, oy - ry0 * res);
-      const kept = drawFn(sc, a1, a2, a3, a4, a5) !== false;
-      cache.sig = kept ? sig : NaN;
-      cache.ver = shadow.ver; cache.hw = hw; cache.hh = hh; cache.bw = bw;
-      cache.w = w; cache.h = h; cache.rx0 = rx0; cache.ry0 = ry0; cache.ox = ox; cache.oy = oy;
-    }
-    const w = cache.w, h = cache.h;
-    let fx = (p0.x + cache.rx0 - shadow.x0) * res - cache.ox, fy = (p0.y + cache.ry0 - shadow.y0) * res - cache.oy;
-    if (snap) { fx = Math.round(fx); fy = Math.round(fy); }
-    if (fx + w < 0 || fx > shadow.pw || fy + h < 0 || fy > shadow.ph) return;
-    shadowMark(shadow.x0 + fx / res, shadow.y0 + fy / res, shadow.x0 + (fx + w) / res, shadow.y0 + (fy + h) / res);
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(cache.canvas, 0, 0, w, h, fx, fy, w, h);
-    c.setTransform(res, 0, 0, res, -shadow.x0 * res, -shadow.y0 * res);
-  }
-
-  /* The standing layer. Plants and parked carts do not move, so their shadows are laid
-     down once into one layer (same scale as the buffer) and copied in with a single blit
-     each frame. It is laid down again only when the things standing, their size or the
-     light change: `sig` is the caller's fingerprint of what stands where. */
-  const layer = { canvas: null, c: null, x0: 0, y0: 0, w: 0, h: 0, sig: NaN, ver: 0, color: "" };
+  /* The standing layer. Plants and parked carts do not move, so their ovals are laid down
+     once into one layer (same scale as the buffer) and copied in with a single blit each
+     frame. It is laid down again only when what stands where changes: `sig` is the
+     caller's fingerprint of that. */
+  const layer = { canvas: null, c: null, x0: 0, y0: 0, w: 0, h: 0, sig: NaN, color: "" };
   function layerBlit() {
     if (!(layer.w > 0)) return;
     const res = shadow.res, c = shadow.c;
@@ -228,40 +140,31 @@
      call shadowLayerBuild with the list of standing things. */
   function shadowLayer(sig) {
     if (!shadow.on) return true;
-    if (layer.sig !== sig || layer.ver !== shadow.ver) return false;
+    if (layer.sig !== sig) return false;
     shadow.useLayer = true;
     return true;
   }
-  /* casters: [{ wx, wz, hw, hh, bw, bh, draw }]. hw, hh: half width and height in logical
-     px. bw, bh: half size of the contact blob (0 = none). draw(ctx) paints the thing with
-     its feet at (0, 0), exactly as on the board, and may return false while its art is
-     still loading (the layer is then laid down again on the next frame). */
-  function shadowLayerBuild(project, casters, sig) {
+  /* things: [{ wx, wz, rx, rz, a }] with world radii as for shadowBlob, a = strength (0..1). */
+  function shadowLayerBuild(project, things, sig) {
     if (!shadow.on) return;
-    const L = shadow.light, res = shadow.res;
-    const geo = [];
+    const res = shadow.res;
+    const ovals = [];
     let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
-    for (let i = 0; i < casters.length; i++) {
-      const k = casters[i];
-      const g = project(k.wx, 0, k.wz);
-      const U = g.y - project(k.wx, 1, k.wz).y;
-      if (!(U > 1)) { geo.push(null); continue; }
-      const tip = project(k.wx + L.dx * L.len, 0, k.wz + L.dz * L.len);
-      /* a point h px above the feet lands kx*h to the side and ky*h down the screen */
-      const kx = (tip.x - g.x) / U, ky = (tip.y - g.y) / U;
-      const tx = kx * k.hh, ty = ky * k.hh;
-      const x0 = g.x + Math.min(-k.hw + Math.min(0, tx), -k.bw) - 6, x1 = g.x + Math.max(k.hw + Math.max(0, tx), k.bw) + 6;
-      const y0 = g.y + Math.min(Math.min(0, ty), -k.bh) - 6, y1 = g.y + Math.max(Math.max(0, ty), k.bh) + 6;
-      if (x0 < bx0) bx0 = x0;
-      if (y0 < by0) by0 = y0;
-      if (x1 > bx1) bx1 = x1;
-      if (y1 > by1) by1 = y1;
-      geo.push({ x: g.x, y: g.y, kx: kx, ky: ky });
+    for (let i = 0; i < things.length; i++) {
+      const k = things[i];
+      const o = ovalAt(project, k.wx, k.wz, k.rx, k.rz, 0);
+      if (!o) continue;
+      ovals.push({ x: o.x, y: o.y, w: o.w, h: o.h, a: k.a === undefined ? 1 : k.a });
+      if (o.x - o.w < bx0) bx0 = o.x - o.w;
+      if (o.y - o.h < by0) by0 = o.y - o.h;
+      if (o.x + o.w > bx1) bx1 = o.x + o.w;
+      if (o.y + o.h > by1) by1 = o.y + o.h;
     }
-    layer.ver = shadow.ver;
     layer.color = "";
+    layer.sig = sig;
     shadow.useLayer = true;
-    if (bx1 < bx0) { layer.w = 0; layer.h = 0; layer.sig = sig; return; }
+    if (!ovals.length) { layer.w = 0; layer.h = 0; return; }
+    bx0 -= 2; by0 -= 2; bx1 += 2; by1 += 2;
     /* on the frame buffer's pixel grid at this camera position, so the copy is a plain blit */
     const x0 = shadow.x0 + Math.floor((bx0 - shadow.x0) * res) / res, y0 = shadow.y0 + Math.floor((by0 - shadow.y0) * res) / res;
     const w = Math.ceil((bx1 - x0) * res) + 1, h = Math.ceil((by1 - y0) * res) + 1;
@@ -272,44 +175,36 @@
     const c = layer.c, cv = layer.canvas;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
     if (cv.width < w || cv.height < h) {
       cv.width = Math.max(cv.width, w);
       cv.height = Math.max(cv.height, h);
     } else c.clearRect(0, 0, cv.width, cv.height);
     c.imageSmoothingEnabled = true;
-    const blobA = clamp01(L.contact / Math.max(0.05, L.a));
-    let ok = true;
-    for (let i = 0; i < casters.length; i++) {
-      const k = casters[i], q = geo[i];
-      if (!q) continue;
-      c.setTransform(res, 0, 0, res, (q.x - x0) * res, (q.y - y0) * res);
-      if (k.bw > 0) {
-        c.globalAlpha = blobA;
-        c.drawImage(blobSprite(), -k.bw, -k.bh, k.bw * 2, k.bh * 2);
-        c.globalAlpha = 1;
-      }
-      if (k.draw) {
-        c.save();
-        c.transform(1, 0, -q.kx, -q.ky, 0, 0);
-        if (k.draw(c) === false) ok = false;
-        c.restore();
-      }
+    c.setTransform(res, 0, 0, res, -x0 * res, -y0 * res);
+    const sprite = ovalSprite();
+    for (let i = 0; i < ovals.length; i++) {
+      const o = ovals[i];
+      c.globalAlpha = clamp01(o.a);
+      c.drawImage(sprite, o.x - o.w, o.y - o.h, o.w * 2, o.h * 2);
     }
+    c.globalAlpha = 1;
     layer.x0 = x0; layer.y0 = y0; layer.w = w; layer.h = h;
-    layer.sig = ok ? sig : NaN;
   }
 
-  /* Soft ellipse on the ground. rx and rz are world radii. strength 1 = a full contact shadow. */
+  /* One soft oval under something at (wx, wz) that is lifted wy above the ground.
+     rx and rz are world radii. strength 1 = a full shadow. The oval stays right below
+     the thing; the higher it is, the smaller and fainter the oval. */
   function shadowBlob(project, wx, wy, wz, rx, rz, strength) {
     if (!shadow.on) return;
-    const L = shadow.light, c = shadow.c;
-    const p = project(wx + L.dx * L.len * wy, 0, wz + L.dz * L.len * wy);
-    if (!p.visible) return;
-    const w = Math.max(2, rx * p.scale), h = Math.max(1, rz * p.scale * 0.63);
-    shadowMark(p.x - w - 1, p.y - h - 1, p.x + w + 1, p.y + h + 1);
-    const a = clamp01((strength === undefined ? 1 : strength) * Math.min(1, L.contact / Math.max(0.05, L.a)));
+    const o = ovalAt(project, wx, wz, rx, rz, wy);
+    if (!o) return;
+    const a = clamp01((strength === undefined ? 1 : strength) * o.a);
+    if (a <= 0.01) return;
+    shadowMark(o.x - o.w - 1, o.y - o.h - 1, o.x + o.w + 1, o.y + o.h + 1);
+    const c = shadow.c;
     c.globalAlpha = a;
-    c.drawImage(blobSprite(), p.x - w, p.y - h, w * 2, h * 2);
+    c.drawImage(ovalSprite(), o.x - o.w, o.y - o.h, o.w * 2, o.h * 2);
     c.globalAlpha = 1;
   }
 
@@ -317,8 +212,9 @@
     if (!shadow.on) return;
     shadow.on = false;
     const L = shadow.light, c = shadow.c, res = shadow.res;
-    const color = "rgb(" + Math.round(L.r) + "," + Math.round(L.g) + "," + Math.round(L.b) + ")";
-    let a = L.a;
+    /* the colour is the time of day's shadow tint, made dark enough to read as a shadow */
+    const color = "rgb(" + Math.round(L.r * 0.7) + "," + Math.round(L.g * 0.7) + "," + Math.round(L.b * 0.7) + ")";
+    let a = OVAL_STRENGTH;
     if (L.flicker > 0.01) a *= 1 - 0.16 * L.flicker * (0.5 + 0.5 * Math.sin(time * 9.1) * Math.sin(time * 5.3 + 1.7));
     const standing = shadow.useLayer && layer.w > 0;
     if (standing && shadow.bx1 < shadow.bx0) {
@@ -731,9 +627,6 @@
 
   AG.FX = {
     shadowBegin: shadowBegin,
-    shadowCastBegin: shadowCastBegin,
-    shadowCastEnd: shadowCastEnd,
-    shadowStamp: shadowStamp,
     shadowLayer: shadowLayer,
     shadowLayerBuild: shadowLayerBuild,
     shadowBlob: shadowBlob,

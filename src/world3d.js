@@ -1593,58 +1593,27 @@
          each rig is drawn again, sheared flat away from the light of the
          current time of day, then the whole layer is multiplied onto the yard.
      ------------------------------------------------------------------------ */
-  /* Shadows are cheap because almost nothing is drawn twice in a frame:
-     - plants and parked carts stand still, so their shadows live in one layer that is
-       laid down again only when a plant comes or goes (FX.shadowLayer);
-     - each spirit keeps its shadow as a small sprite. Its pose is redrawn on every
-       fourth frame (the spirits take turns) and the sprite is copied in between, in
-       the right place every frame (FX.shadowStamp). */
-  const shadowSprites = new WeakMap();
-  function shadowSpriteOf(unit) {
-    let rec = shadowSprites.get(unit);
-    if (!rec) { rec = {}; shadowSprites.set(unit, rec); }
-    return rec;
-  }
-  const SHADOW_EVERY = 4;    /* frames between two redraws of one spirit's shadow pose */
-  let shadowFrame = 0, shadowFrameTime = -1;
-  function spiritShadowDraw(c, rig, sc, e, t, quiet) { rig.draw(c, 0, 0, sc, e, t, quiet); }
-  function cartShadowDraw(c, sprite, left, top, width) { c.drawImage(sprite, left, top, width, -top); }
-  function cartShadowBox(g, bounceY, out) {
-    const zNear = g.wz + CART_HALF_TRACK;
-    const near = project(g.wx, bounceY, zNear);
-    out.zNear = zNear;
-    out.width = (CART_FRONT - CART_REAR + CART_TILLER_LEN) * near.scale;
-    out.left = -out.width * (251 / 372);
-    out.top = (project(g.wx, 2 * CART_R + bounceY, g.wz - CART_HALF_TRACK).y - near.y) * 0.74;
-    return out;
-  }
-  const cartBox = { zNear: 0, width: 0, left: 0, top: 0 };
-  function plantShadowHalfW(rig, sc) { return (rig.box ? Math.max(rig.box.ax, rig.box.w - rig.box.ax) + 8 : 40) * sc; }
-  function plantShadowH(rig, sc) { return (rig.box ? rig.box.ay + 8 : 80) * sc; }
+  /* Ground shadows: a soft oval right under each unit's feet (FX.shadowBlob). Plants and
+     parked carts stand still, so their ovals live in one layer that is laid down again
+     only when a plant comes or goes (FX.shadowLayer). Sizes start from the old hard ovals' sizes, a little bigger. */
+  const PLANT_OVAL = { rx: 0.46, rz: 0.27 };
+  const CART_OVAL = { rx: 0.56, rz: 0.32 };
+  const SPIRIT_OVAL = { w: 0.95, rz: 0.31 };  /* rx = the spirit's width times w */
 
   /* Everything that stands still this frame, for the standing layer. */
-  function standingCasters(state, t, quiet) {
+  function standingOvals(state, quiet) {
     const list = [];
     for (let i = 0; i < state.gaadiyaas.length; i++) {
       const g = state.gaadiyaas[i];
-      if (!g.active || g.rolling || !paintedCartSprite) continue;
-      const b = cartShadowBox(g, 0, {});
-      list.push({ wx: g.wx, wz: b.zNear, hw: b.width, hh: -b.top, bw: 0, bh: 0,
-        draw: function (c) { cartShadowDraw(c, paintedCartSprite, b.left, b.top, b.width); } });
+      if (!g.active || g.rolling) continue;
+      list.push({ wx: g.wx, wz: g.wz, rx: CART_OVAL.rx, rz: CART_OVAL.rz, a: 0.8 });
     }
     for (let i = 0; i < state.plants.length; i++) {
       const pl = state.plants[i];
       const pop = plantPop(pl, quiet);
       if (pop.sx !== 1 || pop.sy !== 1) continue;
       const usz = AG.unitSize(pl.type);
-      const rig = AG.RIGS && AG.RIGS[pl.type];
-      const p = project(pl.wx, 0, pl.wz);
-      const sc = (p.scale / CAM.refScale) * 1.12 * usz;
-      list.push({ wx: pl.wx, wz: pl.wz, hw: rig ? plantShadowHalfW(rig, sc) : 0, hh: rig ? plantShadowH(rig, sc) : 0,
-        bw: Math.max(2, 0.36 * usz * p.scale), bh: Math.max(1, 0.21 * usz * p.scale * 0.63),
-        /* the outline is all a shadow needs: painted rigs give their resting pose as one blit */
-        draw: !rig ? null : rig.drawShadowAt ? function (c) { return rig.drawShadowAt(c, 0, 0, sc, 0); }
-          : function (c) { rig.draw(c, 0, 0, sc, pl, t, quiet); } });
+      list.push({ wx: pl.wx, wz: pl.wz, rx: PLANT_OVAL.rx * usz, rz: PLANT_OVAL.rz * usz, a: 1 });
     }
     return list;
   }
@@ -1653,8 +1622,6 @@
     const FX = AG.FX;
     if (!FX || FX.shadowState.off) return;
     const t = state.time;
-    /* counts frames in which time moved on, so a paused game does not redraw shadow poses */
-    if (t !== shadowFrameTime) { shadowFrameTime = t; shadowFrame++; }
     const quiet = Boolean(quietPlants && quietPlants.matches);
     const view = AG.VIEW || { padL: 0, padR: 0 };
     const light = painted && AG.Backdrop && AG.Backdrop.light ? AG.Backdrop.light() : null;
@@ -1662,13 +1629,12 @@
     const g0 = project(0, 0, -0.35);
     const yTop = Math.max(0, Math.floor(g0.y) - 4);
     FX.shadowBegin(scrollPx() - view.padL - 6, yTop, AG.CONFIG.PIXEL_W + view.padL + view.padR + 12, AG.CONFIG.PIXEL_H - yTop, light);
-    let c;
 
     /* A fingerprint of what stands where. While it stays the same, the standing layer is reused. */
     let sig = Math.imul(Math.round(g0.x * 8), 31) + Math.round(g0.scale * 64) | 0;
     for (let i = 0; i < state.gaadiyaas.length; i++) {
       const g = state.gaadiyaas[i];
-      if (g.active && !g.rolling && paintedCartSprite) sig = Math.imul(sig, 31) + 3 + i * 7 + Math.round(g.wx * 50) | 0;
+      if (g.active && !g.rolling) sig = Math.imul(sig, 31) + 3 + i * 7 + Math.round(g.wx * 50) | 0;
     }
     for (let i = 0; i < state.plants.length; i++) {
       const pl = state.plants[i];
@@ -1676,35 +1642,21 @@
       if (pop.sx !== 1 || pop.sy !== 1) continue;
       sig = Math.imul(sig, 31) + (pl.id | 0) * 13 + pl.type.length * 5 + pl.type.charCodeAt(0) + Math.round(AG.unitSize(pl.type) * 1000) | 0;
     }
-    if (!FX.shadowLayer(sig)) FX.shadowLayerBuild(project, standingCasters(state, t, quiet), sig);
+    if (!FX.shadowLayer(sig)) FX.shadowLayerBuild(project, standingOvals(state, quiet), sig);
 
-    /* Things that move get their shadow each frame. */
+    /* Things that move get their oval each frame. */
     for (let i = 0; i < state.gaadiyaas.length; i++) {
       const g = state.gaadiyaas[i];
-      if (!g.active) continue;
-      if (!paintedCartSprite) { FX.shadowBlob(project, g.wx, 0, g.wz, 0.5, 0.34, 1); continue; }
-      if (!g.rolling) continue;
-      const b = cartShadowBox(g, Math.abs(Math.sin(t * 20)) * 0.025, cartBox);
-      FX.shadowStamp(project, g.wx, 0, b.zNear, b.width, -b.top, 0, 0, shadowSpriteOf(g), (shadowFrame + i) >> 1, false,
-        cartShadowDraw, paintedCartSprite, b.left, b.top, b.width);
+      if (g.active && g.rolling) FX.shadowBlob(project, g.wx, 0, g.wz, CART_OVAL.rx, CART_OVAL.rz, 0.8);
     }
 
     for (let i = 0; i < state.plants.length; i++) {
       const pl = state.plants[i];
       const pop = plantPop(pl, quiet);
       if (pop.sx === 1 && pop.sy === 1) continue;
-      /* a plant popping out of the ground squashes and stretches, and its shadow with it */
-      const sx = pop.sx, sy = pop.sy;
+      /* a plant popping out of the ground: its oval squashes and stretches with it */
       const usz = AG.unitSize(pl.type);
-      FX.shadowBlob(project, pl.wx, 0, pl.wz, 0.36 * usz, 0.21 * usz, 1);
-      const rig = AG.RIGS && AG.RIGS[pl.type];
-      if (!rig) continue;
-      const sc = (project(pl.wx, 0, pl.wz).scale / CAM.refScale) * 1.12 * usz;
-      if ((c = FX.shadowCastBegin(project, pl.wx, 0, pl.wz, plantShadowHalfW(rig, sc) * sx, plantShadowH(rig, sc) * sy))) {
-        c.scale(sx, sy);
-        if (!rig.drawShadowAt || rig.drawShadowAt(c, 0, 0, sc, 0) === false) rig.draw(c, 0, 0, sc, pl, t, quiet);
-        FX.shadowCastEnd();
-      }
+      FX.shadowBlob(project, pl.wx, 0, pl.wz, PLANT_OVAL.rx * usz * pop.sx, PLANT_OVAL.rz * usz * Math.min(1.2, pop.sx), 1);
     }
 
     for (let i = 0; i < state.spirits.length; i++) {
@@ -1712,37 +1664,24 @@
       const def = AG.SPIRIT_DEFS[e.type];
       const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
       const usz = AG.unitSize(e.type);
-      const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
-      const air = wy > 0.001;
-      /* in the air the contact blob fades and slides away, so it is drawn on its own */
-      if (!spiritRig || air) FX.shadowBlob(project, e.wx, wy, e.wz, def.width * 0.6 * usz * (1 + wy * 0.25), 0.2 * usz, 1 / (1 + wy * 1.5));
-      if (!spiritRig) continue;
-      const pG = project(e.wx, 0, e.wz);
-      const sc = (pG.scale / CAM.refScale) * def.scale * 1.10 * usz;
-      const box = spiritRig.box;
-      FX.shadowStamp(project, e.wx, wy, e.wz, (box ? Math.max(box.ax, box.w - box.ax) + 10 : 50) * sc, (box ? box.ay + 10 : 90) * sc,
-        air ? 0 : Math.max(2, def.width * 0.6 * usz * pG.scale), air ? 0 : Math.max(1, 0.2 * usz * pG.scale * 0.63),
-        shadowSpriteOf(e), Math.floor((shadowFrame + (e.id | 0)) / SHADOW_EVERY), false, spiritShadowDraw, spiritRig, sc, e, t, quiet);
+      FX.shadowBlob(project, e.wx, wy, e.wz, def.width * SPIRIT_OVAL.w * usz, SPIRIT_OVAL.rz * usz, 1);
     }
 
     const ghosts = state.spiritGhosts || [];
     for (let i = 0; i < ghosts.length; i++) {
       const g = ghosts[i];
-      const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[g.type];
-      if (!rig) continue;
       const def = AG.SPIRIT_DEFS[g.type];
-      const p = project(g.wx, 0, g.wz);
-      const gsc = (p.scale / CAM.refScale) * def.scale * 1.10 * AG.unitSize(g.type);
-      const box = rig.box;
-      FX.shadowStamp(project, g.wx, 0, g.wz, (box ? Math.max(box.ax, box.w - box.ax) + 10 : 50) * gsc, (box ? box.ay + 10 : 90) * gsc, 0, 0,
-        shadowSpriteOf(g), Math.floor((shadowFrame + i) / SHADOW_EVERY), false, spiritShadowDraw, rig, gsc, g, t, quiet);
+      if (!def) continue;
+      const usz = AG.unitSize(g.type);
+      const d = Math.min(1, g.dying || 0);
+      FX.shadowBlob(project, g.wx, 0, g.wz, def.width * SPIRIT_OVAL.w * usz, SPIRIT_OVAL.rz * usz, Math.max(0, 1 - d * d));
     }
 
     for (let i = 0; i < state.projectiles.length; i++) {
       const pr = state.projectiles[i];
       const big = pr.kind === "banbukeyo" || pr.kind === "kaashi";
       const fade = pr.rebound ? Math.max(0, Math.min(1, (pr.rebound.duration - (pr.rebound.age || 0)) / 0.17)) : 1;
-      FX.shadowBlob(project, pr.wx, pr.wy, pr.wz, big ? 0.19 : 0.14, big ? 0.13 : 0.10, fade * 0.95 / (1 + pr.wy * 0.35));
+      FX.shadowBlob(project, pr.wx, pr.wy, pr.wz, big ? 0.16 : 0.12, big ? 0.12 : 0.10, fade * 0.9);
     }
 
     FX.shadowEnd(ctx, t);
