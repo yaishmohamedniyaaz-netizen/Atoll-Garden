@@ -235,12 +235,8 @@
         if (t > 2.4 && t < 2.55) return { hitFlash: 0.1 };
         return {};
       },
-      /* The ground shadow only needs the outline, so it is always the one-blit idle pose.
-         idlePhase says where in its idle sway a plant is; drawShadowAt draws that pose.
-         Returns false while the painting is still loading. */
-      idlePhase(pl, t) {
-        return t * 1.7 * look.rate + (pl.bobPhase || 0) * 2.3;
-      },
+      /* The ground shadow only needs the outline, so it is always a one-blit idle pose
+         (phase 0 is the plant at rest). Returns false while the painting is still loading. */
       drawShadowAt(ctx, x, y, size, phase) {
         if (!layers.every(imageReady)) return false;
         drawIdle(ctx, x, y, size, phase);
