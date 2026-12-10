@@ -60,46 +60,133 @@
      shape of the thing that casts it. A soft blob at the feet seats each unit.
      ------------------------------------------------------------------------ */
   const DEFAULT_LIGHT = { dx: -0.30, dz: 0.95, len: 0.5, a: 0.34, contact: 0.3, r: 58, g: 34, b: 52, pool: [255, 226, 150], flicker: 0 };
-  const shadow = { canvas: null, c: null, pw: 0, ph: 0, x0: 0, vw: 0, vh: 0, res: 0.5, light: DEFAULT_LIGHT, on: false };
+  const shadow = { canvas: null, c: null, pw: 0, ph: 0, x0: 0, y0: 0, vw: 0, vh: 0, res: 0.5, light: DEFAULT_LIGHT, on: false,
+    bx0: 0, by0: 0, bx1: 0, by1: 0, dx: 0, dy: 0, dw: 0, dh: 0, off: false, blend: null,
+    ver: 1, ldx: 0, ldz: 0, llen: 0, lres: 0 };
 
-  function shadowBegin(x0, vw, vh, light) {
+  /* The buffer covers the logical rectangle (x0, y0, vw, vh): the strip of ground where
+     shadows can fall. Only the part that really gets drawn on is cleared, flattened
+     and put on the yard (the "dirty box"), so an almost empty yard costs almost nothing. */
+  function shadowBegin(x0, y0, vw, vh, light) {
     const res = shadow.res;
     const pw = Math.ceil(vw * res), ph = Math.ceil(vh * res);
     if (!shadow.canvas) shadow.canvas = makeCanvas(pw, ph);
-    if (shadow.canvas.width !== pw || shadow.canvas.height !== ph) {
-      shadow.canvas.width = pw;
-      shadow.canvas.height = ph;
-    }
-    const c = shadow.c = shadow.canvas.getContext("2d");
+    const c = shadow.c = shadow.c || shadow.canvas.getContext("2d");
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
-    c.clearRect(0, 0, pw, ph);
-    c.setTransform(res, 0, 0, res, -x0 * res, 0);
+    if (shadow.canvas.width !== pw || shadow.canvas.height !== ph) {
+      shadow.canvas.width = pw;
+      shadow.canvas.height = ph;
+    } else if (shadow.dw > 0) {
+      c.clearRect(shadow.dx, shadow.dy, shadow.dw, shadow.dh);
+    }
+    c.setTransform(res, 0, 0, res, -x0 * res, -y0 * res);
     c.imageSmoothingEnabled = true;
-    shadow.pw = pw; shadow.ph = ph; shadow.x0 = x0; shadow.vw = vw; shadow.vh = vh;
-    shadow.light = light || DEFAULT_LIGHT;
+    shadow.pw = pw; shadow.ph = ph; shadow.x0 = x0; shadow.y0 = y0; shadow.vw = vw; shadow.vh = vh;
+    shadow.bx0 = 1e9; shadow.by0 = 1e9; shadow.bx1 = -1e9; shadow.by1 = -1e9;
+    shadow.dw = 0;
+    const L = shadow.light = light || DEFAULT_LIGHT;
+    /* cached shadow sprites are only good for the light they were laid down under */
+    if (L.dx !== shadow.ldx || L.dz !== shadow.ldz || L.len !== shadow.llen || res !== shadow.lres) {
+      shadow.ldx = L.dx; shadow.ldz = L.dz; shadow.llen = L.len; shadow.lres = res;
+      shadow.ver++;
+    }
     shadow.on = true;
     return c;
   }
+  function shadowMark(x0, y0, x1, y1) {
+    if (x0 < shadow.bx0) shadow.bx0 = x0;
+    if (y0 < shadow.by0) shadow.by0 = y0;
+    if (x1 > shadow.bx1) shadow.bx1 = x1;
+    if (y1 > shadow.by1) shadow.by1 = y1;
+  }
 
-  /* Draw fn(c) as the shadow of something standing at ground point (wx, wz), lifted wy above it.
-     fn must draw the unit with its feet at (0, 0), exactly as it would on the board. */
-  function shadowCast(project, wx, wy, wz, fn) {
-    if (!shadow.on) return;
+  /* Start the shadow of something standing at ground point (wx, wz), lifted wy above it.
+     Returns the buffer context, set so that drawing the unit with its feet at (0, 0),
+     exactly as on the board, lays it down along the light. hw and hh are its half width
+     and its height in logical px. Draw, then call shadowCastEnd(). Returns null when the
+     shadow is off or out of sight: then draw nothing and do not call shadowCastEnd(). */
+  function shadowCastBegin(project, wx, wy, wz, hw, hh) {
+    if (!shadow.on) return null;
     const L = shadow.light, c = shadow.c;
     const g = project(wx, 0, wz);
-    const up = project(wx, 1, wz);
-    const U = g.y - up.y;
-    if (!(U > 1)) return;
+    const U = g.y - project(wx, 1, wz).y;
+    if (!(U > 1)) return null;
     const tip = project(wx + L.dx * L.len, 0, wz + L.dz * L.len);
     const kx = (tip.x - g.x) / U, ky = (tip.y - g.y) / U;
     const p0 = wy > 0.001 ? project(wx + L.dx * L.len * wy, 0, wz + L.dz * L.len * wy) : g;
+    /* the unit's box (feet at 0,0, up to -hh) under the shear x' = x + kx*h, y' = ky*h */
+    const tx = kx * hh, ty = ky * hh;
+    const bx0 = p0.x - hw + Math.min(0, tx) - 3, bx1 = p0.x + hw + Math.max(0, tx) + 3;
+    const by0 = p0.y + Math.min(0, ty) - 3, by1 = p0.y + Math.max(0, ty) + 3;
+    if (bx1 < shadow.x0 || bx0 > shadow.x0 + shadow.vw || by1 < shadow.y0 || by0 > shadow.y0 + shadow.vh) return null;
+    shadowMark(bx0, by0, bx1, by1);
     c.save();
     c.translate(p0.x, p0.y);
     c.transform(1, 0, -kx, -ky, 0, 0);
-    fn(c);
-    c.restore();
+    return c;
+  }
+  function shadowCastEnd() { shadow.c.restore(); }
+
+  /* How the light lays a standing thing down at ground point (wx, wz): a point h px above
+     the feet lands kx*h to the side and ky*h down the screen. Result in shadowShear.out. */
+  const shearOut = { kx: 0, ky: 0 };
+  function shadowShear(project, wx, wz) {
+    const L = shadow.light;
+    const g = project(wx, 0, wz);
+    const U = g.y - project(wx, 1, wz).y;
+    if (!(U > 1)) return null;
+    const tip = project(wx + L.dx * L.len, 0, wz + L.dz * L.len);
+    shearOut.kx = (tip.x - g.x) / U;
+    shearOut.ky = (tip.y - g.y) / U;
+    return shearOut;
+  }
+
+  /* The fast way to cast a shadow. The unit's shadow is laid down once into a small
+     sprite at buffer size (kept in `cache`, which the caller owns), then copied in
+     with a plain blit each frame. The sprite is redrawn when `sig` changes, or the
+     light does. drawFn(ctx, a1..a5) must draw the unit with its feet at (0, 0),
+     exactly as on the board; if it returns false the sprite is not kept.
+     hw, hh: half width and height of the unit in logical px. shear: from shadowShear,
+     or null to work it out here. snap: place on whole buffer pixels (use for things
+     that stand still; it is the cheapest copy). */
+  function shadowStamp(project, wx, wy, wz, hw, hh, shear, cache, sig, snap, drawFn, a1, a2, a3, a4, a5) {
+    if (!shadow.on) return;
+    const L = shadow.light, c = shadow.c, res = shadow.res;
+    if (!shear && !(shear = shadowShear(project, wx, wz))) return;
+    const kx = shear.kx, ky = shear.ky;
+    const p0 = project(wx + L.dx * L.len * wy, 0, wz + L.dz * L.len * wy);
+    const tx = kx * hh, ty = ky * hh;
+    const rx0 = -hw + (tx < 0 ? tx : 0) - 6, rx1 = hw + (tx > 0 ? tx : 0) + 6;
+    const ry0 = (ty < 0 ? ty : 0) - 6, ry1 = (ty > 0 ? ty : 0) + 6;
+    const bx0 = p0.x + rx0, by0 = p0.y + ry0, bx1 = p0.x + rx1, by1 = p0.y + ry1;
+    if (bx1 < shadow.x0 || bx0 > shadow.x0 + shadow.vw || by1 < shadow.y0 || by0 > shadow.y0 + shadow.vh) return;
+    const w = Math.ceil((rx1 - rx0) * res) + 1, h = Math.ceil((ry1 - ry0) * res) + 1;
+    if (cache.sig !== sig || cache.ver !== shadow.ver || cache.w !== w || cache.h !== h) {
+      if (!cache.canvas) {
+        cache.canvas = makeCanvas(w, h);
+        cache.c = cache.canvas.getContext("2d");
+      }
+      const sc = cache.c;
+      sc.setTransform(1, 0, 0, 1, 0, 0);
+      if (cache.canvas.width !== w || cache.canvas.height !== h) {
+        cache.canvas.width = w;
+        cache.canvas.height = h;
+      } else sc.clearRect(0, 0, w, h);
+      /* buffer scale, then move the box corner to 0,0, then the shear */
+      sc.setTransform(res, 0, -kx * res, -ky * res, -rx0 * res, -ry0 * res);
+      sc.imageSmoothingEnabled = true;
+      sc.globalAlpha = 1;
+      const kept = drawFn(sc, a1, a2, a3, a4, a5) !== false;
+      cache.sig = kept ? sig : NaN;
+      cache.ver = shadow.ver; cache.w = w; cache.h = h;
+    }
+    shadowMark(bx0, by0, bx1, by1);
+    const fx = (bx0 - shadow.x0) * res, fy = (by0 - shadow.y0) * res;
+    c.setTransform(1, 0, 0, 1, snap ? Math.round(fx) : fx, snap ? Math.round(fy) : fy);
+    c.drawImage(cache.canvas, 0, 0);
+    c.setTransform(res, 0, 0, res, -shadow.x0 * res, -shadow.y0 * res);
   }
 
   /* Soft ellipse on the ground. rx and rz are world radii. strength 1 = a full contact shadow. */
@@ -109,29 +196,38 @@
     const p = project(wx + L.dx * L.len * wy, 0, wz + L.dz * L.len * wy);
     if (!p.visible) return;
     const w = Math.max(2, rx * p.scale), h = Math.max(1, rz * p.scale * 0.63);
-    c.save();
-    c.globalAlpha = clamp01((strength === undefined ? 1 : strength) * Math.min(1, L.contact / Math.max(0.05, L.a)));
+    shadowMark(p.x - w - 1, p.y - h - 1, p.x + w + 1, p.y + h + 1);
+    const a = clamp01((strength === undefined ? 1 : strength) * Math.min(1, L.contact / Math.max(0.05, L.a)));
+    c.globalAlpha = a;
     c.drawImage(blobSprite(), p.x - w, p.y - h, w * 2, h * 2);
-    c.restore();
+    c.globalAlpha = 1;
   }
 
   function shadowEnd(ctx, time) {
     if (!shadow.on) return;
     shadow.on = false;
-    const L = shadow.light, c = shadow.c;
+    const L = shadow.light, c = shadow.c, res = shadow.res;
+    /* the dirty box in whole buffer pixels */
+    const sx = Math.max(0, Math.floor((shadow.bx0 - shadow.x0) * res) - 1);
+    const sy = Math.max(0, Math.floor((shadow.by0 - shadow.y0) * res) - 1);
+    const ex = Math.min(shadow.pw, Math.ceil((shadow.bx1 - shadow.x0) * res) + 1);
+    const ey = Math.min(shadow.ph, Math.ceil((shadow.by1 - shadow.y0) * res) + 1);
+    const sw = ex - sx, sh = ey - sy;
+    if (sw <= 0 || sh <= 0) return;
+    shadow.dx = sx; shadow.dy = sy; shadow.dw = sw; shadow.dh = sh;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-in";
     c.fillStyle = "rgb(" + Math.round(L.r) + "," + Math.round(L.g) + "," + Math.round(L.b) + ")";
-    c.fillRect(0, 0, shadow.pw, shadow.ph);
+    c.fillRect(sx, sy, sw, sh);
     c.globalCompositeOperation = "source-over";
     let a = L.a;
     if (L.flicker > 0.01) a *= 1 - 0.16 * L.flicker * (0.5 + 0.5 * Math.sin(time * 9.1) * Math.sin(time * 5.3 + 1.7));
     ctx.save();
     ctx.globalAlpha *= a;
-    ctx.globalCompositeOperation = "multiply";
+    ctx.globalCompositeOperation = shadow.blend || "multiply";
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(shadow.canvas, 0, 0, shadow.pw, shadow.ph, shadow.x0, 0, shadow.vw, shadow.vh);
+    ctx.drawImage(shadow.canvas, sx, sy, sw, sh, shadow.x0 + sx / res, shadow.y0 + sy / res, sw / res, sh / res);
     ctx.restore();
   }
 
@@ -501,7 +597,10 @@
 
   AG.FX = {
     shadowBegin: shadowBegin,
-    shadowCast: shadowCast,
+    shadowCastBegin: shadowCastBegin,
+    shadowCastEnd: shadowCastEnd,
+    shadowShear: shadowShear,
+    shadowStamp: shadowStamp,
     shadowBlob: shadowBlob,
     shadowEnd: shadowEnd,
     shadowState: shadow,

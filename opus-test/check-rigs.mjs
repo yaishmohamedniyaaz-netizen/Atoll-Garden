@@ -10,7 +10,7 @@ import { APPROVED_TAG, serveApprovedBoard } from "./approved-board.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = join(root, "opus-test", "rig-output");
-const current = pathToFileURL(join(root, "index.html")).href;
+const current = pathToFileURL(join(root, "index.html")).href + "?slots=7"; /* every plant in the bank, no choosing board */
 const testChrome = [
   process.env.CHROME_PATH,
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -87,7 +87,7 @@ async function openBoard(url, width, height, touch) {
     };
     document.getElementById("btn-start-game").click();
     await proof.raf();
-    await new Promise(function(res){if(document.querySelector(".app-shell.is-intro"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));var n=0;(function w(){var b=document.getElementById("btn-send-wave");if((b&&!b.hidden)||n++>600)return res(n);if(window.__tick)window.__tick(4);setTimeout(w,16)})()});
+    await new Promise(function(res){var n=0;(function w(){var b=document.getElementById("btn-send-wave");if((b&&!b.hidden)||n++>900)return res(n);if(n%20===1&&document.querySelector(".app-shell.is-intro"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));if(window.__tick)window.__tick(4);setTimeout(w,16)})()});
     await proof.raf();
     proof.state.iru = 2000;
     proof.state.prepRemaining = 100;
@@ -97,7 +97,7 @@ async function openBoard(url, width, height, touch) {
 }
 
 async function checkRigs() {
-  const heights = { mirihi: 42, ruh: 80.4 /* 75.6 above ground (kurumba-scene check) + the sand mound below the anchor */, kashikeyo: 35.7, bilamagu: 58.8, mirus: 31.5, banbukeyo: 69.3, dhunburi: 33.6 };
+  const heights = { mirihi: 42, ruh: 80.4 /* 75.6 above ground (kurumba-scene check) + the sand mound below the anchor */, kashikeyo: 43.7 /* Dec 10: new painting, approved bigger by Yaish */, bilamagu: 58.8, mirus: 31.5, banbukeyo: 69.3, dhunburi: 33.6 };
   const rigs = await evaluate(expected => {
     const AG = window.AtollGarden;
     const results = [];

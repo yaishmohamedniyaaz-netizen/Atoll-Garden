@@ -1595,12 +1595,15 @@
      ------------------------------------------------------------------------ */
   function drawCastShadows(ctx, state, sprites, painted) {
     const FX = AG.FX;
-    if (!FX) return;
+    if (!FX || FX.shadowState.off) return;
     const t = state.time;
     const quiet = Boolean(quietPlants && quietPlants.matches);
     const view = AG.VIEW || { padL: 0, padR: 0 };
     const light = painted && AG.Backdrop && AG.Backdrop.light ? AG.Backdrop.light() : null;
-    FX.shadowBegin(scrollPx() - view.padL - 6, AG.CONFIG.PIXEL_W + view.padL + view.padR + 12, AG.CONFIG.PIXEL_H, light);
+    /* shadows only fall on the yard: from just behind the back row down to the bottom edge */
+    const yTop = Math.max(0, Math.floor(project(0, 0, -0.35).y) - 4);
+    FX.shadowBegin(scrollPx() - view.padL - 6, yTop, AG.CONFIG.PIXEL_W + view.padL + view.padR + 12, AG.CONFIG.PIXEL_H - yTop, light);
+    let c;
 
     for (let i = 0; i < state.gaadiyaas.length; i++) {
       const g = state.gaadiyaas[i];
@@ -1612,9 +1615,10 @@
         const width = (CART_FRONT - CART_REAR + CART_TILLER_LEN) * near.scale;
         const left = -width * (251 / 372);
         const top = project(g.wx, 2 * CART_R + bounceY, g.wz - CART_HALF_TRACK).y - near.y;
-        FX.shadowCast(project, g.wx, 0, zNear, function (c) {
+        if ((c = FX.shadowCastBegin(project, g.wx, 0, zNear, width, -top * 0.74))) {
           c.drawImage(paintedCartSprite, left, top * 0.74, width, -top * 0.74);
-        });
+          FX.shadowCastEnd();
+        }
       } else {
         FX.shadowBlob(project, g.wx, 0, g.wz, 0.5, 0.34, 1);
       }
@@ -1628,12 +1632,15 @@
       if (!rig) continue;
       const p = project(pl.wx, 0, pl.wz);
       const sc = (p.scale / CAM.refScale) * 1.12 * usz;
+      const box = rig.box;
       const pop = plantPop(pl, quiet);
-      const psx = pop.sx, psy = pop.sy;
-      FX.shadowCast(project, pl.wx, 0, pl.wz, function (c) {
-        if (psx !== 1 || psy !== 1) c.scale(psx, psy);
-        rig.draw(c, 0, 0, sc, pl, t, quiet);
-      });
+      if ((c = FX.shadowCastBegin(project, pl.wx, 0, pl.wz, (box ? Math.max(box.ax, box.w - box.ax) + 8 : 40) * sc * pop.sx, (box ? box.ay + 8 : 80) * sc * pop.sy))) {
+        if (pop.sx !== 1 || pop.sy !== 1) c.scale(pop.sx, pop.sy);
+        /* the outline is all a shadow needs: painted rigs give it as one cached blit */
+        if (rig.drawShadow) rig.drawShadow(c, 0, 0, sc, pl, t, quiet);
+        else rig.draw(c, 0, 0, sc, pl, t, quiet);
+        FX.shadowCastEnd();
+      }
     }
 
     for (let i = 0; i < state.spirits.length; i++) {
@@ -1646,7 +1653,11 @@
       FX.shadowBlob(project, e.wx, wy, e.wz, def.width * 0.6 * usz * (1 + wy * 0.25), 0.2 * usz, 1 / (1 + wy * 1.5));
       const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
       if (spiritRig) {
-        FX.shadowCast(project, e.wx, wy, e.wz, function (c) { spiritRig.draw(c, 0, 0, sc, e, t, quiet); });
+        const box = spiritRig.box;
+        if ((c = FX.shadowCastBegin(project, e.wx, wy, e.wz, (box ? Math.max(box.ax, box.w - box.ax) + 10 : 50) * sc, (box ? box.ay + 10 : 90) * sc))) {
+          spiritRig.draw(c, 0, 0, sc, e, t, quiet);
+          FX.shadowCastEnd();
+        }
       }
     }
 
@@ -1658,7 +1669,11 @@
       const def = AG.SPIRIT_DEFS[g.type];
       const p = project(g.wx, 0, g.wz);
       const gsc = (p.scale / CAM.refScale) * def.scale * 1.10 * AG.unitSize(g.type);
-      FX.shadowCast(project, g.wx, 0, g.wz, function (c) { rig.draw(c, 0, 0, gsc, g, t, quiet); });
+      const box = rig.box;
+      if ((c = FX.shadowCastBegin(project, g.wx, 0, g.wz, (box ? Math.max(box.ax, box.w - box.ax) + 10 : 50) * gsc, (box ? box.ay + 10 : 90) * gsc))) {
+        rig.draw(c, 0, 0, gsc, g, t, quiet);
+        FX.shadowCastEnd();
+      }
     }
 
     for (let i = 0; i < state.projectiles.length; i++) {

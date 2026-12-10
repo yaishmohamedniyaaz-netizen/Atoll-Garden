@@ -275,6 +275,20 @@
           </div>
         </div>
       </footer>
+
+      <!-- Choose your plants: shown before the first wave while the camera looks at the spirits -->
+      <section id="seed-chooser" class="seed-chooser" aria-labelledby="chooser-title" aria-hidden="true" inert>
+        <header class="chooser-head">
+          <h2 id="chooser-title" class="chooser-title">Choose your plants</h2>
+          <p id="chooser-count" class="chooser-count" aria-live="polite">0 / 6</p>
+        </header>
+        <div id="chooser-grid" class="chooser-grid" role="group" aria-label="All plants"></div>
+        <p id="chooser-info" class="chooser-info" aria-live="polite"></p>
+        <div class="chooser-actions">
+          <button id="btn-chooser-fill" type="button" class="secondary-btn">Pick for me</button>
+          <button id="btn-chooser-go" type="button" class="primary-btn chooser-go" disabled>Pick 6 more</button>
+        </div>
+      </section>
     </main>
 
     <!-- Full-Viewport Game Overlays (Title, Pause Menu, Victory, Defeat) -->

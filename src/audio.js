@@ -459,6 +459,27 @@
     },
 
     /* --- New SFX (Dec 8 browser-feel pass) --- */
+    /* Choose your plants: each packet that drops into the bank rings one step higher. */
+    playSeedPick: function (slot) {
+      if (!this.enabled || !this.unlocked) return;
+      const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+      const f = 523.25 * Math.pow(2, steps[Math.max(0, Math.min(steps.length - 1, slot | 0))] / 12);
+      this.tone(f, f * 1.015, 0.1, "triangle", 0.05, 0);
+      this.tone(f * 2, f * 2, 0.05, "sine", 0.018, 0.015);
+      this.noiseBurst(0.04, 3200, 1.2, 0.014, 0);
+    },
+    playSeedReturn: function () {
+      if (!this.canPlay("seedreturn", 0.04)) return;
+      this.tone(640, 430, 0.07, "triangle", 0.04, 0);
+    },
+    playChooserGo: function () {
+      if (!this.canPlay("choosergo", 0.3)) return;
+      this.pv = 1;
+      this.tone(392, 392, 0.09, "triangle", 0.05, 0);
+      this.tone(523.25, 523.25, 0.09, "triangle", 0.05, 0.085);
+      this.tone(783.99, 800, 0.22, "triangle", 0.06, 0.17);
+      this.boduBeruBeat(118, 0.16, 0.17);
+    },
     playPickup: function () {
       if (!this.canPlay("pickup", 0.06)) return;
       this.tone(420, 760, 0.07, "triangle", 0.05, 0);

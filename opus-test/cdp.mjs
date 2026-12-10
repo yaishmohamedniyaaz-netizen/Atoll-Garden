@@ -54,11 +54,11 @@ export async function launch(port = 9377) {
     const c = await evaluate(`(function(){const e=document.querySelector(${JSON.stringify(sel)});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
     await tap(c.x, c.y);
   };
-  const SKIP_INTRO = "new Promise(function(res){if(document.querySelector(\".app-shell.is-intro\"))document.dispatchEvent(new KeyboardEvent(\"keydown\",{key:\"Enter\",bubbles:true}));var n=0;(function w(){var b=document.getElementById(\"btn-send-wave\");if((b&&!b.hidden)||n++>600)return res(n);if(window.__tick)window.__tick(4);setTimeout(w,16)})()})";
+  const SKIP_INTRO = "new Promise(function(res){var n=0;(function w(){var b=document.getElementById(\"btn-send-wave\");if((b&&!b.hidden)||n++>900)return res(n);if(n%20===1&&document.querySelector(\".app-shell.is-intro\"))document.dispatchEvent(new KeyboardEvent(\"keydown\",{key:\"Enter\",bubbles:true}));if(window.__tick)window.__tick(4);setTimeout(w,16)})()})";
   async function open(width = 844, height = 390, url = pathToFileURL(join(root, "index.html")).href) {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: Number(process.env.DSF || 1), mobile: true, screenOrientation: { type: "landscapePrimary", angle: 90 } });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-    await send("Page.navigate", { url: url + "?" + (process.env.BACKDROP ? "backdrop=" + process.env.BACKDROP + "&" : "") + (process.env.STYLE ? "style=" + process.env.STYLE + "&" : "") + "t=" + Date.now() });
+    await send("Page.navigate", { url: url + "?" + (process.env.BACKDROP ? "backdrop=" + process.env.BACKDROP + "&" : "") + (process.env.STYLE ? "style=" + process.env.STYLE + "&" : "") + (process.env.SLOTS ? "slots=" + process.env.SLOTS + "&" : "") + "t=" + Date.now() });
     await sleep(1500);
     await tapEl("#btn-start-game");
     if (process.env.KEEP_INTRO) { await sleep(400); return; }

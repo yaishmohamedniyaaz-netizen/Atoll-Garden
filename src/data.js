@@ -22,7 +22,10 @@
     WELL_DROP_INTERVAL: 36,
     HOUSE_BREACH_X: -0.62,
     GAADIYAA_X: -0.44,
-    SPAWN_X: 9.25
+    SPAWN_X: 9.25,
+    /* Seed packets the player takes into a run. With more plants than slots, the game
+       opens with the choose-your-plants screen. ?slots=N in the address overrides it. */
+    SEED_SLOTS: 6
   };
 
   /* ------------------------------------------------------------------------
@@ -39,6 +42,10 @@
     "dhunburi"
   ];
 
+  /* "Pick for me" on the choose-your-plants screen fills the bank in this order:
+     the Iru maker first, then the plants the wave tips call for. */
+  AG.DEFAULT_LOADOUT = ["mirihi", "ruh", "kashikeyo", "mirus", "banbukeyo", "dhunburi", "bilamagu"];
+
   AG.PLANT_DEFS = {
     mirihi: {
       id: "mirihi",
@@ -47,6 +54,7 @@
       thaana: "މިރިހި",
       english: "Coastal Beach Daisy",
       role: "Produces Iru",
+      brief: "Makes Iru for you to spend. Plant these first.",
       cost: 50,
       recharge: 5.5,
       hp: 100,
@@ -65,6 +73,7 @@
       thaana: "ދިވެހި ރުއް",
       english: "Coconut Palm",
       role: "Kurumba lobber",
+      brief: "Lobs kurumba down its lane. Every fifth throw is a heavy kaashi.",
       cost: 100,
       recharge: 5.5,
       hp: 135,
@@ -92,6 +101,7 @@
       thaana: "ކަށިކެޔޮ",
       english: "Screwpine Shield",
       role: "Spiky wall",
+      brief: "A tough wall. It shoves close spirits back and stops Vigani.",
       cost: 50,
       recharge: 14.0,
       hp: 520,
@@ -111,6 +121,7 @@
       thaana: "ބިލަމަގު",
       english: "Sour Bilimbi",
       role: "Sour slow",
+      brief: "Sour fruit splashes spirits and slows them by half.",
       cost: 125,
       recharge: 7.0,
       hp: 115,
@@ -131,6 +142,7 @@
       thaana: "ގިތެޔޮ މިރުސް",
       english: "Scotch Bonnet Chili",
       role: "Lane blast",
+      brief: "One use. Burns its whole lane. Strong against Foolhu Dhigu Handi.",
       cost: 150,
       recharge: 30.0,
       hp: 300,
@@ -152,6 +164,7 @@
       thaana: "ބަނބުކެޔޮ",
       english: "Breadfruit Mortar",
       role: "3-lane lobber",
+      brief: "Lobs heavy breadfruit across 3 lanes and cracks armour.",
       cost: 175,
       recharge: 10.0,
       hp: 125,
@@ -172,6 +185,7 @@
       thaana: "ދުނބުރި",
       english: "Crackling Ward",
       role: "3x3 ember pop",
+      brief: "One use. Pops a 3×3 blast that scatters Safaru Kaiydha.",
       cost: 125,
       recharge: 24.0,
       hp: 300,
@@ -208,6 +222,7 @@
      until it grows back. */
   AG.PLANT_IDLE = {
     mirihi:    { rate: 1.25, breath: 0.034, tilt: 0.03, sway: 2.3 },
+    ruh:       { rate: 0.85, breath: 0.018, tilt: 0.016, sway: 1.5 }, /* a tall palm moves slower and squashes less */
     kashikeyo: { rate: 0.8, breath: 0.022, tilt: 0.012, sway: 1.7 },
     bilamagu:  { rate: 1.1, breath: 0.027, tilt: 0.024, sway: 2.0, throwPart: "fruit-right", regrowAt: 0.5 },
     banbukeyo: { rate: 0.9, breath: 0.021, tilt: 0.018, sway: 1.9, throwPart: "fruit-right", regrowAt: 0.8 },

@@ -118,10 +118,27 @@
     });
   }
 
+  /* Seed slots: how many packets the player takes into a run. With fewer slots than
+     plants, the game opens with the choose-your-plants screen. "?slots=7" in the
+     address gives every plant a slot and skips the choosing (the roster tests use it). */
+  const SEED_SLOTS = (function () {
+    const m = /[?&]slots=(\d+)/.exec(global.location.search);
+    const n = m ? parseInt(m[1], 10) : CFG.SEED_SLOTS;
+    return Math.max(1, Math.min(AG.PLANT_ORDER.length, n || AG.PLANT_ORDER.length));
+  })();
+  const CHOOSER_ON = SEED_SLOTS < AG.PLANT_ORDER.length;
+  const chooserEl = document.getElementById("seed-chooser");
+  const chooserGridEl = document.getElementById("chooser-grid");
+  const chooserInfoEl = document.getElementById("chooser-info");
+  const chooserCountEl = document.getElementById("chooser-count");
+  const btnChooserGo = document.getElementById("btn-chooser-go");
+  const btnChooserFill = document.getElementById("btn-chooser-fill");
+
   /* ------------------------------------------------------------------------
      2. Build Crisp Pixel-Art Seed Cards & Rashu Foiy (Almanac)
      ------------------------------------------------------------------------ */
   const cardRefs = Object.create(null);
+  const pickRefs = Object.create(null);
 
   function renderPortraitCanvas(targetCanvas, spriteObj, centerY) {
     if (!targetCanvas || !spriteObj) return;
@@ -287,6 +304,7 @@
         clearPress();
         pressTimer = setTimeout(function () {
           pressTimer = 0;
+          if (state.phase === "choose") return;
           setFeedback(def.name + " (" + def.thaana + ") · " + def.cost + " Iru — " + def.role + ".", "info");
         }, 360);
       });
@@ -296,15 +314,17 @@
 
       btn.addEventListener("click", function (e) {
         clearPress();
+        /* choosing: a tap on a packet in the bank puts it back on the board */
+        if (state.phase === "choose") { AudioFX.unlock(); unpickPlant(id); return; }
         if (state.paused || state.dialogPaused || (state.phase !== "prep" && state.phase !== "wave")) return;
         AudioFX.unlock();
         selectTool(id);
         if (e.detail > 0) canvas.focus({ preventScroll: true });
       });
 
-      plantShelfEl.appendChild(btn);
-      cardRefs[id] = { btn: btn, cdOverlay: cdOverlay };
+      cardRefs[id] = { btn: btn, cdOverlay: cdOverlay, keyTag: keyTag };
     });
+    renderShelf();
 
     /* Paint Gaadiyaa portraits for the HUD and field guide. */
     renderPortraitCanvas(document.getElementById("icon-cart-canvas"), Sprites.gaadiyaa[0], true);
@@ -472,7 +492,7 @@
   }
 
   const state = {
-    phase: "title", // "title" | "prep" | "wave" | "win" | "lose"
+    phase: "title", // "title" | "intro" | "choose" | "prep" | "wave" | "win" | "lose"
     endless: false,
     paused: false,
     dialogPaused: false,
@@ -504,6 +524,9 @@
     banner: null,
 
     selectedTool: "mirihi", // plant id | "broom" | "udhali"
+    loadout: [],            /* plant ids in the seed bank, in slot order (set just below) */
+    needChoose: false,      /* this intro stops at the choose-your-plants board */
+    introPan: 0,            /* how far this intro slides right */
     cardCooldowns: Object.create(null),
     broomCooldown: 0,
 
@@ -553,6 +576,7 @@
     winSparkleTimer: 0,
     nextId: 1
   };
+  state.loadout = initialLoadout();
 
   /* ------------------------------------------------------------------------
      4. Helpers, Feedback, Floating Callouts & Particles
@@ -661,15 +685,22 @@
     state.introFirst = waveObj.number === 1 && !state.endless;
     state.intro = introTimeline(state.introFirst);
     state.introSkipped = false;
+    /* with the choosing board up, the slide stops where the spirits stand clear of the board */
+    state.introPan = state.needChoose ? choosePanTarget() : INTRO_PAN;
     state.cameraPan = state.cameraTargetPan = 0;
     hideCallout();
     seedIntroSpirits(waveObj);
-    if (appShell) appShell.classList.add("is-intro");
+    if (appShell) {
+      appShell.classList.remove("is-choosing", "dock-ready");
+      appShell.classList.add("is-intro");
+    }
     AudioFX.playIntroSting && AudioFX.playIntroSting();
   }
 
   function skipIntro() {
     if (state.phase !== "intro" || state.introSkipped) return;
+    /* before the choosing board: a tap jumps straight to it, not past it */
+    if (state.needChoose) { hideCallout(); beginChoose(); return; }
     state.introSkipped = true;
     hideCallout();
     state.introT = Math.max(state.introT, state.intro.hud - 0.001); /* just before the HUD mark so it still fires */
@@ -680,16 +711,19 @@
     const prev = state.introT;
     const t = (state.introT += dt);
     const crossed = function (mark) { return prev < mark && t >= mark; };
+    const far = state.introPan;
     let pan;
     if (state.introSkipped) pan = Math.max(0, state.cameraPan - dt * 9);
     else if (t < T.panOut) pan = 0;
-    else if (t < T.look) pan = INTRO_PAN * easeInOut((t - T.panOut) / (T.look - T.panOut));
-    else if (t < T.back) pan = INTRO_PAN;
-    else pan = INTRO_PAN * (1 - easeInOut((t - T.back) / (T.home - T.back)));
+    else if (t < T.look) pan = far * easeInOut((t - T.panOut) / (T.look - T.panOut));
+    else if (t < T.back) pan = far;
+    else pan = far * (1 - easeInOut((t - T.back) / (T.home - T.back)));
     state.cameraPan = state.cameraTargetPan = pan;
     W3D.setCameraPan(pan);
 
     if (crossed(T.panOut) && !state.introSkipped) AudioFX.playIntroWhoosh && AudioFX.playIntroWhoosh();
+    /* the camera has reached the spirits: bring up the choosing board and wait for the player */
+    if (state.needChoose && t >= T.look) { beginChoose(); return; }
     if (crossed(T.title) && !state.introSkipped) {
       const w = state.currentWave;
       showCallout(state.endless ? "Endless · Wave " + w.number : "Wave " + w.number, w.stage || "", "title", T.back - T.title - 0.1);
@@ -698,7 +732,8 @@
     if (crossed(T.hud)) {
       /* the preview crowd steps back out of sight before play starts */
       state.spirits = state.spirits.filter(function (e) { return !e.introPreview; });
-      if (appShell) appShell.classList.remove("is-intro");
+      if (appShell) appShell.classList.remove("is-intro", "dock-ready");
+      syncShelfState();
     }
     if (crossed(T.ready)) { showCallout("Ready…", "", "ready", 0.6); AudioFX.playReadyCall && AudioFX.playReadyCall(0); }
     if (crossed(T.set)) { showCallout("Set…", "", "ready", 0.6); AudioFX.playReadyCall && AudioFX.playReadyCall(1); }
@@ -707,12 +742,443 @@
       AudioFX.playPlantCall && AudioFX.playPlantCall();
       state.phase = "prep";
       state.cameraPan = state.cameraTargetPan = 0;
-      setFeedback("Wave " + state.currentWave.number + ": " + state.currentWave.tip, "info");
+      setFeedback("Wave " + state.currentWave.number + ": " + waveTip(state.currentWave), "info");
       syncHUD();
       syncShelfState();
       syncPrepControls();
       syncOverlay();
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     Choose your plants. Before the first wave the camera slides over to the
+     waiting spirits and a board with every seed packet comes up. A tap sends a
+     packet flying into the seed bank; a tap on it there sends it back. "Let's
+     go!" closes the board and the bank keeps that set for the whole run.
+     ------------------------------------------------------------------------ */
+  const slotEls = [];
+  const pickFlights = Object.create(null);
+  let chooserFocusId = null;
+
+  function recommendedOrder() {
+    const out = (AG.DEFAULT_LOADOUT || []).filter(function (id) { return !!PLANTS[id]; });
+    AG.PLANT_ORDER.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  function savedLoadout() {
+    try {
+      const raw = JSON.parse(global.localStorage.getItem("ag-loadout") || "null");
+      if (!Array.isArray(raw)) return null;
+      const out = [];
+      raw.forEach(function (id) { if (PLANTS[id] && out.indexOf(id) < 0 && out.length < SEED_SLOTS) out.push(id); });
+      return out.length === SEED_SLOTS ? out : null;
+    } catch (_e) { return null; }
+  }
+  function initialLoadout() {
+    if (!CHOOSER_ON) return AG.PLANT_ORDER.slice();
+    return savedLoadout() || recommendedOrder().slice(0, SEED_SLOTS);
+  }
+  /* the plant a tap falls back to when a tool is put away */
+  function firstPlantTool() {
+    return state.loadout.indexOf("mirihi") >= 0 ? "mirihi" : state.loadout[0] || AG.PLANT_ORDER[0];
+  }
+  /* wave tips name plants with their number key: keep those numbers true to the bank */
+  function waveTip(wave) {
+    return String((wave && wave.tip) || "").replace(/ \((\d)\)/g, function (_m, d) {
+      const slot = state.loadout.indexOf(AG.PLANT_ORDER[parseInt(d, 10) - 1]);
+      return slot >= 0 ? " (" + (slot + 1) + ")" : "";
+    });
+  }
+
+  /* The seed bank shows the chosen packets in slot order, then empty sockets. */
+  function renderShelf() {
+    const kids = [];
+    state.loadout.forEach(function (id) {
+      const ref = cardRefs[id];
+      if (!ref) return;
+      ref.keyTag.textContent = String(kids.length + 1);
+      kids.push(ref.btn);
+    });
+    for (let i = kids.length; i < SEED_SLOTS; i++) {
+      if (!slotEls[i]) {
+        slotEls[i] = document.createElement("span");
+        slotEls[i].className = "seed-slot";
+        slotEls[i].setAttribute("aria-hidden", "true");
+      }
+      slotEls[i].classList.toggle("is-next", i === state.loadout.length);
+      kids.push(slotEls[i]);
+    }
+    /* touch the page only when the order really changed, so packets do not blink */
+    let same = plantShelfEl.children.length === kids.length;
+    for (let i = 0; same && i < kids.length; i++) same = plantShelfEl.children[i] === kids[i];
+    if (!same) plantShelfEl.replaceChildren.apply(plantShelfEl, kids);
+    plantShelfEl.style.setProperty("--seed-slots", String(SEED_SLOTS));
+    appShell.style.setProperty("--seed-slots", String(SEED_SLOTS));
+  }
+
+  function buildChooserUI() {
+    if (!chooserEl) return;
+    chooserGridEl.innerHTML = "";
+    AG.PLANT_ORDER.forEach(function (id, idx) {
+      const def = PLANTS[id];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick-card";
+      btn.setAttribute("data-pick", id);
+      btn.style.setProperty("--plant-accent", def.tagColor);
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", def.name + ", " + def.cost + " Iru, " + def.role);
+
+      const face = document.createElement("span");
+      face.className = "pick-face";
+      const portrait = document.createElement("canvas");
+      portrait.className = "pick-portrait";
+      portrait.width = 64;
+      portrait.height = 64;
+      portrait.setAttribute("aria-hidden", "true");
+      setupPlantPortrait(portrait, id);
+      const cost = document.createElement("span");
+      cost.className = "pick-cost";
+      cost.textContent = String(def.cost);
+      const key = document.createElement("span");
+      key.className = "pick-key";
+      key.textContent = String(idx + 1);
+      face.appendChild(portrait);
+      face.appendChild(cost);
+      face.appendChild(key);
+
+      const name = document.createElement("span");
+      name.className = "pick-name";
+      name.textContent = def.name;
+
+      btn.appendChild(face);
+      btn.appendChild(name);
+
+      btn.addEventListener("click", function () {
+        AudioFX.unlock();
+        if (state.loadout.indexOf(id) >= 0) unpickPlant(id);
+        else pickPlant(id);
+      });
+      const focus = function () { showChooserInfo(id); };
+      btn.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") focus(); });
+      btn.addEventListener("focus", focus);
+
+      chooserGridEl.appendChild(btn);
+      pickRefs[id] = { btn: btn, portrait: portrait };
+    });
+    btnChooserGo.addEventListener("click", function () { chooserGo(false); });
+    btnChooserFill.addEventListener("click", function () { AudioFX.unlock(); fillLoadout(); });
+  }
+
+  function showChooserInfo(id) {
+    if (!chooserInfoEl) return;
+    chooserFocusId = id || null;
+    chooserInfoEl.classList.remove("is-warn");
+    if (!id) {
+      const left = SEED_SLOTS - state.loadout.length;
+      if (left <= 0 && state.loadout.indexOf("mirihi") < 0) {
+        chooserInfoEl.classList.add("is-warn");
+        chooserInfoEl.textContent = "No Mirihi in the bank: Iru will only fall from the sky. Tap a packet in the bank to swap it.";
+      } else if (left <= 0) {
+        chooserInfoEl.textContent = "Your bank is full. Tap a packet in the bank to put it back, or go!";
+      } else {
+        chooserInfoEl.textContent = "Tap a plant to put it in your seed bank. You take " + SEED_SLOTS + " into the garden.";
+      }
+      return;
+    }
+    const def = PLANTS[id];
+    const what = def.brief || String(def.hint || "").replace(/^[^—]*—\s*/, "");
+    chooserInfoEl.innerHTML = "";
+    const head = document.createElement("strong");
+    head.textContent = def.name;
+    const th = document.createElement("bdi");
+    th.className = "thaana-inline";
+    th.lang = "dv";
+    th.dir = "rtl";
+    th.textContent = def.thaana;
+    chooserInfoEl.appendChild(head);
+    chooserInfoEl.appendChild(document.createTextNode(" "));
+    chooserInfoEl.appendChild(th);
+    chooserInfoEl.appendChild(document.createTextNode(" · " + what.charAt(0).toUpperCase() + what.slice(1)));
+  }
+
+  function syncChooser() {
+    if (!chooserEl) return;
+    const n = state.loadout.length;
+    const left = SEED_SLOTS - n;
+    chooserCountEl.textContent = n + " / " + SEED_SLOTS;
+    chooserCountEl.classList.toggle("is-full", left <= 0);
+    btnChooserGo.disabled = left > 0;
+    btnChooserGo.textContent = left > 0 ? "Pick " + left + " more" : "Let's go!";
+    btnChooserGo.classList.toggle("is-ready", left <= 0);
+    btnChooserFill.disabled = left <= 0;
+    AG.PLANT_ORDER.forEach(function (id) {
+      const ref = pickRefs[id];
+      if (!ref) return;
+      const inBank = state.loadout.indexOf(id) >= 0;
+      ref.btn.setAttribute("aria-pressed", inBank ? "true" : "false");
+      if (inBank) ref.btn.classList.add("is-picked");
+      else if (!pickFlights[id]) ref.btn.classList.remove("is-picked");
+    });
+    if (appShell) appShell.classList.toggle("bank-full", left <= 0);
+  }
+
+  function popEl(el, big) {
+    if (!el || !el.animate || reducedMotion) return;
+    el.animate(
+      [{ transform: "scale(" + (big ? 1.2 : 1.12) + ")", filter: "brightness(1.35)" }, { transform: "scale(1)", filter: "brightness(1)" }],
+      { duration: 190, easing: "cubic-bezier(.2,.8,.3,1.3)" }
+    );
+  }
+
+  function cancelPacketFlight(id) {
+    const f = pickFlights[id];
+    if (!f) return;
+    delete pickFlights[id];
+    try { f.anim.cancel(); } catch (_e) {}
+    f.settle();
+  }
+
+  /* A copy of the packet flies between the board and the bank; the real one waits unseen. */
+  function flyPacket(id, fromRect, toEl, toBank, delay) {
+    cancelPacketFlight(id);
+    const ref = pickRefs[id];
+    const card = cardRefs[id].btn;
+    let ghost = null;
+    let done = false;
+    const settle = function () {
+      if (done) return;
+      done = true;
+      if (ghost) ghost.remove();
+      if (pickFlights[id] && pickFlights[id].settle === settle) delete pickFlights[id];
+      card.classList.remove("is-arriving");
+      if (!toBank && state.loadout.indexOf(id) < 0) ref.btn.classList.remove("is-picked");
+    };
+    const a = fromRect;
+    const b = toEl.getBoundingClientRect();
+    const pr = ref.btn.getBoundingClientRect();
+    if (reducedMotion || !document.body.animate || !a || !a.width || !b.width || !pr.width) { settle(); return; }
+
+    ghost = ref.btn.cloneNode(true);
+    ghost.className = "pick-card pick-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.tabIndex = -1;
+    const dst = ghost.querySelector("canvas");
+    if (dst && ref.portrait.width) {
+      dst.width = ref.portrait.width;
+      dst.height = ref.portrait.height;
+      dst.getContext("2d").drawImage(ref.portrait, 0, 0);
+    }
+    ghost.style.width = pr.width + "px";
+    ghost.style.height = pr.height + "px";
+    document.body.appendChild(ghost);
+    if (toBank) card.classList.add("is-arriving");
+
+    const at = function (r, lift, grow) {
+      const k = Math.min(r.width / pr.width, r.height / pr.height) * (grow || 1);
+      return "translate(" + (r.left + r.width / 2 - pr.width / 2).toFixed(1) + "px," +
+        (r.top + r.height / 2 - pr.height / 2 - (lift || 0)).toFixed(1) + "px) scale(" + k.toFixed(3) + ")";
+    };
+    const dist = Math.hypot(b.left - a.left, b.top - a.top);
+    const mid = {
+      left: (a.left + b.left) / 2, top: (a.top + b.top) / 2,
+      width: (a.width + b.width) / 2, height: (a.height + b.height) / 2
+    };
+    const anim = ghost.animate(
+      [
+        { transform: at(a), offset: 0 },
+        { transform: at(mid, Math.min(46, dist * 0.14), 1.14), offset: 0.48 },
+        { transform: at(b), offset: 1 }
+      ],
+      { duration: Math.round(230 + Math.min(150, dist * 0.22)), delay: delay || 0, easing: "cubic-bezier(.35,.05,.3,1)", fill: "both" }
+    );
+    pickFlights[id] = { anim: anim, settle: settle };
+    anim.onfinish = function () {
+      settle();
+      if (toBank) { popEl(card); AudioFX.playSeedPick && AudioFX.playSeedPick(state.loadout.indexOf(id)); }
+      else popEl(ref.btn);
+    };
+  }
+
+  function pickPlant(id, delay) {
+    if (state.phase !== "choose" || !PLANTS[id] || !pickRefs[id]) return false;
+    if (state.loadout.indexOf(id) >= 0) return false;
+    if (state.loadout.length >= SEED_SLOTS) {
+      /* the bank is full: nudge the counter and say how to swap */
+      AudioFX.playError && AudioFX.playError();
+      showChooserInfo(null);
+      popEl(chooserCountEl, true);
+      return false;
+    }
+    const from = pickRefs[id].btn.getBoundingClientRect();
+    state.loadout.push(id);
+    renderShelf();
+    pickRefs[id].btn.classList.add("is-picked");
+    flyPacket(id, from, cardRefs[id].btn, true, delay || 0);
+    if (reducedMotion && AudioFX.playSeedPick) AudioFX.playSeedPick(state.loadout.length - 1);
+    syncChooser();
+    showChooserInfo(state.loadout.length >= SEED_SLOTS && state.loadout.indexOf("mirihi") < 0 ? null : id);
+    return true;
+  }
+
+  function unpickPlant(id) {
+    if (state.phase !== "choose" || !pickRefs[id]) return false;
+    const idx = state.loadout.indexOf(id);
+    if (idx < 0) return false;
+    const from = cardRefs[id].btn.getBoundingClientRect();
+    cancelPacketFlight(id);
+    state.loadout.splice(idx, 1);
+    renderShelf();
+    flyPacket(id, from, pickRefs[id].btn, false, 0);
+    AudioFX.playSeedReturn && AudioFX.playSeedReturn();
+    syncChooser();
+    showChooserInfo(id);
+    return true;
+  }
+
+  function fillLoadout() {
+    if (state.phase !== "choose") return;
+    let k = 0;
+    recommendedOrder().forEach(function (id) {
+      if (state.loadout.length < SEED_SLOTS && state.loadout.indexOf(id) < 0) pickPlant(id, k++ * 70);
+    });
+    showChooserInfo(null);
+  }
+
+  /* Where the camera rests while the board is up: the waiting spirits sit in the
+     middle of the part of the yard the board leaves free. */
+  function choosePanTarget() {
+    if (!chooserEl || reducedMotion) return reducedMotion ? 0 : INTRO_PAN;
+    const cr = canvas.getBoundingClientRect();
+    const host = chooserEl.offsetParent ? chooserEl.offsetParent.getBoundingClientRect() : null;
+    if (!host || !cr.width) return INTRO_PAN;
+    /* offset* ignores the slide-in transform, so this is the board's resting place */
+    const pl = host.left + chooserEl.offsetLeft;
+    const pt = host.top + chooserEl.offsetTop;
+    const prt = pl + chooserEl.offsetWidth;
+    const pb = pt + chooserEl.offsetHeight;
+    const overlapY = Math.min(cr.bottom, pb) - Math.max(cr.top, pt);
+    if (overlapY < cr.height * 0.4) return INTRO_PAN; /* the board sits clear of the yard (phone upright) */
+    const freeL = Math.max(cr.left, prt);
+    if (cr.right - freeL < cr.width * 0.18) return INTRO_PAN;
+    const lx = (((freeL + cr.right) / 2 - cr.left) / cr.width) * viewWidth() - AG.VIEW.padL;
+    const crowdX = W3D.project(9.55, 0, (CFG.ROWS * CFG.CELL_Z) / 2).x;
+    return Math.max(1.2, Math.min(INTRO_PAN + 1.5, (crowdX - lx) / 48));
+  }
+
+  function beginChoose() {
+    state.phase = "choose";
+    state.needChoose = false;
+    hideCallout();
+    if (appShell) appShell.classList.add("is-intro", "dock-ready", "is-choosing");
+    if (chooserEl) {
+      chooserEl.inert = false;
+      chooserEl.setAttribute("aria-hidden", "false");
+    }
+    renderShelf();
+    syncChooser();
+    showChooserInfo(null);
+    syncShelfState();
+  }
+
+  /* leaving a run (restart, title) while the board is up */
+  function closeChooser() {
+    Object.keys(pickFlights).forEach(cancelPacketFlight);
+    if (appShell) appShell.classList.remove("is-choosing", "dock-ready", "bank-full");
+    if (chooserEl) {
+      chooserEl.inert = true;
+      chooserEl.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function updateChoose(dt) {
+    /* the camera eases to its resting place and follows it if the window changes */
+    const target = choosePanTarget();
+    const pan = state.cameraPan + (target - state.cameraPan) * (1 - Math.exp(-dt * 6));
+    state.cameraPan = state.cameraTargetPan = Math.abs(target - pan) < 0.002 ? target : pan;
+    W3D.setCameraPan(state.cameraPan);
+  }
+
+  function chooserGo(autoFill) {
+    if (state.phase !== "choose") return;
+    if (state.loadout.length < SEED_SLOTS) {
+      if (!autoFill) return;
+      recommendedOrder().forEach(function (id) {
+        if (state.loadout.length < SEED_SLOTS && state.loadout.indexOf(id) < 0) state.loadout.push(id);
+      });
+    }
+    Object.keys(pickFlights).forEach(cancelPacketFlight);
+    try { global.localStorage.setItem("ag-loadout", JSON.stringify(state.loadout)); } catch (_e) {}
+    if (appShell) appShell.classList.remove("is-choosing", "bank-full");
+    if (chooserEl) {
+      chooserEl.inert = true;
+      chooserEl.setAttribute("aria-hidden", "true");
+    }
+    state.selectedTool = firstPlantTool();
+    renderShelf();
+    syncChooser();
+    AudioFX.playChooserGo && AudioFX.playChooserGo();
+    canvas.focus({ preventScroll: true });
+
+    if (reducedMotion) {
+      /* no camera moves: straight to planting */
+      state.spirits = state.spirits.filter(function (e) { return !e.introPreview; });
+      if (appShell) appShell.classList.remove("is-intro", "dock-ready");
+      state.phase = "prep";
+      state.cameraPan = state.cameraTargetPan = 0;
+      W3D.setCameraPan(0);
+      showCallout("Wave " + state.currentWave.number, "PLANT!", "plant", 1.6);
+      setFeedback("Wave " + state.currentWave.number + ": " + waveTip(state.currentWave), "info");
+    } else {
+      /* pick the intro up again: wave name over the spirits, slide home, Ready… Set… PLANT! */
+      const T = state.intro;
+      const t = state.introT;
+      state.introPan = state.cameraPan;
+      T.look = Math.min(T.look, t);
+      T.title = t + 0.34;
+      T.back = t + 1.6;
+      T.home = T.back + 1.5;
+      T.hud = T.home - 0.35;
+      T.ready = T.home + 0.25;
+      T.set = T.ready + 0.62;
+      T.plant = T.set + 0.62;
+      state.phase = "intro";
+    }
+    syncHUD();
+    syncShelfState();
+    syncPrepControls();
+    syncOverlay();
+  }
+
+  /* Keys while the board is up: numbers put a plant in or take it out, Enter goes
+     (it fills the empty slots first), Backspace takes the last one out. */
+  function chooserKey(e) {
+    const key = e.key;
+    const inButton = document.activeElement && document.activeElement.tagName === "BUTTON" &&
+      (chooserEl.contains(document.activeElement) || plantShelfEl.contains(document.activeElement));
+    if (key === "Enter" || key === " ") {
+      if (inButton) return true; /* the focused button takes it */
+      e.preventDefault();
+      if (key === "Enter") chooserGo(true);
+      return true;
+    }
+    const n = parseInt(key, 10) - 1;
+    if (n >= 0 && n < AG.PLANT_ORDER.length) {
+      e.preventDefault();
+      const id = AG.PLANT_ORDER[n];
+      if (state.loadout.indexOf(id) >= 0) unpickPlant(id);
+      else pickPlant(id);
+      return true;
+    }
+    if (key === "Backspace" || key === "Delete") {
+      e.preventDefault();
+      if (state.loadout.length) unpickPlant(state.loadout[state.loadout.length - 1]);
+      return true;
+    }
+    const lower = key.toLowerCase();
+    if (lower === "m" || lower === "f" || key === "Tab") return false; /* sound, Rashu Foiy and Tab work as usual */
+    if (key.length === 1 || key === "Escape") { e.preventDefault(); return true; }
+    return false;
   }
 
   function showBanner(text, urgent, duration, extra) {
@@ -1110,13 +1576,23 @@
     state.cameraTargetPan = 0;
     state.banner = null;
 
+    /* a new run opens with the choose-your-plants board; later waves keep the same bank */
+    state.needChoose = CHOOSER_ON && !keepGarden;
+    if (!keepGarden) {
+      Object.keys(pickFlights).forEach(cancelPacketFlight);
+      state.loadout = state.needChoose ? (savedLoadout() || []) : initialLoadout();
+      renderShelf();
+      syncChooser();
+    }
+
     if (!reducedMotion) {
       startIntro(waveObj);
     } else {
       hideCallout();
-      showCallout("Wave " + waveObj.number, "PLANT!", "plant", 1.6);
+      if (state.needChoose) beginChoose();
+      else showCallout("Wave " + waveObj.number, "PLANT!", "plant", 1.6);
     }
-    setFeedback("Wave " + waveObj.number + ": " + waveObj.tip, "info");
+    setFeedback("Wave " + waveObj.number + ": " + waveTip(waveObj), "info");
     syncHUD();
     syncShelfState();
     syncPrepControls();
@@ -1138,6 +1614,7 @@
     state.particles = [];
     state.floatTexts = [];
     state.selectedTool = "mirihi";
+    closeChooser();
     AG.PLANT_ORDER.forEach(function (id) {
       state.cardCooldowns[id] = 0;
     });
@@ -1156,6 +1633,10 @@
       canvas.focus({ preventScroll: true });
     } else {
       state.phase = "title";
+      state.needChoose = false;
+      state.loadout = initialLoadout();
+      state.selectedTool = firstPlantTool();
+      renderShelf();
       state.currentWave = AG.WAVES[0];
       state.threatSummary = null;
       state.gaadiyaas = createGaadiyaas();
@@ -1176,7 +1657,7 @@
     state.spawnCursor = 0;
     AudioFX.playWaveBanner(false);
     showCallout("The Fureytha are coming!", "", "warn", 2.4);
-    setFeedback("Wave " + state.currentWave.number + " underway — " + state.currentWave.tip, "info");
+    setFeedback("Wave " + state.currentWave.number + " underway — " + waveTip(state.currentWave), "info");
     syncPrepControls();
     syncHUD();
   }
@@ -1753,6 +2234,7 @@
     if (state.paused || state.dialogPaused) return;
     tickCallouts(dt);
     if (state.phase === "intro") { updateIntro(dt); return; }
+    if (state.phase === "choose") { updateChoose(dt); return; }
     if (state.phase !== "prep" && state.phase !== "wave") return;
 
     /* HUD timers & card cooldowns */
@@ -2477,14 +2959,14 @@
     AudioFX.playDefeat();
     const def = SPIRITS[breachingSpirit.type];
     loseKickerEl.textContent = def.name + " (" + def.thaana + ") reached the fenda doorway";
-    loseCopyEl.textContent =
+    loseCopyEl.textContent = waveTip({ tip:
       breachingSpirit.type === "foolhu_dhigu_handi"
         ? "Tip: Plant spicy Githeyo Mirus (5) to blast Foolhu Dhigu Handi backward in panic!"
         : breachingSpirit.type === "safaru_kaiydha"
         ? "Tip: Drop crackling Dhunburi (7) right near Safaru Kaiydha to scatter her procession!"
         : breachingSpirit.type === "kashi_handi"
         ? "Tip: Tall Dhivehi Ruh (2) palms block Kashi-Handi's leap, and Bilamagu (4) slows her down!"
-        : "Tip: Plant two Mirihi (1) early for steady Iru sun, guard frontlines with Kashikeyo (3), and use Iloshi Fathi (Q) in tight spots.";
+        : "Tip: Plant two Mirihi (1) early for steady Iru sun, guard frontlines with Kashikeyo (3), and use Iloshi Fathi (Q) in tight spots." });
     renderResultStats(loseStatsEl);
     syncOverlay();
     syncHUD();
@@ -2635,6 +3117,8 @@
   }
 
   function syncShelfState() {
+    /* while the player chooses, and until the HUD drops in, the bank shows plain packets */
+    const plain = state.phase === "choose" || (state.phase === "intro" && appShell.classList.contains("dock-ready"));
     AG.PLANT_ORDER.forEach(function (id) {
       const ref = cardRefs[id];
       if (!ref) return;
@@ -2642,9 +3126,9 @@
       const cd = state.cardCooldowns[id] || 0;
       const isSelected = state.selectedTool === id;
       const canAfford = state.iru >= def.cost;
-      ref.btn.classList.toggle("is-selected", isSelected);
-      ref.btn.classList.toggle("is-unaffordable", !canAfford);
-      ref.btn.classList.toggle("is-recharging", cd > 0.05);
+      ref.btn.classList.toggle("is-selected", isSelected && !plain);
+      ref.btn.classList.toggle("is-unaffordable", !canAfford && !plain);
+      ref.btn.classList.toggle("is-recharging", cd > 0.05 && !plain);
       ref.btn.setAttribute("aria-checked", isSelected ? "true" : "false");
       const cdPct = Math.min(100, Math.max(0, (cd / Math.max(0.1, def.recharge)) * 100));
       ref.cdOverlay.style.height = cdPct.toFixed(1) + "%";
@@ -2692,7 +3176,7 @@
 
     if (appShell) {
       appShell.classList.toggle("is-title-phase", state.phase === "title");
-      if (state.phase !== "intro") appShell.classList.remove("is-intro");
+      if (state.phase !== "intro" && state.phase !== "choose") appShell.classList.remove("is-intro", "dock-ready", "is-choosing", "bank-full");
     }
 
     const anyOpen = !overlayTitle.hidden || !overlayPause.hidden || !overlayWin.hidden || !overlayLose.hidden;
@@ -3185,6 +3669,7 @@
   /* Keyboard Controls */
   document.addEventListener("keydown", function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state.phase === "choose" && !state.activeModalId && chooserKey(e)) return;
     if (state.phase === "intro" && !state.activeModalId && (e.key.length === 1 || e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); skipIntro(); return; }
 
     if (state.activeModalId) {
@@ -3215,7 +3700,7 @@
     if (key === "Escape") {
       if (state.selectedTool === "broom" || state.selectedTool === "udhali") {
         e.preventDefault();
-        selectTool("ruh");
+        selectTool(firstPlantTool());
       } else if (state.phase === "prep" || state.phase === "wave") {
         e.preventDefault();
         togglePause();
@@ -3236,9 +3721,9 @@
     if (state.phase !== "prep" && state.phase !== "wave") return;
 
     const numIdx = parseInt(key, 10) - 1;
-    if (numIdx >= 0 && numIdx < AG.PLANT_ORDER.length) {
+    if (numIdx >= 0 && numIdx < state.loadout.length) {
       e.preventDefault();
-      selectTool(AG.PLANT_ORDER[numIdx]);
+      selectTool(state.loadout[numIdx]);
       return;
     }
     if (lower === "q") { e.preventDefault(); selectTool("broom"); return; }
@@ -3326,6 +3811,7 @@
   })();
 
   buildAlmanacUI();
+  buildChooserUI();
   syncMuteUI();
   resetGame(false);
 
@@ -3336,6 +3822,8 @@
       state: state,
       stage: function (plantCells, spiritCells) {
         resetGame(true);
+        skipIntro();
+        chooserGo(true);
         skipIntro();
         state.iru = 99999;
         state.plants.length = 0;
