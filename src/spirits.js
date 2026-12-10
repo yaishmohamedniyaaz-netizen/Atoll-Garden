@@ -398,7 +398,7 @@
     if (world && Number.isFinite(e.tetherTargetX)) {
       const origin = world.project(e.wx, 0, e.wz);
       const target = world.project(e.tetherTargetX, 0.42, e.wz);
-      const size = origin.scale / world.CAM.refScale * AG.SPIRIT_DEFS.foolhu_dhigu_handi.scale * 1.10;
+      const size = origin.scale / world.CAM.refScale * AG.SPIRIT_DEFS.foolhu_dhigu_handi.scale * 1.10 * (AG.unitSize ? AG.unitSize("foolhu_dhigu_handi") : 1);
       tipX = Math.max(-110, Math.min(170, 806 + (target.x - origin.x) / (size * foolhuScale)));
       tipY = 1215 + (target.y - origin.y) / (size * foolhuScale);
     }

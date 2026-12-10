@@ -3139,13 +3139,18 @@
     if (!dock || !tools || !menu || !hudIruPill || !global.matchMedia) return;
     const homes = [hudIruPill, tools, menu].map(function (el) { return { el: el, parent: el.parentNode, next: el.nextSibling }; });
     const portrait = global.matchMedia("(orientation: portrait) and (max-width: 900px)");
+    /* Dec 10 (Yaish): phones in landscape get the seed packets in a column on the left,
+       like PvZ on Android; PC keeps the bank across the top, like PvZ PC v1. */
+    const phoneLandscape = global.matchMedia("(orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-height: 820px)");
     function arrange() {
       homes.forEach(function (h) { h.parent.insertBefore(h.el, h.next); });
       const upright = portrait.matches;
-      appShell.classList.toggle("layout-top", !upright);
+      const left = !upright && phoneLandscape.matches;
+      appShell.classList.toggle("layout-top", !upright && !left);
+      appShell.classList.toggle("layout-left", left);
       appShell.classList.toggle("layout-tray-tools", upright);
-      if (upright) {
-        dock.appendChild(tools);
+      if (upright || left) {
+        if (upright) dock.appendChild(tools);
       } else {
         dock.insertBefore(hudIruPill, dock.firstChild);
         dock.appendChild(tools);
@@ -3153,13 +3158,55 @@
       }
     }
     arrange();
-    if (portrait.addEventListener) portrait.addEventListener("change", arrange);
-    else if (portrait.addListener) portrait.addListener(arrange);
+    [portrait, phoneLandscape].forEach(function (mq) {
+      if (mq.addEventListener) mq.addEventListener("change", arrange);
+      else if (mq.addListener) mq.addListener(arrange);
+    });
   })();
 
   buildAlmanacUI();
   syncMuteUI();
   resetGame(false);
+
+  /* Size tuner (tools/size-tuner.html loads the game with ?tuner): a still board with
+     every plant and spirit on it, so their sizes can be set against the field. */
+  if (/[?&]tuner\b/.test(global.location.search)) {
+    global.__agTuner = {
+      state: state,
+      stage: function (plantCells, spiritCells) {
+        resetGame(true);
+        skipIntro();
+        state.iru = 99999;
+        state.plants.length = 0;
+        state.spirits.length = 0;
+        state.grid = createEmptyGrid();
+        Object.keys(state.cardCooldowns).forEach(function (k) { state.cardCooldowns[k] = 0; });
+        plantCells.forEach(function (c) { state.cardCooldowns[c[0]] = 0; tryPlacePlant(c[1], c[2], c[0]); });
+        spiritCells.forEach(function (c) { spawnSpirit(c[0], c[1], c[2]); });
+        state.iru = 99999;
+      },
+      hold: function () {
+        state.prepRemaining = 999;
+        state.plants.forEach(function (p) { p.cooldown = 99; if (PLANTS[p.type].fuseTime) p.fuseTimer = 99; p.hp = p.maxHp; });
+        state.spirits.forEach(function (e) { e.speed = 0; e.hp = e.maxHp; e.attackTimer = 99; e.dashCooldown = 99; e.tetherCooldown = 99; e.summonCooldown = 99; e.summonsLeft = 0; e.hasVaulted = true; });
+        state.projectiles.length = 0;
+        state.irus.length = 0;
+      }
+    };
+    /* The tuner may run in a sandboxed frame, so it talks by message, not by reaching in. */
+    let tunerHold = 0;
+    global.addEventListener("message", function (ev) {
+      const m = ev.data || {};
+      if (m.type === "tuner-stage") {
+        global.__agTuner.stage(m.plants || [], m.spirits || []);
+        clearInterval(tunerHold);
+        tunerHold = setInterval(global.__agTuner.hold, 60);
+      } else if (m.type === "tuner-size" && m.sizes) {
+        Object.keys(m.sizes).forEach(function (k) { if (Number.isFinite(m.sizes[k])) AG.UNIT_SIZE[k] = m.sizes[k]; });
+      }
+    });
+    if (global.parent && global.parent !== global) global.parent.postMessage({ type: "tuner-ready" }, "*");
+  }
 
   let lastTs = 0;
   function loop(ts) {

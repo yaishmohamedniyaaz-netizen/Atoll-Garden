@@ -192,6 +192,22 @@
      Authentic Maldivian Folklore Spirits
      Every entry distinguishes verified oral tradition from game adaptation.
      ------------------------------------------------------------------------ */
+  /* On-board size of each unit, relative to the field (Dec 10). 1 = the size before
+     this table existed. Tune them with tools/size-tuner.html and paste the export here.
+     "plants" and "spirits" scale every unit of that side. Drawing only: hitboxes and
+     lanes do not change. */
+  AG.UNIT_SIZE = {
+    plants: 1, spirits: 1,
+    mirihi: 1, ruh: 1, kashikeyo: 1, bilamagu: 1, mirus: 1, banbukeyo: 1, dhunburi: 1,
+    kuda_fureytha: 1, santhi_mariyambu: 1, kashi_handi: 1, vigani: 1,
+    foolhu_dhigu_handi: 1, safaru_kaiydha: 1, bodu_fureytha: 1
+  };
+  AG.unitSize = function (id) {
+    const t = AG.UNIT_SIZE || {};
+    const side = AG.PLANT_DEFS && AG.PLANT_DEFS[id] ? t.plants : t.spirits;
+    return (t[id] || 1) * (side || 1);
+  };
+
   AG.SPIRIT_ORDER = [
     "kuda_fureytha",
     "santhi_mariyambu",

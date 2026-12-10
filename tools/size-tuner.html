@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atoll Garden size tuner</title>
+<meta name="claude:search" content="A size tuner for the Atoll Garden tower-defence game. The real game board runs on the left with every plant and spirit standing still; sliders on the right make each unit bigger or smaller against the field. Switch between phone and PC screen sizes, then copy the values as a size table.">
+<style>
+/* VOICE: a workbench, plain and exact; the game board is the hero.
+   IDEA: a carpenter's measuring board beside the garden: each unit gets one ruler.
+   PICTURE: the live game board, full size, every unit standing still.
+   COLOUR and TYPE: dark lacquered wood, warm sand, one gold accent; Fraunces from the game.
+   LAYOUT: board left (fills), rulers right; below 900px board on top, rulers under. */
+@font-face{font-family:Fraunces;src:url("../assets/fraunces-latin.woff2") format("woff2");font-weight:100 900}
+:root{color-scheme:light dark;--bg:light-dark(#efe2c6,#1b120d);--panel:light-dark(#fbf3e1,#2a1c14);--ink:light-dark(#2f1b10,#f4e6c8);--soft:light-dark(#7a5a40,#c2a582);--line:light-dark(#d8c29a,#4a3324);--gold:#e9a531}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Fraunces,Georgia,serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,12px)}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2f1b10;font-weight:700}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:0 max(2vw,12px) 16px}
+.stage{position:relative;background:#120b08;border-radius:12px;overflow:hidden;aspect-ratio:874/402}
+.stage.pc{aspect-ratio:1280/720}
+.stage iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#120b08}
+.stage .msg{position:absolute;inset:0;display:grid;place-items:center;color:#f4e6c8;font-size:15px}
+.note{color:var(--soft);font-size:13px;margin:8px 2px 0}
+.panel{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;align-self:start}
+.panel h2{font-size:15px;margin:10px 0 4px;color:var(--soft);font-weight:600}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:34px}
+.row label{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.row.side label{font-weight:700}
+input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.row.changed output{color:var(--gold);font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btns button{flex:1 1 auto;min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.btns button.main{background:var(--gold);border-color:#9a6416;color:#2f1b10;font-weight:700}
+textarea{width:100%;height:120px;margin-top:10px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:8px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Size tuner</h1>
+  <div class="seg" role="group" aria-label="Screen">
+    <button id="v-phone" aria-pressed="true">Phone 874×402</button>
+    <button id="v-pc" aria-pressed="false">PC 1280×720</button>
+  </div>
+</header>
+<div class="wrap">
+  <div>
+    <div class="stage" id="stage"><div class="msg" id="msg">Loading the game…</div><iframe id="game" title="Atoll Garden board"></iframe></div>
+    <p class="note">This is the real game and the real art. 1.00 = the size in the game today. Size changes the drawing only; where a unit can be hit and which lane it walks in stay the same.</p>
+  </div>
+  <div class="panel">
+    <div id="rows"></div>
+    <div class="btns">
+      <button class="main" id="copy">Copy values</button>
+      <button id="reset">Reset all to 1</button>
+    </div>
+    <textarea id="out" readonly aria-label="Size table to send back"></textarea>
+  </div>
+</div>
+<script>
+{
+const GAME = document.body.dataset.game || "../index.html";
+const PLANTS = [["mirihi","Mirihi"],["ruh","Dhivehi Ruh"],["kashikeyo","Kashikeyo"],["bilamagu","Bilamagu"],["mirus","Githeyo Mirus"],["banbukeyo","Banbukeyo"],["dhunburi","Dhunburi"]];
+const SPIRITS = [["kuda_fureytha","Kuda Fureytha"],["santhi_mariyambu","Santhi Mariyambu"],["kashi_handi","Kashi-Handi"],["vigani","Vigani"],["foolhu_dhigu_handi","Foolhu Dhigu Handi"],["safaru_kaiydha","Safaru Kaiydha"],["bodu_fureytha","Bodu Fureytha"]];
+const PLANT_CELLS = [["mirihi",0,0],["ruh",1,1],["kashikeyo",2,3],["bilamagu",3,2],["mirus",4,1],["banbukeyo",0,2],["dhunburi",2,0]];
+const SPIRIT_CELLS = [["kuda_fureytha",0,5.0],["santhi_mariyambu",1,6.1],["kashi_handi",2,5.3],["vigani",3,6.4],["foolhu_dhigu_handi",4,5.4],["safaru_kaiydha",0,7.5],["bodu_fureytha",2,7.6]];
+const KEY = "atoll-size-tuner-v1";
+const ids = ["plants", "spirits", ...PLANTS.map(p => p[0]), ...SPIRITS.map(s => s[0])];
+let vals = Object.fromEntries(ids.map(id => [id, 1]));
+try { Object.assign(vals, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+let view = "phone";
+const frame = document.getElementById("game"), stage = document.getElementById("stage"), msg = document.getElementById("msg");
+const rowsEl = document.getElementById("rows"), out = document.getElementById("out");
+
+const row = (id, name, side) => `<div class="row${side ? " side" : ""}" data-id="${id}"><label for="s-${id}">${name}</label><input type="range" id="s-${id}" min="0.4" max="2" step="0.02"><output></output></div>`;
+rowsEl.innerHTML = "<h2>Whole side</h2>" + row("plants", "All plants", 1) + row("spirits", "All spirits", 1)
+  + "<h2>Plants</h2>" + PLANTS.map(p => row(p[0], p[1])).join("")
+  + "<h2>Spirits</h2>" + SPIRITS.map(s => row(s[0], s[1])).join("");
+
+function apply() {
+  for (const r of rowsEl.querySelectorAll(".row")) {
+    const id = r.dataset.id, v = vals[id];
+    r.querySelector("input").value = v;
+    r.querySelector("output").textContent = v.toFixed(2);
+    r.classList.toggle("changed", Math.abs(v - 1) > 0.001);
+  }
+  if (frame.contentWindow) frame.contentWindow.postMessage({ type: "tuner-size", sizes: vals }, "*");
+  const pad = id => (id + ":").padEnd(20);
+  out.value = "AG.UNIT_SIZE = {\n" + ids.map(id => "  " + pad(id) + vals[id].toFixed(2)).join(",\n") + "\n};";
+  try { localStorage.setItem(KEY, JSON.stringify(vals)); } catch (e) {}
+}
+rowsEl.addEventListener("input", e => {
+  const r = e.target.closest(".row"); if (!r) return;
+  vals[r.dataset.id] = Number(e.target.value); apply();
+});
+
+function fit() {
+  const w = view === "pc" ? 1280 : 874, h = view === "pc" ? 720 : 402;
+  frame.style.width = w + "px"; frame.style.height = h + "px";
+  frame.style.transform = `scale(${stage.clientWidth / w})`;
+}
+new ResizeObserver(fit).observe(stage);
+
+let readyTimer;
+function load() {
+  msg.hidden = false; msg.textContent = "Loading the game…";
+  stage.classList.toggle("pc", view === "pc");
+  fit();
+  frame.src = GAME + "?tuner&t=" + Date.now();
+  clearTimeout(readyTimer);
+  readyTimer = setTimeout(() => { if (!msg.hidden) msg.textContent = "The game did not load. Reload the page."; }, 15000);
+}
+addEventListener("message", ev => {
+  if (ev.source !== frame.contentWindow || !ev.data || ev.data.type !== "tuner-ready") return;
+  frame.contentWindow.postMessage({ type: "tuner-stage", plants: PLANT_CELLS, spirits: SPIRIT_CELLS }, "*");
+  msg.hidden = true; apply();
+});
+
+for (const [btn, v] of [["v-phone", "phone"], ["v-pc", "pc"]]) {
+  document.getElementById(btn).addEventListener("click", () => {
+    view = v;
+    document.getElementById("v-phone").setAttribute("aria-pressed", v === "phone");
+    document.getElementById("v-pc").setAttribute("aria-pressed", v === "pc");
+    load();
+  });
+}
+document.getElementById("reset").addEventListener("click", () => { ids.forEach(id => vals[id] = 1); apply(); });
+document.getElementById("copy").addEventListener("click", async () => {
+  const b = document.getElementById("copy");
+  try { await navigator.clipboard.writeText(out.value); b.textContent = "Copied"; }
+  catch (e) { out.select(); b.textContent = "Select and copy the text below"; }
+  setTimeout(() => b.textContent = "Copy values", 2200);
+});
+apply();
+load();
+}
+</script>
+</body>
+</html>

@@ -1858,7 +1858,7 @@
           prio: 2,
           draw: function () {
             const p = project(pos.x, 0, pos.z);
-            const sc = (p.scale / CAM.refScale) * 1.12;
+            const sc = (p.scale / CAM.refScale) * 1.12 * AG.unitSize(id);
             if (rig) {
               ctx.save();
               ctx.globalAlpha *= 0.52;
@@ -1880,8 +1880,9 @@
         prio: 3,
         draw: function () {
           const p = project(pl.wx, 0, pl.wz);
-          const sc = (p.scale / CAM.refScale) * 1.12;
-          drawGroundShadow(ctx, pl.wx, pl.wz, 0.38, 0.22);
+          const usz = AG.unitSize(pl.type);
+          const sc = (p.scale / CAM.refScale) * 1.12 * usz;
+          drawGroundShadow(ctx, pl.wx, pl.wz, 0.38 * usz, 0.22);
 
           /* Juicy PvZ-feel planting squash-and-stretch thump */
           let popSx = 1, popSy = 1;
@@ -1968,10 +1969,11 @@
           const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
           const pGround = project(e.wx, 0, e.wz);
           const pBody = project(e.wx, wy, e.wz);
-          const sc = (pGround.scale / CAM.refScale) * def.scale * 1.10;
+          const usz = AG.unitSize(e.type);
+          const sc = (pGround.scale / CAM.refScale) * def.scale * 1.10 * usz;
           const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
           const tethering = e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null;
-          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80, 0.27);
+          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80 * usz, 0.27);
 
           if (tethering && !spiritRig) {
             const pStart = project(e.wx - 0.15, 0.48, e.wz);
@@ -2102,7 +2104,7 @@
           if (!rig) return;
           const def = AG.SPIRIT_DEFS[g.type];
           const p = project(g.wx, 0, g.wz);
-          const gsc = (p.scale / CAM.refScale) * def.scale * 1.10;
+          const gsc = (p.scale / CAM.refScale) * def.scale * 1.10 * AG.unitSize(g.type);
           const gb = rig.box || { w: 120, h: 140, ax: 60, ay: 120 };
           drawGraded(ctx, p.x - (gb.ax + 16) * gsc, p.y - (gb.ay + 16) * gsc, (gb.w + 32) * gsc, (gb.h + 32) * gsc, function (c, dx, dy) {
             rig.draw(c, p.x + dx, p.y + dy, gsc, g, t, quiet);
@@ -2121,7 +2123,7 @@
           if (!rig) return;
           const def = AG.SPIRIT_DEFS[drop.type];
           const p = project(drop.wx, 0, drop.wz);
-          const sc = (p.scale / CAM.refScale) * def.scale * 1.10;
+          const sc = (p.scale / CAM.refScale) * def.scale * 1.10 * AG.unitSize(drop.type);
           rig.drawFallenPart(ctx, p.x, p.y, sc, drop, (t - drop.at) / AG.SPIRIT_ARMOR_FALL_TIME);
         }
       });
