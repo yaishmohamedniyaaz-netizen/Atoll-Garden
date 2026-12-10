@@ -223,7 +223,7 @@
   AG.PLANT_IDLE = {
     mirihi:    { rate: 1.25, breath: 0.034, tilt: 0.03, sway: 2.3 },
     ruh:       { rate: 0.85, breath: 0.018, tilt: 0.016, sway: 1.5 }, /* a tall palm moves slower and squashes less */
-    kashikeyo: { rate: 0.8, breath: 0.022, tilt: 0.012, sway: 1.7 },
+    /* kashikeyo: none, so it stands as it did before Dec 10 (Yaish asked for the previous Kashikeyo back) */
     bilamagu:  { rate: 1.1, breath: 0.027, tilt: 0.024, sway: 2.0, throwPart: "fruit-right", regrowAt: 0.5 },
     banbukeyo: { rate: 0.9, breath: 0.021, tilt: 0.018, sway: 1.9, throwPart: "fruit-right", regrowAt: 0.8 },
     mirus:     { rate: 1.6, breath: 0.032, tilt: 0.018, sway: 1.6 },
