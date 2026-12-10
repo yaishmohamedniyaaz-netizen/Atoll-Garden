@@ -1559,6 +1559,129 @@
   }
 
 
+  const CART_R = 0.24;
+  const CART_HALF_TRACK = 0.26;
+  const CART_REAR = -0.33;
+  const CART_FRONT = 0.40;
+  const CART_TILLER_LEN = 0.59;
+
+  /* Planting squash-and-stretch thump, shared by the plant and its shadow. */
+  const popOut = { sx: 1, sy: 1 };
+  function plantPop(pl, quiet) {
+    popOut.sx = 1; popOut.sy = 1;
+    if (pl.spawnPop > 0 && !quiet) {
+      const u = 1 - pl.spawnPop; // 0 -> 1 over ~0.30s
+      const wave = Math.sin(u * Math.PI * 2.0) * (1 - u);
+      popOut.sx = 1 + 0.24 * Math.exp(-u * 5) - 0.16 * wave;
+      popOut.sy = 1 - 0.22 * Math.exp(-u * 5) + 0.19 * wave;
+    }
+    return popOut;
+  }
+
+  /* Health pills show for a few seconds after the last change, then fade away. */
+  const hpSeen = new WeakMap();
+  function hpPillAlpha(unit, value, t) {
+    let rec = hpSeen.get(unit);
+    if (!rec) { rec = { v: value, at: t }; hpSeen.set(unit, rec); }
+    else if (rec.v !== value) { rec.v = value; rec.at = t; }
+    else if (t < rec.at) rec.at = t;
+    return Math.max(0, Math.min(1, 1 - (t - rec.at - 2.8) / 0.7));
+  }
+
+  /* ------------------------------------------------------------------------
+     6S. Cast shadows and ground light (src/fx.js). One pass under every unit:
+         each rig is drawn again, sheared flat away from the light of the
+         current time of day, then the whole layer is multiplied onto the yard.
+     ------------------------------------------------------------------------ */
+  function drawCastShadows(ctx, state, sprites, painted) {
+    const FX = AG.FX;
+    if (!FX) return;
+    const t = state.time;
+    const quiet = Boolean(quietPlants && quietPlants.matches);
+    const view = AG.VIEW || { padL: 0, padR: 0 };
+    const light = painted && AG.Backdrop && AG.Backdrop.light ? AG.Backdrop.light() : null;
+    FX.shadowBegin(scrollPx() - view.padL - 6, AG.CONFIG.PIXEL_W + view.padL + view.padR + 12, AG.CONFIG.PIXEL_H, light);
+
+    for (let i = 0; i < state.gaadiyaas.length; i++) {
+      const g = state.gaadiyaas[i];
+      if (!g.active) continue;
+      const bounceY = g.rolling ? Math.abs(Math.sin(t * 20)) * 0.025 : 0;
+      const zNear = g.wz + CART_HALF_TRACK;
+      if (paintedCartSprite) {
+        const near = project(g.wx, bounceY, zNear);
+        const width = (CART_FRONT - CART_REAR + CART_TILLER_LEN) * near.scale;
+        const left = -width * (251 / 372);
+        const top = project(g.wx, 2 * CART_R + bounceY, g.wz - CART_HALF_TRACK).y - near.y;
+        FX.shadowCast(project, g.wx, 0, zNear, function (c) {
+          c.drawImage(paintedCartSprite, left, top * 0.74, width, -top * 0.74);
+        });
+      } else {
+        FX.shadowBlob(project, g.wx, 0, g.wz, 0.5, 0.34, 1);
+      }
+    }
+
+    for (let i = 0; i < state.plants.length; i++) {
+      const pl = state.plants[i];
+      const usz = AG.unitSize(pl.type);
+      FX.shadowBlob(project, pl.wx, 0, pl.wz, 0.36 * usz, 0.21 * usz, 1);
+      const rig = AG.RIGS && AG.RIGS[pl.type];
+      if (!rig) continue;
+      const p = project(pl.wx, 0, pl.wz);
+      const sc = (p.scale / CAM.refScale) * 1.12 * usz;
+      const pop = plantPop(pl, quiet);
+      const psx = pop.sx, psy = pop.sy;
+      FX.shadowCast(project, pl.wx, 0, pl.wz, function (c) {
+        if (psx !== 1 || psy !== 1) c.scale(psx, psy);
+        rig.draw(c, 0, 0, sc, pl, t, quiet);
+      });
+    }
+
+    for (let i = 0; i < state.spirits.length; i++) {
+      const e = state.spirits[i];
+      const def = AG.SPIRIT_DEFS[e.type];
+      const wy = e.vaultTimer > 0 ? Math.sin((e.vaultTimer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
+      const usz = AG.unitSize(e.type);
+      const pG = project(e.wx, 0, e.wz);
+      const sc = (pG.scale / CAM.refScale) * def.scale * 1.10 * usz;
+      FX.shadowBlob(project, e.wx, wy, e.wz, def.width * 0.6 * usz * (1 + wy * 0.25), 0.2 * usz, 1 / (1 + wy * 1.5));
+      const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
+      if (spiritRig) {
+        FX.shadowCast(project, e.wx, wy, e.wz, function (c) { spiritRig.draw(c, 0, 0, sc, e, t, quiet); });
+      }
+    }
+
+    const ghosts = state.spiritGhosts || [];
+    for (let i = 0; i < ghosts.length; i++) {
+      const g = ghosts[i];
+      const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[g.type];
+      if (!rig) continue;
+      const def = AG.SPIRIT_DEFS[g.type];
+      const p = project(g.wx, 0, g.wz);
+      const gsc = (p.scale / CAM.refScale) * def.scale * 1.10 * AG.unitSize(g.type);
+      FX.shadowCast(project, g.wx, 0, g.wz, function (c) { rig.draw(c, 0, 0, gsc, g, t, quiet); });
+    }
+
+    for (let i = 0; i < state.projectiles.length; i++) {
+      const pr = state.projectiles[i];
+      const big = pr.kind === "banbukeyo" || pr.kind === "kaashi";
+      const fade = pr.rebound ? Math.max(0, Math.min(1, (pr.rebound.duration - (pr.rebound.age || 0)) / 0.17)) : 1;
+      FX.shadowBlob(project, pr.wx, pr.wy, pr.wz, big ? 0.19 : 0.14, big ? 0.13 : 0.10, fade * 0.95 / (1 + pr.wy * 0.35));
+    }
+
+    FX.shadowEnd(ctx, t);
+
+    /* The Iru lights the sand under it. */
+    const pool = light && light.pool ? light.pool : [255, 226, 150];
+    for (let i = 0; i < state.irus.length; i++) {
+      const orb = state.irus[i];
+      if (orb.collecting) continue;
+      const near = Math.max(0, Math.min(1, 1 - (orb.wy - 0.3) / 2.4));
+      if (near <= 0) continue;
+      const blink = orb.life < 2 ? 0.6 : 1;
+      FX.lightPool(ctx, project, orb.wx, orb.wz, (orb.value >= 50 ? 0.74 : 0.62) * (1.3 - 0.3 * near), 0.62 * near * near * blink, pool);
+    }
+  }
+
   function renderDepthSortedWorldAndEntities(ctx, state, sprites, painted) {
     const drawList = [];
     const t = state.time;
@@ -1623,12 +1746,7 @@
     /* 6A. Left-Edge Gaadiyaa Carts (v2: true 3D projected circular wheel planes
        on one common Z-axis axle, thin open 4-slat platform at hub height,
        separate tapering tiller with single joint, tiny wheel contact shadows) */
-    const CART_R = 0.24;
-    const CART_HALF_TRACK = 0.26;
-    const CART_REAR = -0.33;
-    const CART_FRONT = 0.40;
     const CART_BEAM_HALF_Z = 0.21;
-    const CART_TILLER_LEN = 0.59;
 
     function drawWheelContactShadow(wx, wz, isFar) {
       const p = project(wx, 0, wz);
@@ -1882,16 +2000,11 @@
           const p = project(pl.wx, 0, pl.wz);
           const usz = AG.unitSize(pl.type);
           const sc = (p.scale / CAM.refScale) * 1.12 * usz;
-          drawGroundShadow(ctx, pl.wx, pl.wz, 0.38 * usz, 0.22);
+          if (!AG.FX) drawGroundShadow(ctx, pl.wx, pl.wz, 0.38 * usz, 0.22);
 
           /* Juicy PvZ-feel planting squash-and-stretch thump */
-          let popSx = 1, popSy = 1;
-          if (pl.spawnPop > 0 && !quiet) {
-            const u = 1 - pl.spawnPop; // 0 -> 1 over ~0.30s
-            const wave = Math.sin(u * Math.PI * 2.0) * (1 - u);
-            popSx = 1 + 0.24 * Math.exp(-u * 5) - 0.16 * wave;
-            popSy = 1 - 0.22 * Math.exp(-u * 5) + 0.19 * wave;
-          }
+          const pop = plantPop(pl, quiet);
+          const popSx = pop.sx, popSy = pop.sy;
           const rig = AG.RIGS && AG.RIGS[pl.type];
           if (rig) {
             const rb = rig.box || { w: 90, h: 100, ax: 45, ay: 85 };
@@ -1933,26 +2046,15 @@
             drawActingPlant(ctx, img, sp.ax, sp.ay, p.x, p.y, sc, { sx: act.sx * popSx, sy: act.sy * popSy, shear: act.shear });
           }
 
-          if (pl.chilledTimer > 0) {
-            ctx.fillStyle = "rgba(116, 224, 198, 0.58)";
-            ctx.fillRect(Math.round(p.x - 10), Math.round(p.y - 3), 20, 2);
-          }
-          if (pl.hushTimer > 0) {
-            ctx.fillStyle = "#e8d6ff";
-            ctx.fillRect(Math.round(p.x - 6), Math.round(p.y - 38 * sc), 12, 3);
-            ctx.fillStyle = "#4b2478";
-            ctx.fillRect(Math.round(p.x - 5), Math.round(p.y - 37 * sc), 10, 1);
-          }
+          const FX = AG.FX;
+          if (pl.chilledTimer > 0) FX.chillMark(ctx, p.x, p.y, 17 * sc, t);
+          if (pl.hushTimer > 0) FX.hushMark(ctx, p.x + 2 * sc, p.y - ((rig && rig.height) || 36) * sc - 7, quiet ? 0 : t);
 
           if (pl.hp < pl.maxHp && pl.type !== "dhunburi") {
-            const bw = Math.round(24 * sc);
-            const bx = Math.round(p.x - bw / 2);
-            const by = Math.round(p.y + 3);
             const pct = Math.max(0, pl.hp / pl.maxHp);
-            ctx.fillStyle = VAL.lacquer;
-            ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
-            ctx.fillStyle = pct > 0.5 ? "#71bf5e" : pct > 0.25 ? VAL.turmeric : VAL.vermilion;
-            ctx.fillRect(bx, by, Math.round(bw * pct), 2);
+            FX.healthPill(ctx, p.x, p.y + 3.5, Math.round(22 * sc),
+              [{ pct: pct, color: pct > 0.5 ? "#7ccf5f" : pct > 0.25 ? VAL.turmeric : VAL.vermilion }],
+              hpPillAlpha(pl, pl.hp, t));
           }
         }
       });
@@ -1973,7 +2075,7 @@
           const sc = (pGround.scale / CAM.refScale) * def.scale * 1.10 * usz;
           const spiritRig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type];
           const tethering = e.type === "foolhu_dhigu_handi" && e.tetherTimer > 0 && e.tetherTargetX !== null;
-          drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80 * usz, 0.27);
+          if (!AG.FX) drawGroundShadow(ctx, e.wx, e.wz, def.width * 0.80 * usz, 0.27);
 
           if (tethering && !spiritRig) {
             const pStart = project(e.wx - 0.15, 0.48, e.wz);
@@ -2066,28 +2168,18 @@
             ctx.restore();
           }
 
+          /* Marks ride the rig's real top (painted height), not the old sprite frame. */
+          const topH = spiritRig && spiritRig.height ? spiritRig.height : sp.h;
           if (e.stunTimer > 0) {
-            const sy = Math.round(pBody.y - sp.h * sc * 0.95);
-            const sx = Math.round(pBody.x + Math.sin(t * 10) * 8);
-            ctx.fillStyle = VAL.turmeric;
-            ctx.fillRect(sx - 2, sy, 3, 3);
-            ctx.fillRect(Math.round(pBody.x - Math.sin(t * 10) * 8), sy + 2, 2, 2);
+            AG.FX.stunStars(ctx, pBody.x, pBody.y - topH * sc - 1, 9 * sc, quiet ? 0.4 : t);
           }
+          if (e.slowTimer > 0) AG.FX.chillMark(ctx, pGround.x, pGround.y, def.width * 26 * sc, t);
 
           if (e.hp < e.maxHp || (e.maxArmor > 0 && e.armor < e.maxArmor)) {
-            const bw = Math.round(24 * sc);
-            const bx = Math.round(pBody.x - bw / 2);
-            /* Bar rides the rig's real top (painted height), not the old sprite frame. */
-            const topH = spiritRig && spiritRig.height ? spiritRig.height : sp.h;
-            const by = Math.round(pBody.y - topH * sc - 5);
-            ctx.fillStyle = VAL.lacquer;
-            ctx.fillRect(bx - 1, by - 1, bw + 2, e.maxArmor > 0 ? 6 : 4);
-            ctx.fillStyle = VAL.vermilion;
-            ctx.fillRect(bx, by, Math.round(bw * Math.max(0, e.hp / e.maxHp)), 2);
-            if (e.maxArmor > 0 && e.armor > 0) {
-              ctx.fillStyle = VAL.ivory;
-              ctx.fillRect(bx, by + 2, Math.round(bw * (e.armor / e.maxArmor)), 2);
-            }
+            const bars = [{ pct: e.hp / e.maxHp, color: VAL.vermilion }];
+            if (e.maxArmor > 0) bars.push({ pct: e.armor / e.maxArmor, color: VAL.ivory });
+            AG.FX.healthPill(ctx, pBody.x, pBody.y - topH * sc - (e.stunTimer > 0 ? 11 : 6), Math.round(22 * sc), bars,
+              hpPillAlpha(e, e.hp + (e.armor || 0), t));
           }
         }
       });
@@ -2142,14 +2234,18 @@
             const age = pr.rebound?.age || 0;
             ctx.save();
             if (pr.rebound) ctx.globalAlpha *= Math.min(1, (pr.rebound.duration - age) / 0.17);
-            drawGroundShadow(ctx, pr.wx, pr.wz, 0.12, 0.10);
+            if (!AG.FX) drawGroundShadow(ctx, pr.wx, pr.wz, 0.12, 0.10);
             const spin = quietPlants && quietPlants.matches ? 0 : pr.elapsed * 8 - age * 16;
             const heavy = pr.kind === "kaashi";
             AG.RIGS.ruh.drawCoconut(ctx, pAir.x, pAir.y, sc * (heavy ? 1.81 : 1.64), spin, heavy);
             ctx.restore();
             return;
           }
-          drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
+          if (!AG.FX) drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
+          /* Thrown fruit is the plant's own painted fruit, tumbling. */
+          const fruitRig = AG.RIGS && AG.RIGS[pr.kind];
+          const tumble = quiet ? 0 : (pr.elapsed !== undefined ? pr.elapsed * 7.5 : pr.wx * 4.2);
+          if (fruitRig && fruitRig.drawPart && fruitRig.drawPart(ctx, "fruit-right", pAir.x, pAir.y, sc * (pr.kind === "banbukeyo" ? 1.02 : 1.55), tumble)) return;
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);
           if (pr.kind === "mirus") {
@@ -2228,165 +2324,43 @@
   function drawIruOrbs(ctx, state, sprites) {
     const t = state.time;
     const quiet = Boolean(quietPlants && quietPlants.matches);
+    const FX = AG.FX;
     for (let i = 0; i < state.irus.length; i++) {
       const orb = state.irus[i];
+      /* Once collected the page draws the flight to the bank, above the HUD (game.js). */
+      if (orb.collecting && orb.domFly) continue;
       const p = orb.collecting
         ? { x: orb.sx, y: orb.sy, scale: CAM.refScale }
         : project(orb.wx, orb.wy, orb.wz);
       const isDouble = orb.value >= 50;
-      const pulse = quiet ? 1 : 1 + Math.sin(t * 5.2 + orb.phase) * 0.08;
-      let sc = orb.collecting
-        ? (0.95 + (orb.collectPop || 0) * 0.45) * (isDouble ? 1.12 : 1.0)
-        : (p.scale / CAM.refScale) * (isDouble ? 1.24 : 1.10) * pulse;
-      let sx = sc, sy = sc;
+      const breathe = quiet ? 1 : 1 + Math.sin(t * 2.6 + orb.phase) * 0.045;
+      const sc = orb.collecting
+        ? 0.95 + (orb.collectPop || 0) * 0.45
+        : (p.scale / CAM.refScale) * 1.12 * breathe;
+      let sx = 1, sy = 1;
       if (!orb.collecting && orb.bounceTimer > 0 && !quiet) {
         const b = Math.sin(orb.bounceTimer * Math.PI * 3.5) * orb.bounceTimer;
-        sx *= 1 + b * 0.24;
-        sy *= 1 - b * 0.22;
+        sx = 1 + b * 0.24;
+        sy = 1 - b * 0.22;
       }
-      if (!orb.collecting && p.y > -4) {
-        const shAlpha = Math.max(0.08, Math.min(1, 1 - (orb.wy - 0.34) / 2.7));
-        ctx.save();
-        ctx.globalAlpha = shAlpha;
-        drawGroundShadow(ctx, orb.wx, orb.wz, isDouble ? 0.25 : 0.21, 0.14);
-        ctx.restore();
-      }
-      const sp = sprites.iru[Math.floor(t * 4 + orb.phase) & 1];
-      const fade = !orb.collecting && orb.life < 2 ? Math.max(0.35, 0.5 + 0.5 * Math.sin(t * 16)) : 1;
-
-      /* Warm golden Maldivian Iru sunlight halo behind the orb so it invites tapping */
-      ctx.save();
-      ctx.globalAlpha = fade * (orb.collecting ? 0.72 : 0.85);
-      const glowR = (isDouble ? 24 : 19) * sc;
-      const grd = ctx.createRadialGradient(p.x, p.y, glowR * 0.12, p.x, p.y, glowR);
-      grd.addColorStop(0, isDouble ? "rgba(255, 248, 178, 0.72)" : "rgba(255, 236, 138, 0.55)");
-      grd.addColorStop(0.55, "rgba(255, 198, 66, 0.22)");
-      grd.addColorStop(1, "rgba(255, 180, 42, 0)");
-      ctx.fillStyle = grd;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
-      ctx.fill();
-
-      /* Soft rotating sunbeams on uncollected orbs */
-      if (!orb.collecting && !quiet) {
-        ctx.translate(p.x, p.y);
-        ctx.rotate(t * 0.75 + orb.phase);
-        ctx.fillStyle = isDouble ? "rgba(255, 244, 168, 0.30)" : "rgba(255, 234, 146, 0.20)";
-        for (let r = 0; r < 8; r++) {
-          ctx.rotate(Math.PI / 4);
-          ctx.beginPath();
-          ctx.moveTo(-1.8 * sc, 6 * sc);
-          ctx.lineTo(0, (isDouble ? 19 : 15) * sc);
-          ctx.lineTo(1.8 * sc, 6 * sc);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-
-      /* Crisp hand-inked Maldivian Iru sun orb matching the painted world & vector rigs */
-      ctx.save();
-      ctx.globalAlpha = fade;
-      ctx.translate(p.x, p.y);
-      ctx.scale(sx, sy);
-
-      const spin = quiet ? 0 : t * 0.55 + orb.phase;
-      const outerR = isDouble ? 13.8 : 11.8;
-      const innerR = isDouble ? 9.6 : 8.2;
-      const coreR = isDouble ? 8.0 : 6.9;
-
-      /* 8-point golden Maldivian sun star with warm cartoon ink outline */
-      ctx.save();
-      ctx.rotate(spin);
-      ctx.beginPath();
-      for (let k = 0; k < 16; k++) {
-        const ang = (k * Math.PI) / 8;
-        const rad = (k & 1) === 0 ? outerR : innerR;
-        const px = Math.cos(ang) * rad;
-        const py = Math.sin(ang) * rad;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fillStyle = isDouble ? "#ffcf48" : "#f5ba3b";
-      ctx.fill();
-      ctx.strokeStyle = "#522b12";
-      ctx.lineWidth = 1.25;
-      ctx.lineJoin = "round";
-      ctx.stroke();
-      ctx.restore();
-
-      /* Warm golden sun disc */
-      ctx.beginPath();
-      ctx.arc(0, 0, coreR, 0, Math.PI * 2);
-      const discGrd = ctx.createRadialGradient(-coreR * 0.28, -coreR * 0.3, coreR * 0.1, 0, 0, coreR);
-      discGrd.addColorStop(0, "#fff8cf");
-      discGrd.addColorStop(0.55, "#ffd452");
-      discGrd.addColorStop(1, "#e89224");
-      ctx.fillStyle = discGrd;
-      ctx.fill();
-      ctx.strokeStyle = "#8a4a17";
-      ctx.lineWidth = 1.05;
-      ctx.stroke();
-
-      /* Crisp upper-left sunlit crescent glint */
-      ctx.beginPath();
-      ctx.arc(-coreR * 0.12, -coreR * 0.12, coreR * 0.62, Math.PI * 1.08, Math.PI * 1.72);
-      ctx.strokeStyle = "rgba(255, 252, 224, 0.88)";
-      ctx.lineWidth = 1.35;
-      ctx.lineCap = "round";
-      ctx.stroke();
-
-      /* Center four-point warm sparkle */
-      ctx.fillStyle = "#fffbe0";
-      ctx.beginPath();
-      const sr = coreR * 0.38;
-      ctx.moveTo(0, -sr);
-      ctx.quadraticCurveTo(sr * 0.18, -sr * 0.18, sr, 0);
-      ctx.quadraticCurveTo(sr * 0.18, sr * 0.18, 0, sr);
-      ctx.quadraticCurveTo(-sr * 0.18, sr * 0.18, -sr, 0);
-      ctx.quadraticCurveTo(-sr * 0.18, -sr * 0.18, 0, -sr);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.restore();
-
+      /* A landed Iru floats a little; it never spins. */
+      const hover = !orb.collecting && orb.landed && !quiet ? Math.sin(t * 2.1 + orb.phase * 1.7) * 1.4 * sc : 0;
+      const fade = !orb.collecting && orb.life < 2 ? 0.6 + 0.4 * Math.sin(t * 14) : 1;
+      FX.drawIru(ctx, p.x, p.y + hover, sc, t, { phase: orb.phase, double: isDouble, quiet: quiet, alpha: fade, sx: sx, sy: sy });
       orb.lastSx = p.x;
-      orb.lastSy = p.y;
+      orb.lastSy = p.y + hover;
     }
   }
 
   function drawParticlesAndBanner(ctx, state) {
+    const FX = AG.FX;
     for (let i = 0; i < state.particles.length; i++) {
       const pt = state.particles[i];
       const p = project(pt.wx, pt.wy, pt.wz);
       if (!p.visible) continue;
       const ratio = Math.max(0, Math.min(1, pt.life / pt.maxLife));
       const sz = Math.max(1.2, pt.size * (p.scale / CAM.refScale));
-      ctx.globalAlpha = ratio;
-      ctx.fillStyle = pt.color;
-      if (pt.ring) {
-        const grow = 1 + (1 - ratio) * 2.2;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, sz * grow * 1.4, sz * grow * 0.56, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = pt.color;
-        ctx.lineWidth = Math.max(0.8, 2.1 * ratio);
-        ctx.stroke();
-      } else if (pt.puff) {
-        const puffR = sz * (0.75 + (1 - ratio) * 0.85);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, puffR, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (pt.water) {
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, sz * 0.78, sz * 0.38, Math.atan2(-pt.vy, pt.vx), 0, Math.PI * 2);
-        ctx.strokeStyle = "#6f766c";
-        ctx.lineWidth = 0.7;
-        ctx.stroke();
-        ctx.fill();
-      } else {
-        ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
-      }
+      FX.drawParticle(ctx, pt, p, sz, ratio, state.time);
     }
     ctx.globalAlpha = 1;
 
@@ -2794,6 +2768,7 @@
       drawBackCoralWall3D(ctx);
       drawVerandaBaseAndWalls3D(ctx);
     }
+    drawCastShadows(ctx, state, sprites, painted);
     if (STYLE === "hybrid") drawPixelLayer(ctx, function (c) { renderDepthSortedWorldAndEntities(c, state, sprites, painted); });
     else renderDepthSortedWorldAndEntities(ctx, state, sprites, painted);
     if (!painted) {

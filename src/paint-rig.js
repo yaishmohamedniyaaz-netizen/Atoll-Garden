@@ -5,8 +5,12 @@
   const { clamp01, blink } = RigKit;
   const density = 4;
   const idleDensity = 2;
-  const idleSteps = 36;
+  const idleSteps = 48;
+  const idlePad = 7; /* rig px of room around the box so the livelier idle is not clipped */
   const circle = Math.PI * 2;
+  /* How lively a plant stands (AG.PLANT_IDLE in data.js can set each plant). Spirits keep the old small values. */
+  const PLANT_LOOK = { rate: 1, breath: 0.028, tilt: 0.022, sway: 1.8 };
+  const SPIRIT_LOOK = { rate: 1, breath: 0.015, tilt: 0.014, sway: 1 };
 
   /* Part images (PvZ-style cutout rigs): a layer with `img` is one painted PNG placed at `bounds` in
      the rig's source space instead of traced paths. Images load async; a layer is not cached until ready. */
@@ -84,6 +88,8 @@
   function registerPainting(config, art) {
     const { id, name, height, action, kind, hitBlink = 1 } = config;
     const { scale, ground, box } = art;
+    const AGX = global.AtollGarden;
+    const look = kind === "spirit" ? SPIRIT_LOOK : Object.assign({}, PLANT_LOOK, AGX.PLANT_IDLE && AGX.PLANT_IDLE[id]);
     const layers = art.layers.map(layer => ({
       ...layer,
       px: (layer.pivot[0] - ground[0]) * scale,
@@ -101,11 +107,11 @@
       demo.push({ label: "Damage · " + Math.round(threshold * 100) + "% HP", pose: { hp: threshold - 0.01, maxHp: 1 }, t: 0.6 });
     }
 
-    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0, tint = null, swayGain = 1, hide = null, alpha = 1 }) {
+    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0, tint = null, swayGain = look.sway, hide = null, alpha = 1, grow = null }) {
       const body = motion?.body || action?.body || {};
-      const breath = idle ? 0.015 * Math.sin(phase * 2) : 0;
+      const breath = idle ? look.breath * Math.sin(phase * 2) : 0;
       const shake = (body.shake || 0) * Math.sin(t * 53) * amount;
-      const tilt = idle ? 0.014 * Math.sin(phase) : 0;
+      const tilt = idle ? look.tilt * Math.sin(phase) : 0;
       ctx.save();
       if (alpha < 1) ctx.globalAlpha *= alpha;
       ctx.translate(x, y);
@@ -122,12 +128,13 @@
         hidden[i] = layer.detached || hidden[layer.parent] || hp < (layer.hideBelow || 0) || Boolean(hide?.[layer.id]);
         if (hidden[i]) continue;
         const k = motion?.parts?.[layer.id] || action?.parts?.[layer.id] || {};
+        const g = grow && grow[layer.id] !== undefined ? grow[layer.id] : 1;
         transforms[i] = {
           angle: (idle ? swayGain * layer.sway * Math.sin(phase - layer.depth * 0.53) : 0) + (k.angle || 0) * amount,
           dx: (k.x || 0) * amount,
           dy: (k.y || 0) * amount,
-          sx: 1 + (k.sx || 0) * amount,
-          sy: (layer.blink ? open : 1) * (1 + (k.sy || 0) * amount)
+          sx: g * (1 + (k.sx || 0) * amount),
+          sy: g * (layer.blink ? open : 1) * (1 + (k.sy || 0) * amount)
         };
       }
       function apply(i) {
@@ -165,9 +172,9 @@
       // Keep the common board pose to one blit. Preview zooms and actions still use the individual parts.
       idleFrames ||= Array.from({ length: idleSteps }, (_, i) => {
         const frame = document.createElement("canvas");
-        frame.width = box.w * idleDensity;
-        frame.height = box.h * idleDensity;
-        paint(frame.getContext("2d"), box.ax * idleDensity, box.ay * idleDensity, idleDensity,
+        frame.width = (box.w + idlePad * 2) * idleDensity;
+        frame.height = (box.h + idlePad * 2) * idleDensity;
+        paint(frame.getContext("2d"), (box.ax + idlePad) * idleDensity, (box.ay + idlePad) * idleDensity, idleDensity,
           { idle: true, phase: i * circle / idleSteps });
         return frame;
       });
@@ -175,7 +182,7 @@
       const frame = idleFrames[(step % idleSteps + idleSteps) % idleSteps];
       ctx.save();
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(frame, x - box.ax * size, y - box.ay * size, box.w * size, box.h * size);
+      ctx.drawImage(frame, x - (box.ax + idlePad) * size, y - (box.ay + idlePad) * size, (box.w + idlePad * 2) * size, (box.h + idlePad * 2) * size);
       ctx.restore();
     }
 
@@ -190,6 +197,26 @@
       box,
       demo,
       action: null,
+      /* where each piece sits (rig px from the feet, y up is negative), for effects in game code */
+      parts: layers.map(layer => {
+        const [l, t0, r, b] = layer.bounds;
+        return { id: layer.id, hideBelow: layer.hideBelow || 0, x: ((l + r) / 2 - ground[0]) * scale, y: ((t0 + b) / 2 - ground[1]) * scale };
+      }),
+      /* One painted piece on its own, centred on (x, y): thrown fruit, a key knocked off. */
+      drawPart(ctx, partId, x, y, size, angle) {
+        const layer = layers.find(l => l.id === partId);
+        if (!layer) return false;
+        const tile = layer.tile ||= cacheLayer(layer, scale, ground);
+        if (!tile) return false;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle || 0);
+        ctx.scale(size, size);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(tile.canvas, -tile.w / 2, -tile.h / 2, tile.w, tile.h);
+        ctx.restore();
+        return true;
+      },
       drawDetached(ctx, id, x, y, size, angle, hit, filter = "none") {
         const layer = detached.get(id);
         const tile = layer.tile ||= cacheLayer(layer, scale, ground);
@@ -211,18 +238,29 @@
       draw(ctx, x, y, size, pl, t, quiet, hit) {
         const rest = pl.paintRest === true;
         const idle = !quiet && !rest;
-        const phase = t * 1.7 + (pl.bobPhase || 0) * 2.3;
+        const phase = t * 1.7 * look.rate + (pl.bobPhase || 0) * 2.3;
         const timerAmount = rest ? 0 : actionAmount(action, pl);
         const motion = !rest && this.action?.(pl, t, quiet, timerAmount);
         if (motion?.hide) return;
         const amount = (motion?.amount ?? timerAmount) * (quiet ? (motion?.quietGain ?? 0.38) : 1);
         const open = idle ? blink(t, pl, 3.9, quiet) : 1;
         const hp = pl.maxHp > 0 ? pl.hp / pl.maxHp : 1;
-        if (idle && size <= idleDensity && !hit && !amount && !motion && open === 1 && hp >= 1 && layers.every(imageReady)) {
+        /* A thrown fruit leaves the plant, then grows back with a small pop. */
+        let hide = motion?.hiddenParts, grow = null;
+        if (look.throwPart && !rest && pl.lastShotAt !== undefined) {
+          const since = t - pl.lastShotAt;
+          const back = look.regrowAt || 0.6;
+          if (since >= 0 && since < back) hide = Object.assign({ [look.throwPart]: true }, hide);
+          else if (since >= back && since < back + 0.32) {
+            const u = (since - back) / 0.32;
+            grow = { [look.throwPart]: quiet ? 1 : 1 + 0.28 * Math.sin(u * Math.PI) - (1 - u) * (1 - u) };
+          }
+        }
+        if (idle && size <= idleDensity && !hit && !amount && !motion && !hide && !grow && open === 1 && hp >= 1 && layers.every(imageReady)) {
           drawIdle(ctx, x, y, size, phase);
           return;
         }
-        paint(ctx, x, y, size, { idle, phase, hp, open: Math.min(open, motion?.open ?? 1, hit ? hitBlink : 1), hit, amount, motion, t, hide: motion?.hiddenParts });
+        paint(ctx, x, y, size, { idle, phase, hp, open: Math.min(open, motion?.open ?? 1, hit ? hitBlink : 1), hit, amount, motion, t, hide, grow });
       }
     });
   }

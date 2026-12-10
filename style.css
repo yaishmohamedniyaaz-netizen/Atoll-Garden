@@ -2146,3 +2146,24 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 /* layout-top: the wave meter sits at the left edge, so hang its quick actions
    off its left side instead of its right (Collect Iru was cut off). */
 .layout-top .stage-actions { right: auto !important; left: 0 !important; }
+
+
+/* --------------------------------------------------------------------------
+   Fable wave 1: collected Iru flies to the bank above the HUD
+   -------------------------------------------------------------------------- */
+#iru-fly-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.iru-fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  filter: drop-shadow(0 0 4px rgba(255, 222, 110, 0.95)) drop-shadow(0 0 11px rgba(255, 190, 60, 0.6));
+}

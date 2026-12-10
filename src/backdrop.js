@@ -263,12 +263,12 @@
      shadows run toward the viewer and slightly left. Noon is short. The storm is overcast, so
      only the contact blob is left. */
   const LIGHTS = {
-    hendhunu:   { dx: -0.30, dz: 0.95, len: 0.74, a: 0.30, contact: 0.26, r: 96, g: 44, b: 40, pool: [255, 222, 140], flicker: 0 },
-    mendhuru:   { dx: -0.34, dz: 0.94, len: 0.30, a: 0.30, contact: 0.30, r: 92, g: 62, b: 44, pool: [255, 236, 170], flicker: 0 },
-    hulhangu:   { dx: -0.20, dz: 0.98, len: 0.10, a: 0.16, contact: 0.30, r: 24, g: 30, b: 40, pool: [255, 226, 150], flicker: 0 },
-    maghrib:    { dx: -0.30, dz: 0.95, len: 0.82, a: 0.34, contact: 0.26, r: 70, g: 18, b: 44, pool: [255, 206, 130], flicker: 0 },
-    handhuvaru: { dx: -0.46, dz: 0.89, len: 0.62, a: 0.34, contact: 0.28, r: 14, g: 16, b: 52, pool: [255, 228, 160], flicker: 0 },
-    fireland:   { dx: -0.26, dz: 0.96, len: 0.66, a: 0.32, contact: 0.30, r: 34, g: 8, b: 10, pool: [255, 190, 110], flicker: 1 }
+    hendhunu:   { dx: -0.34, dz: 0.94, len: 0.50, a: 0.40, contact: 0.30, r: 92, g: 44, b: 66, pool: [255, 222, 140], flicker: 0 },
+    mendhuru:   { dx: -0.30, dz: 0.95, len: 0.27, a: 0.38, contact: 0.32, r: 78, g: 52, b: 50, pool: [255, 236, 170], flicker: 0 },
+    hulhangu:   { dx: -0.20, dz: 0.98, len: 0.12, a: 0.24, contact: 0.32, r: 24, g: 30, b: 40, pool: [255, 226, 150], flicker: 0 },
+    maghrib:    { dx: -0.36, dz: 0.93, len: 0.56, a: 0.42, contact: 0.30, r: 64, g: 18, b: 54, pool: [255, 206, 130], flicker: 0 },
+    handhuvaru: { dx: -0.46, dz: 0.89, len: 0.46, a: 0.44, contact: 0.32, r: 10, g: 14, b: 54, pool: [255, 228, 160], flicker: 0 },
+    fireland:   { dx: -0.30, dz: 0.95, len: 0.50, a: 0.40, contact: 0.32, r: 30, g: 6, b: 10, pool: [255, 190, 110], flicker: 1 }
   };
   const lightOut = { dx: 0, dz: 1, len: 0.5, a: 0.3, contact: 0.28, r: 60, g: 40, b: 40, pool: [255, 222, 140], flicker: 0 };
   function light() {

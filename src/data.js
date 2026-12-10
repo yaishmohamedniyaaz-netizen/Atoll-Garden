@@ -202,6 +202,19 @@
     kuda_fureytha: 1, santhi_mariyambu: 1, kashi_handi: 1, vigani: 1,
     foolhu_dhigu_handi: 1, safaru_kaiydha: 1, bodu_fureytha: 1
   };
+  /* How each plant stands (drawing only). rate: speed of the idle loop. breath: squash and
+     stretch. tilt: lean from the root. sway: how far leaves and flowers swing.
+     throwPart: the painted piece that leaves the plant when it shoots, and regrowAt: seconds
+     until it grows back. */
+  AG.PLANT_IDLE = {
+    mirihi:    { rate: 1.25, breath: 0.034, tilt: 0.03, sway: 2.3 },
+    kashikeyo: { rate: 0.8, breath: 0.022, tilt: 0.012, sway: 1.7 },
+    bilamagu:  { rate: 1.1, breath: 0.027, tilt: 0.024, sway: 2.0, throwPart: "fruit-right", regrowAt: 0.5 },
+    banbukeyo: { rate: 0.9, breath: 0.021, tilt: 0.018, sway: 1.9, throwPart: "fruit-right", regrowAt: 0.8 },
+    mirus:     { rate: 1.6, breath: 0.032, tilt: 0.018, sway: 1.6 },
+    dhunburi:  { rate: 1.5, breath: 0.03, tilt: 0.016, sway: 1.6 }
+  };
+
   AG.unitSize = function (id) {
     const t = AG.UNIT_SIZE || {};
     const side = AG.PLANT_DEFS && AG.PLANT_DEFS[id] ? t.plants : t.spirits;

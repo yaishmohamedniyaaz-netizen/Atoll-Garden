@@ -481,6 +481,8 @@
 
     time: 0,
     iru: CFG.STARTING_IRU,
+    iruPending: 0,              /* collected Iru still flying to the bank (already spendable) */
+    iruShown: CFG.STARTING_IRU, /* the number the bank shows; it counts up when an orb lands */
     waveIndex: 0,
     currentWave: AG.WAVES[0],
     prepRemaining: AG.WAVES[0].prepTime,
@@ -721,6 +723,86 @@
     );
   }
 
+  /* Collected Iru flies to the bank as a page element, above the HUD, wherever the bank sits. */
+  const iruFlyLayer = document.createElement("div");
+  iruFlyLayer.id = "iru-fly-layer";
+  iruFlyLayer.setAttribute("aria-hidden", "true");
+  document.body.appendChild(iruFlyLayer);
+  const IRU_FLY_TIME = 0.58;
+
+  function canvasToPage(lx, ly) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: r.left + ((lx + AG.VIEW.padL) / viewWidth()) * r.width,
+      y: r.top + (ly / CFG.PIXEL_H) * r.height,
+      k: r.height / CFG.PIXEL_H
+    };
+  }
+
+  function iruBankPagePoint() {
+    const el = (hudIruPill && hudIruPill.querySelector(".iru-icon")) || hudIruPill;
+    const r = el ? el.getBoundingClientRect() : null;
+    if (!r || !r.width) return { x: 40, y: 24, size: 30 };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width };
+  }
+
+  function startIruFlight(orb) {
+    const from = canvasToPage(orb.lastSx, orb.lastSy);
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    el.setAttribute("viewBox", "0 0 32 32");
+    el.setAttribute("class", "iru-fly");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#art-iru");
+    el.appendChild(use);
+    /* the icon's core is 8.8 of 32 units; match the orb's core on the board */
+    const size = Math.max(18, 32 * (AG.FX.IRU_R * 1.12 * (orb.value >= 50 ? 1.17 : 1) * from.k) / 8.8);
+    el.style.width = el.style.height = size.toFixed(1) + "px";
+    iruFlyLayer.appendChild(el);
+    orb.domFly = { el: el, x0: from.x, y0: from.y, size: size };
+    orb.flyT = 0;
+    placeIruFlight(orb);
+  }
+
+  function placeIruFlight(orb) {
+    const f = orb.domFly;
+    if (!f) return;
+    const to = iruBankPagePoint();
+    const t = Math.min(1, orb.flyT);
+    /* quick pop where it was picked up, then a fast start that settles into the bank */
+    const u = 1 - Math.pow(1 - t, 3);
+    const lift = Math.sin(u * Math.PI) * Math.min(46, Math.hypot(to.x - f.x0, to.y - f.y0) * 0.16);
+    const x = f.x0 + (to.x - f.x0) * u;
+    const y = f.y0 + (to.y - f.y0) * u - lift;
+    const endScale = Math.max(0.4, (to.size * 0.92) / f.size);
+    const pop = t < 0.14 ? 1 + 0.28 * Math.sin((t / 0.14) * Math.PI) : 1;
+    const scale = (1 + (endScale - 1) * u) * pop;
+    f.el.style.transform = "translate(" + (x - f.size / 2).toFixed(1) + "px," + (y - f.size / 2).toFixed(1) + "px) scale(" + scale.toFixed(3) + ")";
+    f.el.style.opacity = t > 0.9 ? String(Math.max(0, 1 - (t - 0.9) / 0.1 * 0.5)) : "1";
+  }
+
+  function endIruFlight(orb) {
+    if (orb.domFly) {
+      orb.domFly.el.remove();
+      orb.domFly = null;
+    }
+    state.iruPending = Math.max(0, state.iruPending - orb.value);
+  }
+
+  function clearIruFlights() {
+    iruFlyLayer.textContent = "";
+    state.iruPending = 0;
+    state.iruShown = state.iru;
+  }
+
+  /* The bank number: spending shows at once, gains count up as each orb lands. */
+  function tickIruCounter(dt) {
+    const target = Math.max(0, state.iru - state.iruPending);
+    if (state.iruShown === target) return;
+    if (state.iruShown > target) state.iruShown = target;
+    else state.iruShown = Math.min(target, state.iruShown + Math.max(1, Math.ceil((target - state.iruShown) * Math.min(1, dt * 14))));
+    hudIruEl.textContent = String(state.iruShown);
+  }
+
   function getIruBankCanvasTarget() {
     const cRect = canvas.getBoundingClientRect();
     const pEl = (hudIruPill && hudIruPill.querySelector(".iru-icon")) || hudIruPill;
@@ -744,37 +826,36 @@
   }
 
   function spawnPlantDust(wx, wz) {
-    /* Expanding coral-sand ground thump ring */
+    /* A quick low ring of sand, soft dust that hugs the ground, and a few clods and leaf bits. */
     state.particles.push({
-      wx: wx, wy: 0.04, wz: wz,
+      wx: wx, wy: 0.03, wz: wz,
       vx: 0, vy: 0, vz: 0, gravity: 0,
-      size: 13, ring: true,
-      color: "#fff2cc",
-      life: 0.34, maxLife: 0.34
+      size: 11, ring: true, width: 1.6, spread: 1.5, alpha: 0.6,
+      color: "#f6e2b8",
+      life: 0.3, maxLife: 0.3
     });
-    /* Soft circular kashiveli sand dust puffs rising around the base */
-    const puffN = reducedMotion ? 3 : 8;
-    const puffCols = ["#f6e6c5", "#e2c89e", "#fff4d9", "#d4b486"];
+    const puffN = reducedMotion ? 3 : 7;
+    const puffCols = ["#ecd7ae", "#dcc08f", "#f4e5c4", "#cfae7c"];
     for (let i = 0; i < puffN; i++) {
-      const ang = (i / puffN) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      const spd = 0.55 + Math.random() * 0.85;
+      const ang = (i / puffN) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      const spd = 0.5 + Math.random() * 0.7;
+      const life = 0.42 + Math.random() * 0.26;
       state.particles.push({
-        wx: wx + Math.cos(ang) * 0.16,
-        wy: 0.08 + Math.random() * 0.06,
-        wz: wz + Math.sin(ang) * 0.12,
+        wx: wx + Math.cos(ang) * 0.2,
+        wy: 0.05 + Math.random() * 0.05,
+        wz: wz + Math.sin(ang) * 0.13,
         vx: Math.cos(ang) * spd,
-        vy: 0.45 + Math.random() * 0.7,
+        vy: 0.12 + Math.random() * 0.3,
         vz: Math.sin(ang) * spd * 0.45,
-        gravity: 1.4,
-        size: 4.5 + Math.random() * 3.0,
-        puff: true,
+        gravity: 0.35,
+        size: 5.5 + Math.random() * 3.5,
+        puff: true, alpha: 0.78,
         color: puffCols[i % puffCols.length],
-        life: 0.36 + Math.random() * 0.22,
-        maxLife: 0.58
+        life: life, maxLife: life
       });
     }
-    /* Crisp leaf + pebble motes */
-    spawnParticles(wx, 0.14, wz, 7, ["#f5e8cc", "#c7b392", "#7bc950", "#ffe49a"], 0.65, 1.7, 2, 3.6);
+    spawnBurst(wx, 0.08, wz, 5, { shape: "chunk", colors: ["#b98a55", "#d9b98a", "#8f6a3e"], speed: [0.6, 1.5], size: [2.4, 3.8], up: [1.3, 2.7], gravity: 7.5, life: [0.42, 0.62] });
+    spawnBurst(wx, 0.2, wz, 3, { shape: "leaf", colors: ["#7bc950", "#5aa63a"], speed: [0.5, 1.2], size: [2.6, 3.6], up: [1.0, 2.2], gravity: 4.2, life: [0.5, 0.8] });
   }
 
   function addFloatText(wx, wy, wz, text, color, screenSpace) {
@@ -791,12 +872,14 @@
     });
   }
 
-  function spawnParticles(wx, wy, wz, count, colors, speedMin, speedMax, sizeMin, sizeMax, water = false) {
+  function spawnParticles(wx, wy, wz, count, colors, speedMin, speedMax, sizeMin, sizeMax, water = false, shape) {
     const n = reducedMotion ? Math.max(2, Math.round(count * 0.4)) : count;
     const cols = Array.isArray(colors) ? colors : [colors];
+    const shapes = Array.isArray(shape) ? shape : shape ? [shape] : null;
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = speedMin + Math.random() * (speedMax - speedMin);
+      const sh = shapes ? shapes[i % shapes.length] : undefined;
       state.particles.push({
         wx: wx + (Math.random() - 0.5) * 0.16,
         wy: wy + Math.random() * 0.12,
@@ -805,13 +888,70 @@
         vy: 0.8 + Math.random() * 1.9,
         vz: Math.sin(ang) * spd * 0.45,
         gravity: 4.8,
-        size: sizeMin + Math.random() * (sizeMax - sizeMin),
+        size: (sizeMin + Math.random() * (sizeMax - sizeMin)) * (sh === "spark" ? 1.5 : sh === "leaf" || sh === "chunk" ? 1.2 : 1),
         water: water,
+        shape: sh,
+        rot: Math.random() * 6.28,
+        spin: (Math.random() - 0.5) * 14,
         color: cols[i % cols.length],
         life: 0.35 + Math.random() * 0.4,
         maxLife: 0.75
       });
     }
+  }
+
+  /* Shaped particles (drawn by FX.drawParticle).
+     opts: shape, colors, speed [min,max], size [min,max], up [min,max], gravity, life [min,max], spread, spin, alpha */
+  function spawnBurst(wx, wy, wz, count, opts) {
+    const o = opts || {};
+    const n = reducedMotion ? Math.max(1, Math.round(count * 0.4)) : count;
+    const cols = o.colors || ["#ffffff"];
+    const sp = o.speed || [0.6, 1.6], sz = o.size || [2, 3.6], up = o.up || [0.8, 2.4], lf = o.life || [0.35, 0.7];
+    const spread = o.spread === undefined ? 0.14 : o.spread;
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = sp[0] + Math.random() * (sp[1] - sp[0]);
+      const life = lf[0] + Math.random() * (lf[1] - lf[0]);
+      state.particles.push({
+        wx: wx + (Math.random() - 0.5) * spread,
+        wy: wy + Math.random() * spread * 0.8,
+        wz: wz + (Math.random() - 0.5) * spread,
+        vx: Math.cos(ang) * spd,
+        vy: up[0] + Math.random() * (up[1] - up[0]),
+        vz: Math.sin(ang) * spd * 0.45,
+        gravity: o.gravity === undefined ? 4.8 : o.gravity,
+        size: sz[0] + Math.random() * (sz[1] - sz[0]),
+        shape: o.shape || "dot",
+        puff: o.shape === "puff",
+        color: cols[i % cols.length],
+        rot: Math.random() * 6.28,
+        spin: (Math.random() - 0.5) * (o.spin === undefined ? 14 : o.spin),
+        alpha: o.alpha,
+        life: life, maxLife: life
+      });
+    }
+  }
+
+  /* The painted piece itself flies off the plant, bounces once and fades. */
+  function dropPlantPart(pl, part) {
+    const sc = AG.unitSize(pl.type) * 1.12;
+    const side = part.x >= 0 ? 1 : -1;
+    const wx = pl.wx + (part.x * sc) / 57;
+    const wy = Math.max(0.12, (-part.y * sc) / 44);
+    state.particles.push({
+      wx: wx, wy: wy, wz: pl.wz + 0.02,
+      vx: side * (0.7 + Math.random() * 0.5), vy: 2.3 + Math.random() * 0.6, vz: 0.12,
+      gravity: 9, size: sc, shape: "part", rig: pl.type, part: part.id,
+      rot: 0, spin: side * (6 + Math.random() * 4),
+      life: 1.0, maxLife: 1.0
+    });
+    spawnBurst(wx, wy, pl.wz, 6, { shape: "chunk", colors: [PLANTS[pl.type].tagColor || "#f08a2c", "#ffd08a", "#c9581c"], speed: [0.6, 1.6], size: [2.4, 3.8], up: [1, 2.4], gravity: 7, life: [0.4, 0.65] });
+  }
+
+  /* A quick flash of light on the board (explosions, big hits). */
+  function spawnFlash(wx, wy, wz, size, color, life) {
+    if (reducedMotion) return;
+    state.particles.push({ wx: wx, wy: wy, wz: wz, vx: 0, vy: 0, vz: 0, gravity: 0, size: size, shape: "glow", color: color, life: life || 0.26, maxLife: life || 0.26 });
   }
 
   function spawnIruOrb(wx, wz, startWy, value, fromSky) {
@@ -869,12 +1009,12 @@
     orb.flyT = 0;
     orb.collectPop = 1.0;
     state.stats.irusCollected += 1;
+    /* The Iru can be spent at once; the bank number waits for the orb to land. */
+    state.iruPending += orb.value;
     addIru(orb.value, orb.wx, orb.wz);
-    triggerIruBankPop();
-    if (manual) {
-      AudioFX.playIruCollect();
-      spawnParticles(orb.wx, orb.wy, orb.wz, 9, ["#ffe866", "#fffbe0", "#f4b938", "#ffffff"], 0.8, 2.2, 2.2, 3.8);
-    }
+    startIruFlight(orb);
+    if (manual) AudioFX.playIruCollect();
+    spawnBurst(orb.wx, orb.wy, orb.wz, manual ? 8 : 4, { shape: "spark", colors: ["#fff6c4", "#ffe27a", "#ffffff"], speed: [0.9, 2.3], size: [3.2, 5.4], up: [0.4, 1.6], gravity: 1.6, life: [0.3, 0.55] });
     syncPrepControls();
   }
 
@@ -994,6 +1134,7 @@
     state.wellSparkle = 0;
     state.screenShake = 0;
     state.irus = [];
+    clearIruFlights();
     state.particles = [];
     state.floatTexts = [];
     state.selectedTool = "mirihi";
@@ -1278,7 +1419,7 @@
 
     e.hitFlash = 0.16;
     if (!opts.bypassArmor) {
-      spawnParticles(e.wx - 0.1, 0.65, e.wz, 3, ["#fff7d6", "#ffcf73", "#ffffff"], 0.5, 1.4, 1.8, 3.0);
+      spawnParticles(e.wx - 0.1, 0.65, e.wz, 3, ["#fff7d6", "#ffcf73", "#ffffff"], 0.5, 1.4, 1.8, 3.0, false, "spark");
     }
 
     if (e.armor > 0 && !opts.bypassArmor) {
@@ -1294,7 +1435,7 @@
         spawnParticles(
           e.wx, 0.75, e.wz, 12,
           e.type === "santhi_mariyambu" ? ["#ffffff", "#dbe6ed", "#cca979"] : ["#f8f6ec", "#c4c6ba", "#989d97"],
-          0.9, 2.4, 2.5, 4
+          0.9, 2.4, 2.5, 4, false, "chunk"
         );
         addFloatText(e.wx, 1.35, e.wz, e.type === "santhi_mariyambu" ? "SACK BURST!" : "CRUST CRACKED!", "#fff6d6");
       }
@@ -1331,7 +1472,9 @@
     state.stats.defeated += 1;
     state.waveDefeatedSpirits += 1;
     AudioFX.playSpiritDefeat();
-    spawnParticles(e.wx, 0.6, e.wz, 14, ["#9ce0da", "#587296", "#e8d6ff", "#ffffff"], 0.8, 2.5, 2, 4);
+    spawnParticles(e.wx, 0.6, e.wz, 9, ["#9ce0da", "#e8d6ff", "#ffffff"], 0.8, 2.5, 2, 4, false, "spark");
+    /* the spirit goes up in a wisp */
+    spawnBurst(e.wx, 0.45, e.wz, 6, { shape: "wisp", colors: ["#cdb8ff", "#9ce0da", "#f2ecff", "#8a7fc0"], speed: [0.05, 0.45], size: [7, 11], up: [0.6, 1.5], gravity: -0.9, life: [0.6, 1.05], spread: 0.3 });
 
     const def = SPIRITS[e.type];
     if (Math.random() < (def.iruDropChance || 0.15)) {
@@ -1346,7 +1489,10 @@
     removePlant(pl);
     AudioFX.playDhunburiPop();
     state.screenShake = 0.65;
-    spawnParticles(cx, 0.4, cz, 34, ["#fff7b2", "#ffae3b", "#e84a27", "#5c1b10", "#73c24f"], 1.4, 4.2, 3, 6);
+    spawnFlash(cx, 0.5, cz, 96, "#ffd98a", 0.3);
+    state.particles.push({ wx: cx, wy: 0.04, wz: cz, vx: 0, vy: 0, vz: 0, gravity: 0, size: 22, ring: true, width: 3, spread: 2.6, color: "#fff0b8", life: 0.36, maxLife: 0.36 });
+    spawnParticles(cx, 0.4, cz, 30, ["#fff7b2", "#ffae3b", "#e84a27", "#5c1b10", "#73c24f"], 1.4, 4.2, 3, 6, false, ["chunk", "spark", "dot", "chunk", "leaf"]);
+    spawnBurst(cx, 0.3, cz, 7, { shape: "puff", colors: ["#6b4a3a", "#8c6a55", "#b59a82"], speed: [0.4, 1.3], size: [9, 14], up: [0.5, 1.4], gravity: -0.3, life: [0.5, 0.9], spread: 0.5, alpha: 0.7 });
     addFloatText(cx, 1.3, cz, "CRACKLE BOOM!", "#ffe46b");
 
     const targets = state.spirits.slice();
@@ -1368,7 +1514,8 @@
     state.screenShake = 0.8;
     /* a wall of chili fire along the whole lane */
     for (let x = 0.3; x <= CFG.COLS + 0.2; x += 0.42) {
-      spawnParticles(x, 0.25, cz, 5, ["#fff1a8", "#ffb02e", "#ff6a1a", "#d92b2b", "#5c1b10"], 0.6, 2.6, 3, 6);
+      spawnParticles(x, 0.25, cz, 5, ["#fff1a8", "#ffb02e", "#ff6a1a", "#d92b2b", "#5c1b10"], 0.6, 2.6, 3, 6, false, ["spark", "dot", "spark", "dot", "chunk"]);
+      spawnFlash(x, 0.3, cz, 34, "#ff9a3c", 0.32);
     }
     addFloatText(pl.wx, 1.35, cz, "MIRUS BLAST!", "#ff8e47");
     const targets = state.spirits.slice();
@@ -1520,7 +1667,7 @@
     AudioFX.playCoconutHit(heavy);
     if (heavy) {
       spawnParticles(pr.wx, Math.max(0.05, pr.wy - 0.15), pr.wz, 8,
-        ["#955529", "#dfa564", "#fff5dc"], 0.75, 2.0, 2.0, 4.3);
+        ["#955529", "#dfa564", "#fff5dc"], 0.75, 2.0, 2.0, 4.3, false, "chunk");
     } else {
       spawnParticles(pr.wx, Math.max(0.05, pr.wy - 0.12), pr.wz, 12,
         ["#fffdf2", "#e7f2e8", "#bddee2", "#fffdf2"], 1.0, 2.5, 3.4, 5.8, true);
@@ -1585,7 +1732,7 @@
         state.winSparkleTimer = 0.18;
         const rx = 0.4 + Math.random() * (CFG.COLS - 0.8);
         const rz = 0.5 + Math.random() * (CFG.ROWS * CFG.CELL_Z - 1.0);
-        spawnParticles(rx, 0.25, rz, 4, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 0.5, 1.8, 2.2, 4.2);
+        spawnParticles(rx, 0.25, rz, 4, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 0.5, 1.8, 2.2, 4.2, false, "spark");
       }
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const pt = state.particles[i];
@@ -1601,6 +1748,7 @@
 
   function update(dt) {
     updateAmbient(dt);
+    tickIruCounter(dt);
 
     if (state.paused || state.dialogPaused) return;
     tickCallouts(dt);
@@ -1720,6 +1868,20 @@
       if (pl.hushTimer > 0) pl.hushTimer = Math.max(0, pl.hushTimer - dt);
       if (pl.chilledTimer > 0) pl.chilledTimer = Math.max(0, pl.chilledTimer - dt);
 
+      /* A painted piece that hides at low health (a Kashikeyo key) breaks off and tumbles away. */
+      const hpFrac = pl.hp / pl.maxHp;
+      if (pl.hpFracSeen === undefined) pl.hpFracSeen = hpFrac;
+      if (hpFrac < pl.hpFracSeen) {
+        const rigParts = AG.RIGS && AG.RIGS[pl.type] && AG.RIGS[pl.type].parts;
+        if (rigParts) {
+          for (let k = 0; k < rigParts.length; k++) {
+            const part = rigParts[k];
+            if (part.hideBelow && pl.hpFracSeen >= part.hideBelow && hpFrac < part.hideBelow) dropPlantPart(pl, part);
+          }
+        }
+      }
+      pl.hpFracSeen = hpFrac;
+
       const tempo = (pl.hushTimer > 0 ? 0.65 : 1.0) * (pl.chilledTimer > 0 ? 0.55 : 1.0);
 
       /* Instant Dhunburi Fuse Countdown */
@@ -1779,7 +1941,7 @@
             pl.cooldown = def.cooldown;
             pl.animTimer = 0.28;
             AudioFX.playKashikeyoThump();
-            spawnParticles(pl.wx + 0.45, 0.45, pl.wz, 7, ["#8fd056", "#f9a43b", "#ffe07d"], 0.7, 1.8, 2, 3);
+            spawnParticles(pl.wx + 0.45, 0.45, pl.wz, 7, ["#8fd056", "#f9a43b", "#ffe07d"], 0.7, 1.8, 2, 3, false, ["leaf", "chunk", "spark"]);
             damageSpirit(foe, def.thumpDamage, { knockback: def.thumpKnockback });
           }
         }
@@ -1792,6 +1954,7 @@
         if (pl.cooldown <= 0 && findFrontSpiritInRow(pl.row, pl.wx - 0.08, 9.05)) {
           pl.cooldown = def.cooldown;
           pl.animTimer = 0.25;
+          pl.lastShotAt = state.time;
           AudioFX.playSourSplash();
           state.projectiles.push({
             kind: "bilamagu",
@@ -1825,6 +1988,7 @@
           if (target) {
             pl.cooldown = def.cooldown;
             pl.animTimer = 0.35;
+            pl.lastShotAt = state.time;
             AudioFX.playBreadfruitLob();
             const flightDur = 0.78;
             const predX = Math.max(pl.wx + 0.4, target.wx - target.speed * 0.42);
@@ -1889,7 +2053,8 @@
         pr.wy = 0.9 * (1 - u) + Math.sin(u * Math.PI) * pr.peakH;
         if (u >= 1) {
           AudioFX.playBreadfruitSmash();
-          spawnParticles(pr.wx, 0.2, pr.wz, 14, ["#9ec954", "#6ea342", "#f0e4cc", "#cfe680"], 0.9, 2.5, 2.5, 4);
+          spawnParticles(pr.wx, 0.2, pr.wz, 14, ["#9ec954", "#6ea342", "#f0e4cc", "#cfe680"], 0.9, 2.5, 2.5, 4, false, ["chunk", "chunk", "dot"]);
+          state.particles.push({ wx: pr.wx, wy: 0.04, wz: pr.wz, vx: 0, vy: 0, vz: 0, gravity: 0, size: 12, ring: true, width: 2, spread: 1.8, alpha: 0.7, color: "#f3e6c0", life: 0.3, maxLife: 0.3 });
           const list = state.spirits.slice();
           let directDone = false;
           for (let j = 0; j < list.length; j++) {
@@ -2157,7 +2322,7 @@
           } else {
             AudioFX.playChomp(false);
           }
-          spawnParticles(blocker.wx + 0.15, 0.45, blocker.wz, 5, ["#73c24f", "#f0e4cc"], 0.5, 1.5, 2, 3);
+          spawnParticles(blocker.wx + 0.15, 0.45, blocker.wz, 5, ["#73c24f", "#f0e4cc"], 0.5, 1.5, 2, 3, false, ["leaf", "dot"]);
           if (blocker.hp <= 0) {
             removePlant(blocker);
             AudioFX.playPlantLost();
@@ -2189,20 +2354,14 @@
     }
 
     /* Update Floating Iru Sun Orbs */
-    const bankTarget = state.irus.some(function (o) { return o.collecting; }) ? getIruBankCanvasTarget() : null;
     for (let i = state.irus.length - 1; i >= 0; i--) {
       const orb = state.irus[i];
       if (orb.bounceTimer > 0) orb.bounceTimer = Math.max(0, orb.bounceTimer - dt);
       if (orb.collecting) {
-        orb.collectPop = Math.max(0, (orb.collectPop || 0) - dt * 5.5);
-        orb.flyT = Math.min(1, (orb.flyT || 0) + dt * 2.55);
-        const u = 1 - Math.pow(1 - orb.flyT, 3);
-        const tx = bankTarget ? bankTarget.x : 46;
-        const ty = bankTarget ? bankTarget.y : 22;
-        const arcLift = Math.sin(u * Math.PI) * 34;
-        orb.sx = orb.startSx + (tx - orb.startSx) * u;
-        orb.sy = orb.startSy + (ty - orb.startSy) * u - arcLift;
+        orb.flyT = Math.min(1, (orb.flyT || 0) + dt / (reducedMotion ? IRU_FLY_TIME * 0.5 : IRU_FLY_TIME));
+        placeIruFlight(orb);
         if (orb.flyT >= 1) {
+          endIruFlight(orb);
           state.irus.splice(i, 1);
           triggerIruBankPop();
           AudioFX.playIruBankPop();
@@ -2218,7 +2377,7 @@
           if (orb.wy <= 0.34) {
             orb.landed = true;
             orb.bounceTimer = 0.42;
-            spawnParticles(orb.wx, 0.08, orb.wz, 4, ["#fff5c2", "#f6c24a"], 0.35, 0.9, 1.8, 3.0);
+            spawnParticles(orb.wx, 0.08, orb.wz, 4, ["#fff5c2", "#f6c24a"], 0.35, 0.9, 1.8, 3.0, false, "spark");
           }
         }
       } else if (!orb.landed) {
@@ -2230,7 +2389,7 @@
           orb.wy = 0.32;
           orb.landed = true;
           orb.bounceTimer = 0.44;
-          spawnParticles(orb.wx, 0.08, orb.wz, 4, ["#fff5c2", "#f6c24a"], 0.35, 0.9, 1.8, 3.0);
+          spawnParticles(orb.wx, 0.08, orb.wz, 4, ["#fff5c2", "#f6c24a"], 0.35, 0.9, 1.8, 3.0, false, "spark");
         }
       }
 
@@ -2296,7 +2455,7 @@
       state.phase = "win";
       state.winSparkleTimer = 0;
       AudioFX.playVictory();
-      spawnParticles(4.0, 0.8, 3.0, 26, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 1.0, 3.2, 2.5, 5.0);
+      spawnParticles(4.0, 0.8, 3.0, 26, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 1.0, 3.2, 2.5, 5.0, false, ["spark", "petal"]);
       renderResultStats(winStatsEl);
       syncOverlay();
       syncHUD();
@@ -2399,7 +2558,9 @@
     const wave = state.currentWave;
     syncStagePalette(wave ? wave.palette : "hendhunu");
 
-    hudIruEl.textContent = String(state.iru);
+    const iruTarget = Math.max(0, state.iru - state.iruPending);
+    if (state.iruShown > iruTarget || !state.iruPending) state.iruShown = Math.min(state.iruShown, iruTarget);
+    hudIruEl.textContent = String(state.iruShown);
     if (state.hudFlashTimer > 0) hudIruPill.classList.add("is-gain");
     if (state.hudWarnTimer > 0) hudIruPill.classList.add("is-warn");
 
