@@ -2,14 +2,18 @@
 window.AtollGarden.RigKit.registerPainting({"id":"santhi_mariyambu","name":"Santhi Mariyambu","height":64,"kind":"spirit"}, {
   scale: 0.026584867075664622, ground: [117,568], box: {"w":46,"h":60,"ax":23,"ay":56},
   layers: [
-    {"id":"foot-far","parent":1,"depth":0,"sway":0,"pivot":[455,330],"rest":0,"bounds":[330,300,610,550],"img":"art/parts/santhi4/rig/foot-far.png"},
-    {"id":"shin-far","parent":2,"depth":1,"sway":0,"pivot":[315,220],"rest":0,"bounds":[290,120,520,380],"img":"art/parts/santhi4/rig/shin-far.png"},
-    {"id":"thigh-far","parent":6,"depth":2,"sway":0,"pivot":[170,10],"rest":0,"bounds":[110,-40,350,300],"img":"art/parts/santhi4/rig/thigh-far.png"},
-    {"id":"foot-near","parent":4,"depth":3,"sway":0,"pivot":[-165,378],"rest":0,"bounds":[-430,360,-50,568],"img":"art/parts/santhi4/rig/foot-near.png"},
-    {"id":"shin-near","parent":5,"depth":4,"sway":0,"pivot":[-175,210],"rest":0,"bounds":[-310,180,-50,400],"img":"art/parts/santhi4/rig/shin-near.png"},
-    {"id":"thigh-near","parent":6,"depth":5,"sway":0,"pivot":[-180,0],"rest":0,"bounds":[-350,-40,-50,240],"img":"art/parts/santhi4/rig/thigh-near.png"},
-    {"id":"torso","parent":-1,"depth":6,"sway":0,"pivot":[0,0],"rest":0,"bounds":[-595,-1388,829,506],"img":"art/parts/santhi4/rig/torso.png"},
-    {"id":"hand","parent":8,"depth":7,"sway":0,"pivot":[-260,-315],"rest":0,"bounds":[-510,-380,-230,20],"img":"art/parts/santhi4/rig/hand.png"},
-    {"id":"upper-arm","parent":6,"depth":8,"sway":0,"pivot":[-170,-430],"rest":0,"bounds":[-330,-460,-120,-100],"img":"art/parts/santhi4/rig/upper-arm.png"}
+    {"id":"lining","parent":8,"depth":0,"sway":0,"pivot":[165,-58],"rest":0,"bounds":[120,-70,506,352],"img":"art/parts/santhi4/rig/lining.png"},
+    {"id":"foot-far","parent":2,"depth":1,"sway":0,"pivot":[455,330],"rest":0,"bounds":[330,268,610,550],"img":"art/parts/santhi4/rig/foot-far.png"},
+    {"id":"shin-far","parent":3,"depth":2,"sway":0,"pivot":[315,220],"rest":0,"bounds":[240,120,520,380],"img":"art/parts/santhi4/rig/shin-far.png"},
+    {"id":"thigh-far","parent":9,"depth":3,"sway":0,"pivot":[170,10],"rest":0,"bounds":[103,-57,391,300],"img":"art/parts/santhi4/rig/thigh-far.png"},
+    {"id":"foot-near","parent":5,"depth":4,"sway":0,"pivot":[-165,378],"rest":0,"bounds":[-430,321,-50,568],"img":"art/parts/santhi4/rig/foot-near.png"},
+    {"id":"shin-near","parent":6,"depth":5,"sway":0,"pivot":[-175,210],"rest":0,"bounds":[-310,124,-50,400],"img":"art/parts/santhi4/rig/shin-near.png"},
+    {"id":"thigh-near","parent":9,"depth":6,"sway":0,"pivot":[-180,0],"rest":0,"bounds":[-350,-81,-50,297],"img":"art/parts/santhi4/rig/thigh-near.png"},
+    {"id":"sleeve-under","parent":12,"depth":7,"sway":0,"pivot":[-170,-430],"rest":0,"bounds":[-330,-510,30,-100],"img":"art/parts/santhi4/rig/sleeve-under.png"},
+    {"id":"dress","parent":9,"depth":8,"sway":0,"pivot":[5,-138],"rest":0,"bounds":[-405,-284,695,502],"img":"art/parts/santhi4/rig/dress.png"},
+    {"id":"torso","parent":-1,"depth":9,"sway":0,"pivot":[0,0],"rest":0,"bounds":[-595,-1388,829,506],"img":"art/parts/santhi4/rig/torso.png"},
+    {"id":"locks","parent":9,"depth":10,"sway":0,"pivot":[-345,-873],"rest":0,"bounds":[-556,-889,-106,-442],"img":"art/parts/santhi4/rig/locks.png"},
+    {"id":"hand","parent":12,"depth":11,"sway":0,"pivot":[-260,-315],"rest":0,"bounds":[-510,-428,-135,20],"img":"art/parts/santhi4/rig/hand.png"},
+    {"id":"upper-arm","parent":9,"depth":12,"sway":0,"pivot":[-170,-430],"rest":0,"bounds":[-330,-460,-120,-100],"img":"art/parts/santhi4/rig/upper-arm.png"}
   ]
 });

@@ -87,117 +87,301 @@
     DRIVERS[id] = { pose: makePose(spec, extra), demo: [...demoBase.slice(0, 1), ...demo, ...demoBase.slice(1)] };
   }
 
-  /* Kuda walks on its painted legs. Each leg is cut from the same painting into thigh, shin and foot.
-     A foot on the ground stays where it landed while the body moves over it; then it lifts, swings forward
-     and lands again. The steps are measured in ground covered, so the feet never slide: one full cycle
-     (both feet) covers KUDA_GAIT.cycle tiles. A two-bone solve (law of cosines) bends each knee so the
-     ankle reaches its foot target; the knees keep the bend the painting gives them (front knee forward,
-     back knee back). The body surges a little: it moves faster while the back foot is in the air, so the
-     short back leg never has to reach further than the painting allows. */
-  const KUDA_GAIT = AG.KUDA_GAIT = {
-    cycle: 0.21,      /* tiles per full cycle (two steps) */
-    duty: 0.62,       /* share of the cycle a foot spends on the ground */
-    lift: 1.25,       /* how high a swinging foot rises, rig px */
-    surge: 0.55,      /* body speed swing: 0 = steady, 0.55 = from 0.45x to 1.55x */
-    surgeAt: 0.31,    /* cycle point of the fastest body motion (mid swing of the back foot) */
-    bob: 0.45,        /* body dip after each footfall, rig px */
-    roll: 0.02,       /* body rock, radians */
-    front: { phase: 0, at: 0.0 },     /* at: where the stance sits, in cycles behind the painted ankle */
-    back: { phase: 0.5, at: 0.36 },
-    toe: 0.22         /* toe down on lift off, toe up before the heel lands, radians */
+  /* Planted walk, for spirits whose legs are cut from their painting into thigh, shin and foot
+     (layers thigh-<side>, shin-<side>, foot-<side>). A foot on the ground stays where it landed while the
+     body moves over it; then it lifts, swings forward and lands again. Steps are measured in ground
+     covered, so the feet never slide: one full cycle (every foot steps once) covers gait.cycle tiles.
+     A two-bone solve (law of cosines) bends each knee so the ankle reaches its foot target; the knee keeps
+     the side the painting bends it to. The body can surge (move faster while one foot is in the air),
+     dips after each footfall and rocks a little.
+     Gait numbers, per spirit:
+       cycle   tiles per full cycle        duty    share of the cycle a foot is on the ground
+       cycleRig  instead of cycle: rig px of ground per cycle. The stride then keeps to the painted legs
+               when the spirit is drawn bigger or smaller (a bigger spirit takes longer, slower steps).
+       lift    swing height, rig px        surge   body speed swing (0 steady, 0.55 = 0.45x..1.55x)
+       surgeAt cycle point of fastest      surgeHz body speed pulses per cycle (1, or 2 = a lurch every step)
+       bob     body dip after footfalls, rig px
+       roll    body rock, radians          toe     toe down at lift off, toe up before landing
+       drop    how far the painted soles float above the ground point, rig px: body and feet move down by it
+       sink    body lowered while walking, rig px (gives a straight painted leg room to bend)
+       hitch   [{ at, width, y, x, angle }]: extra body moves around cycle point `at` (a limp's drop)
+       reach   share of a leg's length its foot may be from the hip. The body sinks just as much as it
+               must for both feet to reach their spots, so the knees bend more in a long stride.
+       runLift extra swing height when the spirit runs (1 = twice as high at a full run)
+       legs    { side: { phase, at | center, lift?, duty?, hip? } }: phase = when this foot lands (0..1);
+               at = where its stance sits, in cycles behind the painted ankle; or center = the middle
+               of its stance in rig px from the ground point (negative is in front); hip = [x, y] rig px
+               to move the thigh's top under the clothes, so both hips sit under the body and the feet
+               can pass each other (a painting in mid-stride has its hips far apart); parts = layer names
+               { thigh, shin, foot } when they are not thigh-<side>...; thigh: null when the thigh is hidden
+               under clothes and only shin and foot are cut: the shin then tilts tilt (0..1, default 0.5)
+               of the way toward its foot and its knee slides out of sight for the rest. */
+  const GAITS = AG.GAITS = {
+    kuda_fureytha: { cycle: 0.21, duty: 0.62, lift: 1.25, surge: 0.55, surgeAt: 0.31, bob: 0.45, roll: 0.02, toe: 0.22,
+      legs: { front: { phase: 0, at: 0.0 }, back: { phase: 0.5, at: 0.36 } } },
+    /* Santhi: slow, heavy steps with a steady beat, legs taking turns (no limp). Each foot lifts clearly
+       and lands past the other one; the body lurches forward after every footfall and sinks into the bent
+       knees. The painting is in mid-stride, so its hips are far apart: hip moves the thigh tops closer
+       under the dress, and the far one up (that leg is painted longer), so the feet pass each other; the
+       stances sit under the middle of the dress so the steps reach both its front and its torn back.
+       Both hips sit near the middle, so the feet step as far back as forward. cycleRig 21 is about 0.57
+       tiles at size 1.35, so a step takes about 0.8 s at her speed. Her near leg is painted short and
+       straight: a longer stride makes the body sink a lot to let that foot reach behind her. */
+    santhi_mariyambu: { cycleRig: 21, duty: 0.6, lift: 2.2, surge: 0.4, surgeAt: 0.12, surgeHz: 2, bob: 0.7, roll: 0, toe: 0.28,
+      sink: 0.4, drop: 0.88, reach: 0.96,
+      legs: { near: { phase: 0, center: -1.5, stand: -5.5, hip: [6.4, 2.2] },
+              far: { phase: 0.5, center: -1.5, stand: 2.5, lift: 1.9, hip: [-2.9, -1.5] } } }
   };
+  AG.KUDA_GAIT = GAITS.kuda_fureytha;   /* old name, used by the walk harness */
   const frac = v => v - Math.floor(v);
   const wrapAngle = a => a - 2 * PI * Math.round(a / (2 * PI));
   const ease = u => u * u * (3 - 2 * u);
-  let kudaLegs = null;
-  function kudaLegRig() {
-    if (kudaLegs) return kudaLegs;
-    const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS.kuda_fureytha;
-    if (!rig) return null;
-    const L = id => rig.layers.find(l => l.id === id);
+  const legRigs = {};
+  function legRig(id) {
+    const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[id], g = GAITS[id];
+    if (!rig || !g) return null;
+    if (legRigs[id] && legRigs[id].rig === rig) return legRigs[id];
+    const index = sid => rig.layers.findIndex(l => l.id === sid);
     const legs = {};
-    for (const side of ["front", "back"]) {
-      const hip = L("thigh-" + side), knee = L("shin-" + side), ankle = L("foot-" + side);
-      if (!hip || !knee || !ankle) return null;
-      const H = [hip.px, hip.py], K = [knee.px, knee.py], A = [ankle.px, ankle.py];
+    for (const side of Object.keys(g.legs)) {
+      const cfg = g.legs[side], names = cfg.parts || {};
+      /* parts: { thigh, shin, foot } layer names (default thigh-<side>...). thigh: null = the thigh is not
+         painted (it is under the clothes): the shin is tilted part of the way and its knee slides */
+      const ids = { thigh: names.thigh === undefined ? "thigh-" + side : names.thigh,
+        shin: names.shin || "shin-" + side, foot: names.foot || "foot-" + side };
+      const hi = ids.thigh ? index(ids.thigh) : -1, ki = index(ids.shin), ai = index(ids.foot);
+      if ((ids.thigh && hi < 0) || ki < 0 || ai < 0) return null;
+      const knee = rig.layers[ki], ankle = rig.layers[ai], hip = ids.thigh ? rig.layers[hi] : null;
+      const K = [knee.px, knee.py], A = [ankle.px, ankle.py];
+      const H = hip ? [hip.px, hip.py] : K;
       const l1 = Math.hypot(K[0] - H[0], K[1] - H[1]), l2 = Math.hypot(A[0] - K[0], A[1] - K[1]);
       /* which side of the hip-ankle line the painted knee sits on */
       const bend = Math.sign((A[0] - H[0]) * (K[1] - H[1]) - (A[1] - H[1]) * (K[0] - H[0])) || 1;
-      legs[side] = { H, K, A, l1, l2, bend, thigh0: Math.atan2(K[1] - H[1], K[0] - H[0]), shin0: Math.atan2(A[1] - K[1], A[0] - K[0]) };
+      /* the layers above the thigh (a torso, say), root first: the solve runs in the thigh's parent space */
+      const chain = [];
+      for (let i = (hip || knee).parent; i >= 0; i = rig.layers[i].parent) chain.unshift(rig.layers[i]);
+      legs[side] = { H, K, A, l1, l2, bend, chain, ids, thigh0: Math.atan2(K[1] - H[1], K[0] - H[0]), shin0: Math.atan2(A[1] - K[1], A[0] - K[0]) };
     }
-    return (kudaLegs = legs);
+    return (legRigs[id] = { rig, legs });
   }
   /* Body ground track: share of the cycle's ground the body has covered at cycle point f (0..1). */
-  const surgeTrack = (f, g) => f + g.surge / (2 * PI) * (Math.sin(2 * PI * (f - g.surgeAt)) + Math.sin(2 * PI * g.surgeAt));
-  /* Rig px per tile for Kuda (same sizing world3d uses to draw it). */
-  function kudaTile() {
-    const def = AG.SPIRIT_DEFS && AG.SPIRIT_DEFS.kuda_fureytha;
+  const surgeTrack = (f, g, hz = g.surgeHz || 1) =>
+    f + g.surge / (2 * PI * hz) * (Math.sin(2 * PI * hz * (f - g.surgeAt)) + Math.sin(2 * PI * hz * g.surgeAt));
+  /* Rig px per tile for a spirit (the sizing world3d uses to draw it). */
+  function rigTile(id) {
+    const def = AG.SPIRIT_DEFS && AG.SPIRIT_DEFS[id];
     const ref = (AG.World3D && AG.World3D.CAM && AG.World3D.CAM.refScale) || 57.07;
-    return ref / (((def && def.scale) || 0.96) * 1.10 * (AG.unitSize ? AG.unitSize("kuda_fureytha") : 1));
+    return ref / (((def && def.scale) || 1) * 1.10 * (AG.unitSize ? AG.unitSize(id) : 1));
   }
-  function kudaWalk(e, t, m, c) {
-    const legs = kudaLegRig();
-    if (!legs) return;
-    const g = KUDA_GAIT;
+  /* Where a layer's pivot sits in rig px (a waist, a hip), or null. */
+  function layerPivot(id, layerId) {
+    const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[id];
+    const layer = rig && rig.layers.find(l => l.id === layerId);
+    return layer ? [layer.px, layer.py] : null;
+  }
+  /* Bend the whole body by angle a about a layer's pivot (the waist) instead of about the feet:
+     paint-rig turns the body about the ground point, so the body also moves to keep that pivot still.
+     Negative a tips the top forward (spirits face left). The layer itself should take -a to keep hanging. */
+  function bendAt(m, id, layerId, a) {
+    const P = layerPivot(id, layerId);
+    if (!P || !a) return;
+    const b = m.body.angle || 0, ca = Math.cos(a), sa = Math.sin(a);
+    const dx = P[0] - (ca * P[0] - sa * P[1]), dy = P[1] - (sa * P[0] + ca * P[1]);
+    m.body.x = (m.body.x || 0) + Math.cos(b) * dx - Math.sin(b) * dy;
+    m.body.y = (m.body.y || 0) + Math.sin(b) * dx + Math.cos(b) * dy;
+    m.body.angle = b + a;
+  }
+  /* Carry layer `childId` along with layer `parentId` when the rig has no bone between them. (A piece whose
+     paint must reach under another piece is listed before it in the part file, and a part can only hang
+     from an earlier one: the hair is listed before the head, the forearm before the sleeve.) The child gets
+     its parent's turn and the move of its own pivot, on top of the angle the driver gave it.
+     Call it once, after both are posed. The parent's scale is not passed on. */
+  function ride(m, id, childId, parentId) {
+    const P = layerPivot(id, childId), H = layerPivot(id, parentId);
+    if (!P || !H) return;
+    const k = m.parts[parentId] || {}, own = m.parts[childId] || {};
+    const a = k.angle || 0, ca = Math.cos(a), sa = Math.sin(a);
+    const ox = P[0] + (own.x || 0) - H[0], oy = P[1] + (own.y || 0) - H[1];
+    m.parts[childId] = { ...own, angle: (own.angle || 0) + a,
+      x: H[0] + (k.x || 0) + ca * ox - sa * oy - P[0], y: H[1] + (k.y || 0) + sa * ox + ca * oy - P[1] };
+  }
+  /* Undo one layer's part transform (as paint-rig applies it) on a point. */
+  function undoPart(m, layer, x, y) {
+    const k = m.parts[layer.id];
+    const sway = layer.sway ? (m.swayGain ?? 1) * layer.sway * Math.sin((m.phase || 0) - layer.depth * 0.53) : 0;
+    const a = sway + ((k && k.angle) || 0);
+    const dx = (k && k.x) || 0, dy = (k && k.y) || 0, sx = 1 + ((k && k.sx) || 0), sy = 1 + ((k && k.sy) || 0);
+    const ox = x - layer.px - dx, oy = y - layer.py - dy, cs = Math.cos(a), sn = Math.sin(a);
+    return [layer.px + (cs * ox + sn * oy) / sx, layer.py + (-sn * ox + cs * oy) / sy];
+  }
+  /* Poses the legs of spirit `id` for this frame and returns the cycle position u (cycles), or null when
+     the spirit has no planted legs. Call it after every other part that a thigh hangs from is posed. */
+  /* Where spirit e is in its gait cycle, in cycles (ground covered / cycle length). */
+  function gaitU(id, e, t) {
+    const g = GAITS[id];
     /* ground covered, in tiles. walkDist lags the drawn position by this frame's step, so add it back. */
     const inGame = e.walkDist !== undefined;
     const dist = inGame
       ? e.walkDist + Math.max(0, Math.min(1, (e.gaitLastWx ?? e.wx) - e.wx))
       : t * Math.max(0.05, e.speed || 0.4) * (e.slowTimer > 0 ? 0.5 : 1);
-    const tile = kudaTile();
-    const cyc = g.cycle * tile;                     /* rig px of ground per cycle */
-    const u = dist / g.cycle + (e.animSeed || 0) * 0.5;
+    return dist / (g.cycleRig ? g.cycleRig / rigTile(id) : g.cycle) + (e.animSeed || 0) * 0.5;
+  }
+  /* The body's part of a planted gait: surge (moves on the ground track, not the clock), dip after
+     footfalls, small rock, sink. Returns the cycle position and stride for the feet. */
+  function gaitBody(id, g, e, t, m, c) {
+    const cyc = g.cycleRig || g.cycle * rigTile(id);   /* rig px of ground per cycle */
+    const u = gaitU(id, e, t);
     const f = frac(u);
     const w = c.walk;
-
-    /* Body: surge (moves on the ground track, not the clock), dip after footfalls, small rock. */
-    const track = surgeTrack(f, g) - f;             /* periodic, mean -surge/2pi*sin(2pi*surgeAt) */
-    const trackMean = g.surge / (2 * PI) * Math.sin(2 * PI * g.surgeAt);
-    const surgeX = -cyc * (track - trackMean);      /* body ahead (-x) of the game position when > 0 track */
+    m.phase = 2 * PI * u;
+    const surge = g.surge || 0, hz = g.surgeHz || 1;
+    const trackMean = surge / (2 * PI * hz) * Math.sin(2 * PI * hz * (g.surgeAt || 0));
+    const surgeX = surge ? -cyc * (surgeTrack(f, g) - f - trackMean) : 0;
     const dip = 0.5 + 0.5 * Math.cos(4 * PI * (f - 0.08));
     m.body.x = (m.body.x || 0) + surgeX;
-    m.body.y = (m.body.y || 0) + g.bob * w * dip;
-    m.body.angle = (m.body.angle || 0) + g.roll * w * Math.sin(2 * PI * f);
+    m.body.y = (m.body.y || 0) + (g.bob || 0) * w * dip;
+    m.body.angle = (m.body.angle || 0) + (g.roll || 0) * w * Math.sin(2 * PI * f);
+    if (g.sink) m.body.y += g.sink;
+    if (g.drop) m.body.y += g.drop;
+    for (const h of g.hitch || []) {
+      const x = frac(f - h.at + 0.5) - 0.5;          /* -0.5..0.5 cycles from the hitch */
+      const k = Math.abs(x) < h.width / 2 ? w * Math.cos(PI * x / h.width) ** 2 : 0;
+      m.body.y += (h.y || 0) * k; m.body.x += (h.x || 0) * k; m.body.angle += (h.angle || 0) * k;
+    }
     m.ownBody = true;
-
-    const bx = m.body.x || 0, by = m.body.y || 0, ba = m.body.angle || 0;
-    const bsx = 1 + (m.body.sx || 0), bsy = 1 + (m.body.sy || 0);
-    const cosA = Math.cos(ba), sinA = Math.sin(ba);
-    for (const side of ["front", "back"]) {
-      const leg = legs[side], cfg = g[side];
-      const p = frac(u - cfg.phase);               /* this foot's own cycle point: 0 = heel strike */
-      const swing = p >= g.duty ? (p - g.duty) / (1 - g.duty) : -1;
-      const ahead = swing >= 0 ? ease(swing) : 0;   /* how far through its forward swing */
-      /* foot target, in rig px from the game position: planted feet move back exactly as fast as
-         the ground does; a swinging foot travels forward one cycle of ground */
-      const fx = leg.A[0] + cyc * (p - ahead - cfg.at);
-      const lift = swing >= 0 ? g.lift * w * Math.sin(PI * Math.pow(swing, 0.8)) : 0;
-      const fy = leg.A[1] - lift;
-      const pitch = swing >= 0 ? w * g.toe * (swing < 0.45 ? -Math.sin(PI * swing / 0.45) : 0.7 * Math.sin(PI * (swing - 0.45) / 0.55)) : 0;
-      /* into the body's own frame (undo translate, rotate, scale) */
-      const ox = fx - bx, oy = fy - by;
-      const qx = (cosA * ox + sinA * oy) / bsx, qy = (-sinA * ox + cosA * oy) / bsy;
+    return { u, w, cyc };
+  }
+  /* Where a foot goes, in rig px from the game position: a planted foot moves back exactly as fast as
+     the ground does; a swinging foot lifts and travels forward one cycle of ground. A = the painted ankle. */
+  function footTarget(g, cfg, A, u, w, cyc, liftK = 1) {
+    const duty = cfg.duty ?? g.duty;
+    const at = cfg.center !== undefined ? duty / 2 - (cfg.center - A[0]) / cyc : cfg.at;
+    const p = frac(u - cfg.phase);               /* this foot's own cycle point: 0 = heel strike */
+    const swing = p >= duty ? (p - duty) / (1 - duty) : -1;
+    const ahead = swing >= 0 ? ease(swing) : 0;   /* how far through its forward swing */
+    let fx = A[0] + cyc * (p - ahead - at);
+    /* stand: where this foot plants when the spirit stops (to eat or fight), so it stands on both feet */
+    if (cfg.stand !== undefined) fx = cfg.stand + (fx - cfg.stand) * Math.min(1, Math.max(0, w));
+    const lift = swing >= 0 ? (cfg.lift ?? g.lift) * liftK * w * Math.sin(PI * Math.pow(swing, 0.8)) : 0;
+    const fy = A[1] + (g.drop || 0) - lift;
+    const toe = g.toe || 0;
+    const pitch = swing >= 0 ? w * toe * (swing < 0.45 ? -Math.sin(PI * swing / 0.45) : 0.7 * Math.sin(PI * (swing - 0.45) / 0.55)) : 0;
+    return { fx, fy, pitch, p, swing };
+  }
+  /* A point of the game-position space in the space of the last layer of `chain` (root first): undo the
+     body (translate, rotate, scale), then each layer. up = the angle those layers add, which a foot takes
+     off to stay level. */
+  function intoChain(m, chain, fx, fy) {
+    const b = m.body, ba = b.angle || 0, cosA = Math.cos(ba), sinA = Math.sin(ba);
+    const ox = fx - (b.x || 0), oy = fy - (b.y || 0);
+    let qx = (cosA * ox + sinA * oy) / (1 + (b.sx || 0)), qy = (-sinA * ox + cosA * oy) / (1 + (b.sy || 0));
+    let up = 0;
+    for (const layer of chain) {
+      [qx, qy] = undoPart(m, layer, qx, qy);
+      const k = m.parts[layer.id];
+      up += ((k && k.angle) || 0) + (layer.sway ? (m.swayGain ?? 1) * layer.sway * Math.sin(m.phase - layer.depth * 0.53) : 0);
+    }
+    return [qx, qy, up];
+  }
+  function plantedWalk(id, e, t, m, c) {
+    const rigLegs = legRig(id);
+    if (!rigLegs) return null;
+    const g = GAITS[id];
+    const { u, w, cyc } = gaitBody(id, g, e, t, m, c);
+    const feet = [];
+    for (const [side, leg] of Object.entries(rigLegs.legs)) {
+      const cfg = g.legs[side];
+      const { fx, fy, pitch } = footTarget(g, cfg, leg.A, u, w, cyc, 1 + (g.runLift || 0) * (c.run || 0));
+      const hip = cfg.hip ? [leg.H[0] + cfg.hip[0], leg.H[1] + cfg.hip[1]] : leg.H;
+      feet.push({ side, leg, cfg, fx, fy, pitch, hip, shift: cfg.hip || null });
+    }
+    if (g.reach) {
+      /* Sink the body until every foot is within reach of its hip (a smooth maximum, so the body
+         glides instead of jerking when the leg that needs it most changes). */
+      const soft = 0.35;
+      let sum = 1;
+      for (const ft of feet) {
+        if (!ft.leg.ids.thigh) continue;
+        const [qx, qy] = intoChain(m, ft.leg.chain, ft.fx, ft.fy);
+        const L = g.reach * (ft.leg.l1 + ft.leg.l2), dx = qx - ft.hip[0];
+        const need = (qy - ft.hip[1]) - Math.sqrt(Math.max(0, L * L - dx * dx));
+        sum += Math.exp(Math.min(40, need / soft));
+      }
+      m.body.y += soft * Math.log(sum);
+    }
+    const ba = m.body.angle || 0;
+    for (const { leg, cfg, fx, fy, pitch, hip, shift } of feet) {
+      const [qx, qy, up] = intoChain(m, leg.chain, fx, fy);
+      const ids = leg.ids;
+      if (!ids.thigh) {
+        /* Thigh under the clothes: tilt the shin part of the way (cfg.tilt) toward its foot and slide the
+           knee, out of sight, for the rest, so the ankle lands exactly on its spot. */
+        const aFull = wrapAngle(Math.atan2(qy - leg.K[1], qx - leg.K[0]) - leg.shin0);
+        const as = (cfg.tilt ?? 0.5) * aFull, dir = leg.shin0 + as;
+        const kx = qx - leg.l2 * Math.cos(dir), ky = qy - leg.l2 * Math.sin(dir);
+        m.parts[ids.shin] = { angle: as, x: kx - leg.K[0], y: ky - leg.K[1] };
+        m.parts[ids.foot] = { angle: wrapAngle(pitch - ba - up - as) };
+        continue;
+      }
+      const H = hip;
       /* two-bone solve */
-      const dx = qx - leg.H[0], dy = qy - leg.H[1];
+      const dx = qx - H[0], dy = qy - H[1];
       const d = Math.min(leg.l1 + leg.l2 - 1e-3, Math.max(Math.abs(leg.l1 - leg.l2) + 1e-3, Math.hypot(dx, dy)));
       const cosHip = Math.max(-1, Math.min(1, (leg.l1 * leg.l1 + d * d - leg.l2 * leg.l2) / (2 * leg.l1 * d)));
       const thighDir = Math.atan2(dy, dx) + leg.bend * Math.acos(cosHip);
-      const kx = leg.H[0] + leg.l1 * Math.cos(thighDir), ky = leg.H[1] + leg.l1 * Math.sin(thighDir);
+      const kx = H[0] + leg.l1 * Math.cos(thighDir), ky = H[1] + leg.l1 * Math.sin(thighDir);
       const shinDir = Math.atan2(qy - ky, qx - kx);
       const a1 = wrapAngle(thighDir - leg.thigh0);
       const a2 = wrapAngle(shinDir - leg.shin0 - a1);
-      part(m, "thigh-" + side, { angle: a1 });
-      part(m, "shin-" + side, { angle: a2 });
-      part(m, "foot-" + side, { angle: wrapAngle(pitch - ba - a1 - a2) });
+      m.parts[ids.thigh] = shift ? { angle: a1, x: shift[0], y: shift[1] } : { angle: a1 };
+      m.parts[ids.shin] = { angle: a2 };
+      /* the foot keeps level with the ground (plus its toe roll) whatever the body and leg do */
+      m.parts[ids.foot] = { angle: wrapAngle(pitch - ba - up - a1 - a2) };
     }
+    return u;
+  }
+  /* Planted feet for a spirit whose legs hide under a long dress: only the feet are cut (g.feet maps
+     side -> layer). Each foot is moved straight to its spot on the ground, no knee to solve. */
+  const feetRigs = {};
+  function feetRig(id) {
+    const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[id], g = GAITS[id];
+    if (!rig || !g || !g.feet) return null;
+    if (feetRigs[id] && feetRigs[id].rig === rig) return feetRigs[id];
+    const feet = {};
+    for (const [side, layerId] of Object.entries(g.feet)) {
+      const layer = rig.layers.find(l => l.id === layerId);
+      if (!layer) return null;
+      const chain = [];
+      for (let i = layer.parent; i >= 0; i = rig.layers[i].parent) chain.unshift(rig.layers[i]);
+      feet[side] = { layer, A: [layer.px, layer.py], chain };
+    }
+    return (feetRigs[id] = { rig, feet });
+  }
+  function plantedFeet(id, e, t, m, c) {
+    const fr = feetRig(id);
+    if (!fr) return null;
+    const g = GAITS[id];
+    const { u, w, cyc } = gaitBody(id, g, e, t, m, c);
+    const ba = m.body.angle || 0;
+    for (const [side, foot] of Object.entries(fr.feet)) {
+      const { fx, fy, pitch } = footTarget(g, g.legs[side], foot.A, u, w, cyc);
+      const [qx, qy, up] = intoChain(m, foot.chain, fx, fy);
+      m.parts[foot.layer.id] = { x: qx - foot.layer.px, y: qy - foot.layer.py, angle: wrapAngle(pitch - ba - up) };
+    }
+    return u;
+  }
 
+  /* Kuda Fureytha: a small hunched imp that creeps on bent legs; the arms swing against the steps. */
+  function kudaWalk(e, t, m, c) {
+    const u = plantedWalk("kuda_fureytha", e, t, m, c);
+    if (u === null) return;
+    const w = c.walk;
     /* Arms swing against the legs; the hands trail. Hair flicks on each step. */
     const ph = 2 * PI * u;
     const armSwing = w * Math.sin(ph - 0.9);
     part(m, "arm-front", { angle: -0.08 * armSwing });
     part(m, "arm-back", { angle: 0.06 * armSwing });
     part(m, "hair-tuft", { angle: 0.05 * Math.sin(ph * 2 - 1) * w + 0.04 * Math.sin(t * 1.7) });
-    m.phase = ph;
   }
   def("kuda_fureytha", { bob: 0, tilt: 0, lean: 0.12, lunge: 1.6, walkBody: false,
     atk: { "arm-front": { angle: 0.31, sx: 0.09 }, "arm-back": { angle: 0.12 } } },
@@ -241,81 +425,50 @@
     }
   }
 
-  /* Santhi's cutout walk: 8 keys from the near foot's heel strike. Contact, down (weight), passing, up
-     (push off), then the same for the far leg. Hanging limbs: a positive angle swings them forward. */
-  /* Legs are keyed as goals, not turns: thigh = where the thigh points (0 straight down, + forward),
-     bend = how far the knee folds, pitch = the foot's tilt (+ toe up). legPose turns those goals into
-     part rotations from the painted rest pose, then keeps the standing foot on the ground. */
-  const SANTHI_LEG = {
-    thigh: [0.36, 0.2, 0.0, -0.18, -0.34, -0.16, 0.12, 0.32],
-    bend: [0.06, 0.24, 0.1, 0.06, 0.16, 0.72, 0.58, 0.16],
-    pitch: [0.24, 0, 0, -0.06, -0.34, -0.2, 0.06, 0.2]
-  };
-  const dirOf = (a, b) => Math.atan2(-(b.px - a.px), b.py - a.py);
-  const turn = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-  function legPose(m, rig, ph, k, sides) {
-    const L = id => rig.layers.find(l => l.id === id);
-    let restLow = -Infinity, low = -Infinity;
-    for (const [side, offset] of sides) {
-      const hip = L("thigh-" + side), knee = L("shin-" + side), ankle = L("foot-" + side);
-      if (!hip || !knee || !ankle) return;
-      const p = ph + offset;
-      const thighGoal = keyed(p, SANTHI_LEG.thigh), bend = keyed(p, SANTHI_LEG.bend), pitch = keyed(p, SANTHI_LEG.pitch);
-      const thighRest = dirOf(hip, knee), shinRest = dirOf(knee, ankle);
-      const dThigh = k * (thighGoal - thighRest);
-      const dShinWorld = k * (thighGoal - bend - shinRest);
-      part(m, "thigh-" + side, { angle: dThigh });
-      part(m, "shin-" + side, { angle: dShinWorld - dThigh });
-      part(m, "foot-" + side, { angle: k * pitch - dShinWorld });
-      /* where the ankle lands after the turns */
-      const [, ky] = turn(knee.px - hip.px, knee.py - hip.py, dThigh);
-      const [, ay] = turn(ankle.px - knee.px, ankle.py - knee.py, dShinWorld);
-      low = Math.max(low, hip.py + ky + ay);
-      restLow = Math.max(restLow, ankle.py);
-    }
-    /* plant: lift or drop the body so the lower ankle stays where the standing pose had it */
-    m.body.y += restLow - low;
-  }
-  const SANTHI_WALK = {
-    /* torso rocks over the planted foot; head nods a beat late, twice a stride */
-    torso: { angle: [0.03, 0.045, 0.02, -0.01, 0.03, 0.045, 0.02, -0.01] },
-    head: { angle: [-0.05, 0.02, 0.07, 0.03, -0.05, 0.02, 0.07, 0.03] },
-    /* the claw arm swings against the near leg, the forearm and hand trail it */
-    "upper-arm": { angle: [-0.14, -0.08, 0.02, 0.1, 0.14, 0.08, -0.02, -0.1] },
-    forearm: { angle: [-0.04, -0.1, -0.08, -0.02, 0.04, 0.1, 0.08, 0.02] },
-    hand: { angle: [0.06, 0, -0.08, -0.12, -0.06, 0, 0.08, 0.12] },
-    /* the sack lags the body: it drops after each footfall and swings back */
-    "arm-far": { angle: [0.02, 0.04, 0.02, -0.01, 0.02, 0.04, 0.02, -0.01] },
-    sack: { angle: [-0.03, 0.03, 0.06, 0.02, -0.03, 0.03, 0.06, 0.02] }
-  };
-
-  /* Santhi Mariyambu limps under her dirty sack. The near leg is the bad one: it swings short and stiff,
-     barely lifts, and scuffs forward. Weight drops hard onto it (a hitch down and a lean), then she hurries
-     the good far leg through. The step timing is uneven, so the rhythm reads as a limp, not a walk. */
-  def("santhi_mariyambu", { stepLen: 0.2, bob: 0.5, tilt: 0.02, sway: 1.6, lean: 0.15, lunge: 1.8,
+  /* Santhi walks slow and heavy with a steady beat (gait above). Her free arm swings against the near leg
+     and the claw hand trails it, flopping a beat late. The torso leans into each lurch and settles back as
+     the next foot lands. Positive angles swing hanging limbs forward and tip the torso back. */
+  def("santhi_mariyambu", { stepLen: 0.2, bob: 0, tilt: 0, walkBody: false, sway: 1.6, lean: 0.15, lunge: 1.8,
     atk: { arm: { angle: -0.3 }, hair: { angle: -0.1, x: -0.6 }, sack: { angle: -0.06 },
       /* parts rig: the claw lunges forward and up, the fingers snap shut, the head juts in */
       "upper-arm": { angle: 0.75 }, forearm: { angle: -0.35 }, hand: { angle: 0.45 }, head: { angle: -0.12, x: -1 },
       torso: { angle: -0.08 } } },
   (e, t, m, c) => {
     if (AG.SPIRIT_RIGS?.santhi_mariyambu?.parts) {
-      if (c.walk) {
-        const ph = c.ph + 0.35 * Math.sin(c.ph);   /* a hitch in the rhythm: she lingers on the good leg */
-        keyPose(m, ph, SANTHI_WALK, c.walk);
-        m.body.y += 0.5 * c.step;                  /* the planted foot drives the bob, not the generic one */
-        legPose(m, AG.SPIRIT_RIGS.santhi_mariyambu, ph, c.walk, [["near", 0], ["far", PI]]);
-      }
-      else {
-        /* standing: slow breath in the torso, the claw fingers twitch, the head bobs */
-        part(m, "head", { angle: 0.04 * Math.sin(t * 1.3 + (e.animSeed || 0)) });
-        part(m, "hand", { angle: 0.05 * Math.sin(t * 2.1) });
-        part(m, "torso", { angle: 0.015 * Math.sin(t * 1.1) });
+      const w = c.walk;
+      const ph = 2 * PI * gaitU("santhi_mariyambu", e, t);   /* 0 = the near foot lands */
+      const seed = e.animSeed || 0;
+      /* upper body: a hunched zombie rock about the hips. It pitches forward after each footfall and
+         rises back as the other leg passes (twice a cycle), with a slower rock across the cycle so the
+         two steps differ. rock(d) is that motion d radians of step phase late (negative = forward). */
+      const rock = d => -0.07 * Math.cos(2 * ph - 0.45 - d) + 0.025 * Math.sin(ph - 0.8 - d / 2);
+      const pitch = w * (rock(0) - 0.02);
+      part(m, "torso", { angle: pitch });
+      /* lower dress: hangs from the waist (takes the rock back off), lags behind each lurch, then swings
+         forward as the next leg comes through under it */
+      part(m, "dress", { angle: -pitch + w * (-0.06 * Math.cos(2 * ph - 1.35) + 0.018 * Math.sin(ph - 1.6)) });
+      /* hair locks: hang from the chin and follow the head's swing late */
+      part(m, "locks", { angle: w * (0.7 * rock(1.2) - rock(0)) + 0.02 * Math.sin(t * 1.5 + seed) });
+      /* arm: back when the near foot lands, forward when the far foot lands, a little after the legs;
+         it hangs, so it gives back half of the torso's rock */
+      const arm = -Math.cos(ph - 0.35);
+      const hand = -Math.cos(ph - 1.25);                       /* the claw trails the arm */
+      part(m, "upper-arm", { angle: w * 0.3 * arm - 0.5 * pitch });
+      part(m, "hand", { angle: w * (0.3 * hand - 0.3 * arm) + w * 0.04 * Math.cos(2 * ph - 1.0) });
+      if (w < 1) {
+        /* standing: slow breath in the torso, the claw fingers twitch, the locks drift */
+        const k = 1 - w;
+        part(m, "hand", { angle: k * 0.05 * Math.sin(t * 2.1) });
+        part(m, "upper-arm", { angle: k * 0.03 * Math.sin(t * 1.3 + seed) });
+        part(m, "torso", { angle: k * 0.015 * Math.sin(t * 1.1) });
+        part(m, "dress", { angle: -k * 0.012 * Math.sin(t * 1.1 - 0.5) });
       }
       if (c.dying) {
-        /* defeat: the limbs go slack and the sack slides off */
-        part(m, "upper-arm", { angle: -0.5 * c.dying }); part(m, "head", { angle: 0.4 * c.dying });
-        part(m, "sack", { angle: 0.6 * c.dying, y: 6 * c.dying });
+        /* defeat: the limbs go slack */
+        part(m, "upper-arm", { angle: -0.5 * c.dying }); part(m, "hand", { angle: 0.3 * c.dying });
       }
+      /* legs last: the thighs hang from the torso, so the torso must be posed first */
+      plantedWalk("santhi_mariyambu", e, t, m, c);
       return;
     }
     if (!c.walk) {
@@ -591,6 +744,7 @@
   };
 
   AG.SPIRIT_DRIVERS = DRIVERS;
+  AG.SPIRIT_POSE_TOOLS = { bendAt, ride, layerPivot };   /* for the pose test page */
 
   const DEFAULTS = {
     type: "x", hp: 100, maxHp: 100, armor: 0, maxArmor: 0, hitFlash: 0, attackAnim: 0, slowTimer: 0, burnTimer: 0,

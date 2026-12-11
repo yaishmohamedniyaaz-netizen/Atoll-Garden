@@ -6,15 +6,28 @@
  "dir": "art/parts/santhi4",
  "parts": [
   {
+   "id": "lining",
+   "png": "lining.png",
+   "pivot": [
+    45,
+    12
+   ],
+   "parent": "dress",
+   "at": [
+    570,
+    226
+   ]
+  },
+  {
    "id": "foot-far",
    "png": "foot-far.png",
    "pivot": [
     125,
-    30
+    62
    ],
    "parent": "shin-far",
    "at": [
-    165,
+    215,
     210
    ]
   },
@@ -22,21 +35,21 @@
    "id": "shin-far",
    "png": "shin-far.png",
    "pivot": [
-    25,
+    75,
     100
    ],
    "parent": "thigh-far",
    "at": [
-    205,
-    260
+    212,
+    277
    ]
   },
   {
    "id": "thigh-far",
    "png": "thigh-far.png",
    "pivot": [
-    60,
-    50
+    67,
+    67
    ],
    "parent": "torso",
    "at": [
@@ -49,12 +62,12 @@
    "png": "foot-near.png",
    "pivot": [
     265,
-    18
+    57
    ],
    "parent": "shin-near",
    "at": [
     145,
-    198
+    254
    ]
   },
   {
@@ -62,12 +75,12 @@
    "png": "shin-near.png",
    "pivot": [
     135,
-    30
+    86
    ],
    "parent": "thigh-near",
    "at": [
     175,
-    250
+    291
    ]
   },
   {
@@ -75,7 +88,7 @@
    "png": "thigh-near.png",
    "pivot": [
     170,
-    40
+    81
    ],
    "parent": "torso",
    "at": [
@@ -84,19 +97,58 @@
    ]
   },
   {
+   "id": "sleeve-under",
+   "png": "sleeve-under.png",
+   "pivot": [
+    160,
+    80
+   ],
+   "parent": "upper-arm",
+   "at": [
+    160,
+    30
+   ]
+  },
+  {
+   "id": "dress",
+   "png": "dress.png",
+   "pivot": [
+    410,
+    146
+   ],
+   "parent": "torso",
+   "at": [
+    600,
+    1250
+   ]
+  },
+  {
    "id": "torso",
-   "png": "torso.png",
+   "png": "upper.png",
    "pivot": [
     595,
     1388
    ]
   },
   {
+   "id": "locks",
+   "png": "locks.png",
+   "pivot": [
+    211,
+    16
+   ],
+   "parent": "torso",
+   "at": [
+    250,
+    515
+   ]
+  },
+  {
    "id": "hand",
-   "png": "hand.png",
+   "png": "forearm.png",
    "pivot": [
     250,
-    65
+    113
    ],
    "parent": "upper-arm",
    "at": [
@@ -106,7 +158,7 @@
   },
   {
    "id": "upper-arm",
-   "png": "upper-arm.png",
+   "png": "sleeve.png",
    "pivot": [
     160,
     30
@@ -117,5 +169,7 @@
     958
    ]
   }
- ]
+ ],
+ "groundX": 117,
+ "groundY": 568
 }

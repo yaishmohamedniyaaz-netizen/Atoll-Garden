@@ -1,0 +1,14 @@
+{
+ "pad": {
+  "sleeve-under": [
+   0,
+   50
+  ],
+  "forearm": [
+   0,
+   48
+  ]
+ },
+ "reach": 140,
+ "stub": 85
+}

@@ -213,7 +213,7 @@
   AG.UNIT_SIZE = {
     plants: 1, spirits: 1,
     mirihi: 1, ruh: 1, kashikeyo: 1, bilamagu: 1, mirus: 1, banbukeyo: 1, dhunburi: 1,
-    kuda_fureytha: 1, santhi_mariyambu: 1, kashi_handi: 1, vigani: 1,
+    kuda_fureytha: 1, santhi_mariyambu: 1.35, kashi_handi: 1, vigani: 1,
     foolhu_dhigu_handi: 1, safaru_kaiydha: 1, bodu_fureytha: 1
   };
   /* How each plant stands (drawing only). rate: speed of the idle loop. breath: squash and
