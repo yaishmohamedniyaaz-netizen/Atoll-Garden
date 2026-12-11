@@ -495,13 +495,27 @@
       }
     },
 
-    /* A boss walks in: a deep drum hit, a low horn and a growl in its own voice. */
+    /* One huge drum hit that echoes away (Dec 11): plays just after the "huge wave" words
+       and a boss's name land. Each echo is quieter and duller, like the hit bouncing off the reef. */
+    playBigDrumEcho: function (delay) {
+      if (!this.canPlay("bigdrum", 1.5)) return;
+      const d0 = delay || 0;
+      const echoes = [1, 0.42, 0.2, 0.09];
+      for (let i = 0; i < echoes.length; i++) {
+        const at = d0 + i * 0.34, v = echoes[i];
+        this.tone(78, 34, 0.9, "sine", 0.34 * v, at);           /* the deep body of the drum */
+        this.tone(118, 52, 0.28, "triangle", 0.14 * v, at);     /* the skin slap */
+        this.noiseBurst(0.12, 260 - i * 50, 0.9, 0.12 * v, at, "lowpass");
+        if (i === 0) this.noiseBurst(0.05, 1800, 1.0, 0.06, at);
+      }
+      this.sub(36, 1.6, 0.22, d0);
+    },
+
+    /* A boss walks in: a low horn and a growl in its own voice. */
     playBossRoar: function (type) {
       if (!this.canPlay("bossroar", 2)) return;
-      this.boduBeruBeat(70, 0.22, 0);
-      this.boduBeruBeat(58, 0.24, 0.22);
+      /* the big echoing drum (playBigDrumEcho) carries the hit; this is the low horn and the growl */
       this.tone(73, 65, 1.6, "sawtooth", 0.05, 0.1);
-      this.sub(38, 1.2, 0.18, 0);
       const OH = [520, 900, 2400], UH = [600, 1050, 2400], AH = [760, 1150, 2500];
       if (type === "safaru_kaiydha") {
         this.voice(96, 70, 1.8, OH, UH, 0.085, 0.3, 3);

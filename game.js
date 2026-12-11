@@ -1898,6 +1898,14 @@
     return e;
   }
 
+  /* Slow a spirit. A spirit still behind a shield (armor: Santhi's sack, Safaru's mist shroud)
+     cannot be slowed until the shield is used up (Yaish, Dec 11). Returns true if it took. */
+  function slowSpirit(e, duration) {
+    if (e.armor > 0) return false;
+    e.slowTimer = Math.max(e.slowTimer, duration);
+    return true;
+  }
+
   function damageSpirit(e, amount, opts) {
     if (!e || e.hp <= 0) return;
     opts = opts || {};
@@ -1948,8 +1956,7 @@
       e.hp -= dmg;
     }
 
-    if (opts.slowDuration) {
-      e.slowTimer = Math.max(e.slowTimer, opts.slowDuration);
+    if (opts.slowDuration && slowSpirit(e, opts.slowDuration)) {
       e.dashTimer = 0;
     }
     if (opts.burnDuration) {
@@ -2372,11 +2379,18 @@
           AudioFX.playHugeWaveSiren && AudioFX.playHugeWaveSiren();
           if (!reducedMotion) state.screenShake = Math.max(state.screenShake, 0.32);
           showCallout("A huge wave of Fureytha is approaching!", "", "warn", 3.2);
+          /* one big drum hit that echoes off the reef, just after the words land (Yaish, Dec 11) */
+          if (AudioFX.playBigDrumEcho) AudioFX.playBigDrumEcho(0.45);
           let lastFlag = true;
           for (let k = state.spawnCursor; k < spawns.length; k++) if (spawns[k].flag) { lastFlag = false; break; }
           if (lastFlag && !state.endless && state.waveIndex === AG.WAVES.length - 1) {
             queueCallout(3.4, "FINAL WAVE", "", "final", 2.6, "playFinalWave");
           }
+        } else if (sp.boss && SPIRITS[sp.type] && SPIRITS[sp.type].boss) {
+          /* PvZ-style boss entrance: the name big in the middle, in the game's title font */
+          const bdef = SPIRITS[sp.type];
+          showCallout(bdef.name + "!", AG.BOSS_LABEL[bdef.boss] || "BOSS", bdef.boss === "final" ? "boss is-final-boss" : "boss", 3.4);
+          if (AudioFX.playBigDrumEcho) AudioFX.playBigDrumEcho(0.45);
         } else if (sp.banner) {
           showBanner(sp.banner, !!sp.urgent, 3.0, {
             epic: !!sp.epic,
@@ -2656,7 +2670,7 @@
           for (let k = 0; k < snap.length; k++) {
             const other = snap[k];
             if (other !== hitSpirit && other.row === pr.row && Math.abs(other.wx - pr.wx) <= pr.splashRadius) {
-              other.slowTimer = Math.max(other.slowTimer, pr.slowDuration * 0.8);
+              slowSpirit(other, pr.slowDuration * 0.8);
             }
           }
         } else if (pr.kind === "mirus") {
@@ -2690,7 +2704,7 @@
           const push = SPIRITS[e.type].heavy ? 0.85 : 1.75;
           e.wx = Math.min(8.75, e.wx + push);
           e.stunTimer = Math.max(e.stunTimer, 1.35);
-          e.slowTimer = Math.max(e.slowTimer, 2.8);
+          slowSpirit(e, 2.8);
           e.dashTimer = 0;
           e.tetherTimer = 0;
           e.tetherTargetX = null;

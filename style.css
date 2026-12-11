@@ -2525,3 +2525,17 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .boss-bar-armor { display: block; height: 100%; background: linear-gradient(180deg, #f4ecd8, #b9ad94); transition: width 0.25s ease-out; }
 .boss-bar[data-boss="final"] { border-color: #ffd36a; box-shadow: 0 0 0.8em rgba(255, 180, 80, 0.45), 0 0.2em 0.6em rgba(0, 0, 0, 0.45); }
 @keyframes boss-bar-in { from { transform: translate(-50%, -140%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+/* Boss entrance (Dec 11): the boss's name big in the middle, PvZ style */
+.stage-callout.is-boss .callout-text {
+  font-size: clamp(26px, min(19cqh, 10.5cqw), 132px);
+  color: #ffd0a0;
+  text-shadow: var(--outline), 0 0 0.5em rgba(255, 60, 30, 0.65);
+}
+.stage-callout.is-boss .callout-sub {
+  font-size: clamp(16px, min(8cqh, 4.6cqw), 54px);
+  color: #ff7a4e;
+  letter-spacing: 0.08em;
+}
+.stage-callout.is-boss.is-final-boss .callout-text { color: #ff5a3c; text-shadow: var(--outline), 0 0 0.6em rgba(255, 30, 10, 0.75); }
+.stage-callout.is-on.is-boss .callout-text { animation: callout-slam 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both, callout-throb 0.8s 0.6s ease-in-out infinite; }
