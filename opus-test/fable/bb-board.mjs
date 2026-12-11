@@ -1,7 +1,8 @@
 // Banbukeyo on the board, every frame of a few seconds, for clips and the zoomed check.
 // node opus-test/fable/bb-board.mjs <outDir> [repoDir] [spirits JSON] [plants JSON] [frames] [every]
 // env DSF (pixel density, default 2), FMT (png or jpg, default jpg), WALK=1 lets the spirits walk,
-// PRE = game ticks (1/60 s) to run before the first saved frame (plants start acting ~1.8 s after staging).
+// PRE = game ticks (1/60 s) to run before the first saved frame (plants start acting ~1.8 s after staging),
+// SLOW = slow motion while recording (3 = each tick is 1/180 s of game time).
 // Same staging on any checkout, so the live build and a new one can be put side by side.
 import { boot } from "./lib.mjs";
 import { resolve, join } from "node:path";
@@ -28,6 +29,7 @@ try {
   if (+(process.env.PRE || 0)) {
     for (let k = 0; k < +process.env.PRE; k++) { await api.tick(1); await api.ev(() => { window.__s.irus.length = 0; window.__s.prepRemaining = 999; }); }
   }
+  if (+(process.env.SLOW || 1) !== 1) await api.ev(k => { window.__step = 1000 / 60 / k; }, +process.env.SLOW);
   const pageDir = resolve(root, out);
   await mkdir(pageDir, { recursive: true });
   const log = [];

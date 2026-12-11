@@ -169,6 +169,91 @@
     return oc.map(c => (on ? c / on : 60));
   }
 
+  /* The mirrored skin's rim is a little smaller than the painted rim beside it, which left a step and a
+     soft tail in the outline where the hand used to be. Over that stretch the rim becomes a smooth arc
+     from the painted rim on one side to the painted rim on the other, with the same 4.6 px dark outline.
+     fp = the fruit picture being made (changed in place), op = the painting, fm = where the hand was. */
+  function smoothRim(fp, op, fm, W, H, oc) {
+    const N = W * H, solid = i => op[i * 4 + 3] > 127;
+    const handZone = new Uint8Array(N), leaf = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      if (fm[i] > 0) handZone[i] = 1;
+      if (op[i * 4 + 3] > 24 && hsv(op[i * 4], op[i * 4 + 1], op[i * 4 + 2])[0] > 85) leaf[i] = 1;
+    }
+    const away = dilate(handZone, W, H, 8), nearLeaf = dilate(leaf, W, H, 4);
+    /* circle through the painted rim, away from the hand and the stem leaf (least squares) */
+    let sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, n = 0, sxb = 0, syb = 0, sb = 0;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (!solid(i) || away[i] || nearLeaf[i]) continue;
+      if (solid(i - 1) && solid(i + 1) && solid(i - W) && solid(i + W)) continue;
+      const X = x + 0.5, Y = y + 0.5, b = X * X + Y * Y;
+      sxx += 4 * X * X; sxy += 4 * X * Y; syy += 4 * Y * Y; sx += 2 * X; sy += 2 * Y; n++;
+      sxb += 2 * X * b; syb += 2 * Y * b; sb += b;
+    }
+    if (n < 20) return;
+    const det3 = (a, b, c, d, e, f, g, h, k) => a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g);
+    const D0 = det3(sxx, sxy, sx, sxy, syy, sy, sx, sy, n);
+    if (!D0) return;
+    const cx = det3(sxb, sxy, sx, syb, syy, sy, sb, sy, n) / D0;
+    const cy = det3(sxx, sxb, sx, sxy, syb, sy, sx, sb, n) / D0;
+    const c0 = det3(sxx, sxy, sxb, sxy, syy, syb, sx, sy, sb) / D0;
+    const R = Math.sqrt(c0 + cx * cx + cy * cy);
+    if (!(R > 4)) return;
+    const at = (deg, s) => {
+      const t = deg * Math.PI / 180, X = Math.floor(cx + s * Math.cos(t)), Y = Math.floor(cy + s * Math.sin(t));
+      return X >= 0 && Y >= 0 && X < W && Y < H ? Y * W + X : -1;
+    };
+    /* the stretch of rim (whole degrees) that the hand covered */
+    const span = new Uint8Array(360);
+    for (let d = 0; d < 360; d++) for (let s = Math.floor(R - 8); s <= R + 8; s++) {
+      const i = at(d, s);
+      if (i >= 0 && handZone[i]) { span[d] = 1; break; }
+    }
+    let start = span.indexOf(0);
+    if (start < 0) return;
+    const ends = () => {
+      let e0 = -1, e1 = -1;
+      for (let k = 1; k <= 360; k++) if (span[(start + k) % 360]) { if (e0 < 0) e0 = start + k; e1 = start + k; }
+      return [e0, e1];
+    };
+    let [a0, a1] = ends();
+    if (a0 < 0) return;
+    start = Math.round((a0 + a1) / 2 + 180) % 360;  /* count degrees from the side opposite the hand */
+    [a0, a1] = ends();
+    if (a1 - a0 > 300) return;
+    const RAMP = 10, t0 = a0 - RAMP, t1 = a1 + RAMP;
+    /* painted rim radius just outside that stretch (mean over 5 degrees) */
+    const rimAt = d => {
+      let sum = 0;
+      for (let e = -2; e <= 2; e++) {
+        let last = R - 12;
+        for (let s = R - 12; s <= R + 12; s += 0.25) { const i = at(d + e, s); if (i >= 0 && solid(i)) last = s; }
+        sum += last;
+      }
+      return sum / 5 + 0.5;
+    };
+    const r0 = rimAt(t0), r1 = rimAt(t1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const X = x + 0.5 - cx, Y = y + 0.5 - cy, r = Math.hypot(X, Y);
+      if (r < R - 14 || r > R + 10) continue;
+      let d = Math.atan2(Y, X) * 180 / Math.PI;
+      while (d < start) d += 360;
+      while (d >= start + 360) d -= 360;
+      if (d <= t0 || d >= t1) continue;
+      const w = d < a0 ? ease((d - t0) / RAMP) : d > a1 ? ease((t1 - d) / RAMP) : 1;
+      const rho = r0 + (r1 - r0) * ease((d - t0) / (t1 - t0));
+      const i = (y * W + x) * 4, cur = fp[i + 3] / 255, cov = clamp01(rho - r + 0.5);
+      const a = cur * (1 - w) + cov * w;
+      if (a <= 0) { fp[i + 3] = 0; continue; }
+      if (cur <= 0) for (let k = 0; k < 3; k++) fp[i + k] = oc[k];
+      const ow = w * clamp01((4.6 - (rho - r)) / 1.2);
+      for (let k = 0; k < 3; k++) fp[i + k] = Math.round(fp[i + k] * (1 - ow) + oc[k] * ow);
+      fp[i + 3] = Math.round(a * 255);
+    }
+    return { cx, cy, R, from: a0 % 360, to: a1 % 360, r0, r1 };
+  }
+
   /* The painted "fruit-right" layer is the breadfruit AND the cupped hand under it. Cut from it: the fruit
      alone (it flies and grows back; where the hand covered it, the fruit gets its own skin mirrored from
      its shaded side, and its dark outline back) and the hand alone (it stays on the arm). */
@@ -229,6 +314,7 @@
       const w = m * clamp01((4.6 - Math.sqrt(d2)) / 1.2);
       if (w > 0) for (let k = 0; k < 3; k++) fp[i * 4 + k] = Math.round(fp[i * 4 + k] * (1 - w) + oc[k] * w);
     }
+    const rim = smoothRim(fp, op, fm, W, H, oc);
     fx.putImageData(F, 0, 0);
     hx.putImageData(Hd, 0, 0);
     /* the middle of the palm: the new fruit swells out of it */
@@ -236,7 +322,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (orange[y * W + x]) { px += x; py += y; pn++; }
     const palm = pn ? [pic.x0 + px / pn / D, pic.y0 + py / pn / D] : FP;
     const at = c => ({ canvas: c, flash: flashOf(c), x0: pic.x0, y0: pic.y0 });
-    return { held: at(pic.canvas), fruit: at(fruit), hand: at(handC), alpha: op, palm };
+    return { held: at(pic.canvas), fruit: at(fruit), hand: at(handC), alpha: op, palm, rim };
   }
 
   /* The crown was painted with a straight cut where the fruit covers it. When the fruit swings away that
