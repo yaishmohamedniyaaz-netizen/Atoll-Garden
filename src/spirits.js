@@ -130,7 +130,15 @@
     santhi_mariyambu: { cycleRig: 21, duty: 0.6, lift: 2.2, surge: 0.4, surgeAt: 0.12, surgeHz: 2, bob: 0.7, roll: 0, toe: 0.28,
       sink: 0.4, drop: 0.88, reach: 0.96,
       legs: { near: { phase: 0, center: -1.5, stand: -5.5, hip: [6.4, 2.2] },
-              far: { phase: 0.5, center: -1.5, stand: 2.5, lift: 1.9, hip: [-2.9, -1.5] } } }
+              far: { phase: 0.5, center: -1.5, stand: 2.5, lift: 1.9, hip: [-2.9, -1.5] } } },
+    /* Foolhu Dhigu Handi (Dec 11 painting): tall and black, face hidden in his hair. Stiff monster steps:
+       the legs stay straight while planted (a knee only bends to lift the foot), and the whole body
+       tilts hard to the side of the planted foot at every step. His pace changes (walk, freeze, rush, stagger) only change how fast the steps
+       come (a rush also lifts them higher), so the feet never slide. */
+    foolhu_dhigu_handi: { cycleRig: 30, duty: 0.6, lift: 3.0, surge: 0.3, surgeAt: 0.1, surgeHz: 2, bob: 0.6, roll: 0.1, toe: 0.22,
+      stiff: 0.985, runLift: 0.8,
+      legs: { near: { phase: 0, center: 4, hip: [-1.5, 0], parts: { thigh: "leg-near", shin: "shin-near", foot: "foot-near" } },
+        far: { phase: 0.5, center: -4, hip: [1.5, 0], parts: { thigh: "leg-far", shin: "shin-far", foot: "foot-far" } } } }
   };
   AG.KUDA_GAIT = GAITS.kuda_fureytha;   /* old name, used by the walk harness */
   const frac = v => v - Math.floor(v);
@@ -295,7 +303,22 @@
       const hip = cfg.hip ? [leg.H[0] + cfg.hip[0], leg.H[1] + cfg.hip[1]] : leg.H;
       feet.push({ side, leg, cfg, fx, fy, pitch, hip, shift: cfg.hip || null });
     }
-    if (g.reach) {
+    m.feetAt = feet.map(ft => [ft.fx, ft.fy, ft.leg.A[1]]);   /* foot spots (rig px, before the body moves), for contact shadows */
+    if (g.stiff) {
+      /* Stiff legs: the body rides up and down so each planted leg stays straight (at g.stiff of its
+         full length); it vaults over the planted foot like a stilt walker. Feet in the air don't count. */
+      const soft = 0.35;
+      const low = Math.max(...feet.map(ft => ft.fy));
+      let sum = 0;
+      for (const ft of feet) {
+        if (!ft.leg.ids.thigh || ft.fy < low - 0.25) continue;
+        const [qx, qy] = intoChain(m, ft.leg.chain, ft.fx, ft.fy);
+        const L = g.stiff * (ft.leg.l1 + ft.leg.l2), dx = qx - ft.hip[0];
+        const need = (qy - ft.hip[1]) - Math.sqrt(Math.max(0, L * L - dx * dx));
+        sum += Math.exp(Math.max(-40, Math.min(40, need / soft)));
+      }
+      if (sum > 0) m.body.y += w * soft * Math.log(sum);
+    } else if (g.reach) {
       /* Sink the body until every foot is within reach of its hip (a smooth maximum, so the body
          glides instead of jerking when the leg that needs it most changes). */
       const soft = 0.35;
@@ -539,7 +562,7 @@
     const k = ((t * 1.9 + seed) % 1.3);
     return k < 0.09 ? Math.sin(k / 0.09 * PI) : 0;
   };
-  def("foolhu_dhigu_handi", { stepLen: 0.26, bob: 1.1, tilt: 0.05, sway: 1.6, lean: 0.1, lunge: 1.6, runLean: 0.2,
+  def("foolhu_dhigu_handi", { stepLen: 0.26, bob: 0, tilt: 0, sway: 1.6, lean: 0.1, lunge: 1.6, runLean: 0.2, walkBody: false,
     atk: { reach: { angle: 0.12 } } },
   (e, t, m, c) => {
     const seed = e.animSeed || 0;
@@ -547,20 +570,37 @@
     const freeze = mode === "freeze" ? Math.sin(Math.min(1, (e.paceK || 0) * 1.25) * PI * 0.5) : 0;
     const rush = c.run;
 
-    /* Legs: long dragging steps; the knee folds hard in the rush. */
-    leg(m, c, "leg-far", "shin-far", 0, { swing: 0.26, knee: 0.55, lift: 1.3, runSwing: 1.1, runKnee: 1.1 });
-    leg(m, c, "leg-near", "shin-near", 1, { swing: 0.26, knee: 0.55, lift: 1.3, runSwing: 1.1, runKnee: 1.1 });
+    /* Legs: planted feet (GAITS above). Everything else swings to the same step beat. */
+    const u = plantedWalk("foolhu_dhigu_handi", e, t, m, c);
+    let ph = c.ph;
+    if (u === null) {   /* a rig without cut feet: the old swinging legs */
+      leg(m, c, "leg-far", "shin-far", 0, { swing: 0.26, knee: 0.55, lift: 1.3, runSwing: 1.1, runKnee: 1.1 });
+      leg(m, c, "leg-near", "shin-near", 1, { swing: 0.26, knee: 0.55, lift: 1.3, runSwing: 1.1, runKnee: 1.1 });
+    } else ph = 2 * PI * u;
 
-    /* Hunch: the torso dips onto each footfall with a slight lag, like each step costs him. */
-    const fall = c.walk * Math.pow(Math.abs(Math.sin(c.ph - 0.35)), 3);
-    m.body.y += 0.9 * fall;
-    m.body.angle -= 0.035 * fall;
-
-    /* Swing the forearm from the shoulder and let the held slack lag behind it. */
-    part(m, "reach", { angle: 0.025 * c.walk * Math.sin(c.ph + 0.6) - 0.065 * rush * c.walk });
-    part(m, "cord-tail", { angle: 0.025 * c.walk * Math.sin(c.ph - 0.8), sy: -0.1 * rush * c.walk });
-    /* Wet hair lags behind the head: swings after each step and streams back when he runs. */
-    part(m, "hair", { angle: 0.1 * c.walk * Math.sin(c.ph - 1.1) + 0.06 * Math.sin(t * 0.9 + seed) * (1 - c.walk) + 0.26 * rush * c.walk });
+    /* Hunch: the torso pitches forward onto each footfall with a slight lag, like each step costs him. */
+    const fall = c.walk * Math.pow(Math.abs(Math.sin(ph - 0.35)), 3);
+    if (u === null) m.body.y += 0.9 * fall;
+    m.body.angle -= 0.06 * fall;
+    /* Raised claw: sways a beat behind the steps, fingers flex at each footfall; reaches up in a rush. */
+    /* Upper body sways from side to side with the steps (on top of the gait's roll), and shifts its weight. */
+    m.body.angle += 0.04 * c.walk * Math.sin(ph + 0.5);
+    m.body.x += 0.6 * c.walk * Math.sin(ph + 0.3);
+    /* Arms swing against the legs: the claw arm and the cord arm move in turn, each a beat behind the body.
+       Each arm is one cut-out from the shoulder, so no joint can open. */
+    /* Raised claw: swings back and forth against the steps with a hitch at each footfall (two beats per
+       step), and creeps up and down slowly when he stands. */
+    part(m, "arm-raised", { angle: c.walk * (0.15 * Math.sin(ph - 1.0) + 0.05 * Math.sin(2 * ph - 0.4))
+      + (1 - c.walk) * (0.05 * Math.sin(t * 1.3 + seed) + 0.02 * Math.sin(t * 3.1 + seed * 2)) - 0.12 * rush * c.walk,
+      y: -0.6 * c.walk * Math.max(0, Math.sin(2 * ph - 0.4)) });
+    part(m, "reach", { angle: 0.08 * c.walk * Math.sin(ph + 0.6 + PI) - 0.065 * rush * c.walk });
+    part(m, "cord-tail", { angle: 0.04 * c.walk * Math.sin(ph - 0.4), sy: -0.1 * rush * c.walk });
+    /* Hair swings after the body: it lags each sway and flies back in a rush. */
+    part(m, "hair", { angle: 0.06 * c.walk * Math.sin(ph - 1.3) + 0.03 * Math.sin(t * 0.9 + seed) * (1 - c.walk) + 0.06 * rush * c.walk });
+    /* Mouth: shut nearly all the time. About once every 9 s the lower jaw drops for under a second
+       (and it hangs open in a rush). */
+    const k = (t * 0.11 + seed * 3.7) % 1;
+    e.foolhuMouth = Math.max(k < 0.075 ? Math.min(1, 1.6 * Math.sin(k / 0.075 * PI)) : 0, 0.8 * rush * c.walk);
 
     /* Freeze: stops dead, leans in to stare at the defenders, with small nervous twitches. */
     if (freeze) {
@@ -571,6 +611,7 @@
       m.body.x += 0.6 * tw;
       part(m, "hair", { angle: -0.07 * tw });
       part(m, "reach", { angle: 0.05 * tw });
+      part(m, "arm-raised", { angle: -0.08 * tw });
       m.swayGain *= 0.3;
     }
 
@@ -589,22 +630,56 @@
       { label: "Rush", pose: { walkDist: 0.13, gaitSpeed: 1.04, speed: 0.4 }, t: 1 }]);
   const foolhuPose = DRIVERS.foolhu_dhigu_handi.pose;
   // Cord curves use the Foolhu painting's source coordinates.
-  const foolhuScale = 0.0567;
-  const foolhuX = x => (x - 806) * foolhuScale;
-  const foolhuY = y => (y - 1215) * foolhuScale;
+  /* painting px -> rig px: paint2rig scale (src/spirit-rigs/foolhu_dhigu_handi.js) x trace size / painting size (0.1125 x 0.5742) */
+  const foolhuScale = 0.0646;
+  const FOOLHU_GROUND = [715, 1212];
+  const foolhuX = x => (x - FOOLHU_GROUND[0]) * foolhuScale;
+  const foolhuY = y => (y - FOOLHU_GROUND[1]) * foolhuScale;
+  /* painting points: shoulder pivot of the cord arm, where the cord leaves the fist on each side, the navel */
+  /* open-mouth patch (painted over the shut mouth from time to time), and where it sits in the painting */
+  const foolhuImg = name => typeof Image === "function" ? Object.assign(new Image(), { src: `art/paintings/foolhu-dhigu-handi-${name}.png` }) : {};
+  /* open mouth (opus-test/fable/foolhu-mouth.py): the lower jaw with its bottom teeth drops over a solid dark
+     mouth, and the top fangs are drawn again on top, so nothing behind the head can show through */
+  const foolhuJaw = foolhuImg("jaw"), foolhuFangs = foolhuImg("fangs");
+  const FOOLHU_MOUTH = [522, 268], FOOLHU_MOUTH_SIZE = [62, 56], FOOLHU_JAW_DROP = 14;
+  const imgReady = img => img.complete && img.naturalWidth;
+  function drawFoolhuMouth(ctx, open) {
+    const X = foolhuX, Y = foolhuY, drop = FOOLHU_JAW_DROP * open;
+    const inside = new Path2D();
+    inside.moveTo(X(528), Y(282));
+    inside.quadraticCurveTo(X(553), Y(276), X(578), Y(281));
+    inside.quadraticCurveTo(X(553), Y(291 + 2 * drop), X(528), Y(282));
+    const grd = ctx.createLinearGradient(0, Y(279), 0, Y(287 + drop));
+    grd.addColorStop(0, "#160202");
+    grd.addColorStop(1, "#4e0c0b");
+    ctx.fillStyle = grd;
+    ctx.fill(inside);
+    ctx.fillStyle = "#6e1d1a";                      /* tongue, mostly hidden behind the lower lip */
+    ctx.beginPath();
+    ctx.ellipse(X(553), Y(284 + drop), 12 * foolhuScale, 4 * foolhuScale, 0, 0, 2 * PI);
+    ctx.fill();
+    const [x, y] = FOOLHU_MOUTH, [w, h] = FOOLHU_MOUTH_SIZE;
+    ctx.drawImage(foolhuJaw, X(x), Y(y + drop), w * foolhuScale, h * foolhuScale);
+    ctx.drawImage(foolhuFangs, X(x), Y(y), w * foolhuScale, h * foolhuScale);
+  }
+  const FOOLHU_SHOULDER = [540, 505], FOOLHU_GRIP = [425, 615], FOOLHU_SLACK0 = [345, 600];
+  /* where the painted belly cord leaves the loin cloth: cord-belly's pivot in foolhu-dhigu-handi.json */
+  const FOOLHU_CORD_END = [578, 684];
+  /* thrown loop shapes were drawn for the old painting: shift them to the new slack start */
+  const OLD_SLACK0 = [279, 655], TDX = FOOLHU_SLACK0[0] - OLD_SLACK0[0], TDY = FOOLHU_SLACK0[1] - OLD_SLACK0[1];
   const foolhuSlack = [
-    [257, 698, 245, 756, 249, 813],
-    [253, 932, 295, 1057, 395, 1138],
-    [448, 1180, 422, 1208, 338, 1217],
-    [264, 1225, 183, 1210, 204, 1180],
-    [225, 1150, 315, 1147, 347, 1171],
-    [369, 1188, 342, 1198, 310, 1191]
+    [315, 650, 305, 720, 305, 800],
+    [305, 900, 370, 980, 420, 1040],
+    [470, 1100, 450, 1190, 360, 1195],
+    [290, 1198, 260, 1170, 275, 1140],
+    [295, 1115, 350, 1120, 380, 1140],
+    [395, 1155, 385, 1165, 360, 1158]
   ];
   function drawFoolhuCord(ctx, path, width, e) {
     const hit = e.hitFlash > 0;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (const [fraction, dark, light] of [[1, "#151419", "#919095"], [0.72, "#292830", "#a5a3aa"], [0.34, "#484650", "#bcb9c1"]]) {
+    for (const [fraction, dark, light] of [[1, "#151419", "#919095"], [0.72, "#292830", "#a5a3aa"], [0.3, "#3c3a42", "#bcb9c1"]]) {
       ctx.strokeStyle = hit ? light : dark;
       ctx.lineWidth = width * foolhuScale * fraction;
       ctx.stroke(path);
@@ -625,23 +700,65 @@
     // The painted section from the navel stays on the body. The loose span
     // follows the far side of the fist and is painted behind the knuckles.
     const angle = m.parts.reach.angle;
-    const gripDx = 389 - 578;
-    const gripDy = 621 - 451;
-    const gripX = 578 + gripDx * Math.cos(angle) - gripDy * Math.sin(angle);
-    const gripY = 451 + gripDx * Math.sin(angle) + gripDy * Math.cos(angle);
-    m.parts["cord-belly"] = { sx: -1, sy: -1 };
+    const gripDx = FOOLHU_GRIP[0] - FOOLHU_SHOULDER[0];
+    const gripDy = FOOLHU_GRIP[1] - FOOLHU_SHOULDER[1];
+    const gripX = FOOLHU_SHOULDER[0] + gripDx * Math.cos(angle) - gripDy * Math.sin(angle);
+    const gripY = FOOLHU_SHOULDER[1] + gripDx * Math.sin(angle) + gripDy * Math.cos(angle);
+    /* At rest the painted belly cord stays (it matches the painting exactly); only while the arm throws
+       is it swapped for a drawn cord that follows the fist. */
+    /* Contact shadows: a dark soft spot under each foot, strongest while it is planted, so the soles
+       read as pressing on the ground. Drawn on the body layer (under the legs) in ground space. */
+    const feetAt = m.feetAt, body0 = { ...m.body };
+    const contact = feetAt ? (ctx => {
+      ctx.save();
+      ctx.rotate(-(body0.angle || 0));
+      ctx.translate(-(body0.x || 0), -(body0.y || 0));
+      for (const [fx, fy, ay] of feetAt) {
+        const up = Math.max(0, ay - fy);            /* how high the ankle is off its planted height */
+        const k = Math.max(0, 1 - up / 1.8);
+        if (k <= 0.02) continue;
+        const cx = fx - 1.5, rx = 6.5 * (0.75 + 0.25 * k), ry = 1.5;
+        const grd = ctx.createRadialGradient(cx, 0, 0, cx, 0, rx);
+        grd.addColorStop(0, `rgba(20,8,4,${0.55 * k})`);
+        grd.addColorStop(0.6, `rgba(20,8,4,${0.3 * k})`);
+        grd.addColorStop(1, "rgba(20,8,4,0)");
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.ellipse(cx, 0.2, rx, ry, 0, 0, 2 * PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }) : null;
+    if (contact) m.afterPart = { ...m.afterPart, body(ctx, hit) { e.paintAfterPart?.body?.(ctx, hit); if (!hit) contact(ctx); } };
+    const mouth = e.foolhuMouth || 0;
+    if (mouth > 0.02 && imgReady(foolhuJaw) && imgReady(foolhuFangs)) {
+      const open = mouth * mouth * (3 - 2 * mouth);
+      m.afterPart = { ...m.afterPart, hair(ctx, hit) { if (!hit) drawFoolhuMouth(ctx, open); } };
+    }
+    /* Belly cord. The painted cord from the navel to the edge of the loin cloth (cord-navel) never moves, so
+       the body is never uncovered there. The loose span from there to the fist (cord-belly) turns and
+       stretches about that end so its other end stays in the fist as the arm swings. While he throws, that
+       span is swapped for a drawn cord from the same end to the fist. */
+    const throwing = progress > 0 && Math.abs(angle) > 0.12;
+    if (!throwing) {
+      const v0x = FOOLHU_GRIP[0] - FOOLHU_CORD_END[0], v0y = FOOLHU_GRIP[1] - FOOLHU_CORD_END[1];
+      const v1x = gripX - FOOLHU_CORD_END[0], v1y = gripY - FOOLHU_CORD_END[1];
+      const k = Math.hypot(v1x, v1y) / Math.hypot(v0x, v0y) - 1;
+      m.parts["cord-belly"] = { angle: Math.atan2(v1y, v1x) - Math.atan2(v0y, v0x), sx: k, sy: k };
+    } else m.parts["cord-belly"] = { sx: -1, sy: -1 };
     m.afterPart = {
       ...m.afterPart,
       // The board's reach callback adds the old orange extension.
       reach: undefined,
-      body(ctx, hit) {
-        e.paintAfterPart?.body?.(ctx, hit);
-        const belly = new Path2D();
-        belly.moveTo(foolhuX(704), foolhuY(652));
-        belly.bezierCurveTo(foolhuX(602), foolhuY(739), foolhuX(gripX + 83), foolhuY(gripY + 110),
-          foolhuX(gripX), foolhuY(gripY));
-        drawFoolhuCord(ctx, belly, 28, e);
-      }
+      "cord-navel": throwing ? (ctx => {
+        const [jx, jy] = FOOLHU_CORD_END;
+        const ca = Math.cos(angle), sa = Math.sin(angle);
+        const span = new Path2D();
+        span.moveTo(foolhuX(jx + 14), foolhuY(jy - 4));
+        span.bezierCurveTo(foolhuX(jx - 60), foolhuY(jy + 22),
+          foolhuX(gripX + 60 * ca - 40 * sa), foolhuY(gripY + 60 * sa + 40 * ca), foolhuX(gripX), foolhuY(gripY));
+        drawFoolhuCord(ctx, span, 34, e);
+      }) : undefined
     };
     if (lift <= 0.005) return m;
 
@@ -649,37 +766,38 @@
     // to its painted resting curve during the follow-through.
     const tail = m.parts["cord-tail"] || {};
     m.parts["cord-tail"] = { sx: -1, sy: -1 };
-    let tipX = -24;
-    let tipY = 730;
+    let tipX = -24 + TDX;
+    let tipY = 730 + TDY;
     const world = AG.World3D;
     if (world && Number.isFinite(e.tetherTargetX)) {
       const origin = world.project(e.wx, 0, e.wz);
       const target = world.project(e.tetherTargetX, 0.42, e.wz);
       const size = origin.scale / world.CAM.refScale * AG.SPIRIT_DEFS.foolhu_dhigu_handi.scale * 1.10 * (AG.unitSize ? AG.unitSize("foolhu_dhigu_handi") : 1);
-      tipX = Math.max(-110, Math.min(170, 806 + (target.x - origin.x) / (size * foolhuScale)));
-      tipY = 1215 + (target.y - origin.y) / (size * foolhuScale);
+      tipX = Math.max(-110 + TDX, Math.min(170 + TDX, FOOLHU_GROUND[0] + (target.x - origin.x) / (size * foolhuScale)));
+      tipY = FOOLHU_GROUND[1] + (target.y - origin.y) / (size * foolhuScale);
     }
+    const sx = v => v + TDX, sy = v => v + TDY;
     const thrown = [
-      [267, 677, 218, 704, 163, 706],
-      [100, 704, tipX + 72, tipY - 49, tipX + 20, tipY - 37],
+      [sx(267), sy(677), sx(218), sy(704), sx(163), sy(706)],
+      [sx(100), sy(704), tipX + 72, tipY - 49, tipX + 20, tipY - 37],
       [tipX - 42, tipY - 18, tipX - 38, tipY + 43, tipX + 27, tipY + 56],
-      [tipX + 90, tipY + 66, 183, 802, 187, 764],
-      [189, 723, 141, 733, 95, 753],
-      [63, 770, tipX + 29, tipY + 39, tipX, tipY + 15]
+      [tipX + 90, tipY + 66, sx(183), sy(802), sx(187), sy(764)],
+      [sx(189), sy(723), sx(141), sy(733), sx(95), sy(753)],
+      [sx(63), sy(770), tipX + 29, tipY + 39, tipX, tipY + 15]
     ];
     m.afterPart.reach = ctx => {
-      ctx.translate(foolhuX(279), foolhuY(655));
+      ctx.translate(foolhuX(FOOLHU_SLACK0[0]), foolhuY(FOOLHU_SLACK0[1]));
       ctx.rotate(tail.angle || 0);
       ctx.scale(1, 1 + (tail.sy || 0));
-      ctx.translate(-foolhuX(279), -foolhuY(655));
+      ctx.translate(-foolhuX(FOOLHU_SLACK0[0]), -foolhuY(FOOLHU_SLACK0[1]));
       const slack = new Path2D();
-      slack.moveTo(foolhuX(279), foolhuY(655));
+      slack.moveTo(foolhuX(FOOLHU_SLACK0[0]), foolhuY(FOOLHU_SLACK0[1]));
       const extend = lift * (quiet ? 0.72 : 1);
       for (let i = 0; i < foolhuSlack.length; i++) {
         const curve = foolhuSlack[i].map((v, j) => (j % 2 ? foolhuY : foolhuX)(v + (thrown[i][j] - v) * extend));
         slack.bezierCurveTo(...curve);
       }
-      drawFoolhuCord(ctx, slack, 34, e);
+      drawFoolhuCord(ctx, slack, 38, e);
     };
     return m;
   };
