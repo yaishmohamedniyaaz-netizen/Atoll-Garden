@@ -183,6 +183,8 @@
       splashX: 1.5,      /* the burst reaches 1.5 tiles left and right */
       splashZ: 1.5,      /* and one lane up and down: the 3x3 squares around the hit */
       hitHeight: 0.55,   /* the breadfruit comes down onto the spirit's body, not its feet */
+      throwTime: 0.6,    /* the throw: wind up, whip the arm up, settle (src/banbukeyo-acting.js) */
+      releaseAt: 0.265,  /* the breadfruit leaves her hand near the top of the swing */
       tagColor: "#538d46",
       hint: "Banbukeyo (175 Iru) — Addu breadfruit matriarch lobbing heavy fruit down her lane; each one bursts over the 3x3 squares around it and shatters Bodu Fureytha armor.",
       loreFact: "Artocarpus altilis — foundational Maldivian food tree recorded in Feydhoo's Bidheysi Ge yard. Addu's emblem bird, the pure-white Dhon Dheeni (ދޮންދީނި) tern, famously perches on its bare branches.",

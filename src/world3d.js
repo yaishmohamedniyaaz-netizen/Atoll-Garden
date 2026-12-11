@@ -2271,9 +2271,13 @@
           if (!AG.FX) drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
           /* Thrown fruit is the plant's own painted fruit, tumbling. */
           const fruitRig = AG.RIGS && AG.RIGS[pr.kind];
-          const tumble = quiet ? 0 : (pr.elapsed !== undefined ? pr.elapsed * 7.5 : pr.wx * 4.2);
-          /* Banbukeyo's breadfruit leaves her hand at its painted size and swells to a heavy 1.35x */
-          const fruitK = pr.kind === "banbukeyo" ? 1.02 * (1 + 0.35 * Math.min(1, (pr.elapsed || 0) / Math.max(0.01, (pr.duration || 1) * 0.35))) : 1.55;
+          const tumble = (pr.spin0 || 0) + (quiet ? 0 : (pr.elapsed !== undefined ? pr.elapsed * 7.5 : pr.wx * 4.2));
+          /* Banbukeyo's breadfruit leaves her hand at its painted size (plants draw at 1.12, projectiles at 1.08)
+             and swells to a heavy 1.35x early in the flight */
+          const fruitK = pr.kind === "banbukeyo"
+            ? (1.12 / 1.08) * AG.unitSize("banbukeyo") * (1 + 0.35 * Math.min(1, (pr.elapsed || 0) / Math.max(0.01, (pr.duration || 1) * 0.35)))
+            : 1.55;
+          if (fruitRig && fruitRig.drawFruit && fruitRig.drawFruit(ctx, pAir.x, pAir.y, sc * fruitK, tumble)) return;
           if (fruitRig && fruitRig.drawPart && fruitRig.drawPart(ctx, "fruit-right", pAir.x, pAir.y, sc * fruitK, tumble)) return;
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);

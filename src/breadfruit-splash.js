@@ -30,10 +30,12 @@
   const T_BREAK = 0.2;  /* ...then it shrinks away (no see-through fade) */
   const T_GONE = 0.34;
   const LIFE = 1.35;    /* the splatter has faded by then */
-  const GRAV = 9.2;
+  const GRAV = 14;
+  const REST = 0.35;    /* a fallen piece lies this long, then shrinks away */
 
   const clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
   const easeOut = function (u) { return 1 - (1 - u) * (1 - u) * (1 - u); };
+  const ease01 = function (u) { u = clamp01(u); return u * u * (3 - 2 * u); };
   const backOut = function (u) { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 
   function rng(seed) {
@@ -169,10 +171,10 @@
     }
     /* big broken pieces of the fruit fly out first, then small skin bits, pulp and juice */
     const nC = calm ? 3 : 6, nR = calm ? 1 : 4, nP = calm ? 2 : 7, nD = calm ? 6 : 16;
-    for (let i = 0; i < nC; i++) bit("chunk", 0.85 + r() * 0.8, 1.9 + r() * 1.1, 0.13 + r() * 0.05, ((i + 0.3 + r() * 0.4) / nC) * TAU);
-    for (let i = 0; i < nR; i++) bit("rind", 1.1 + r() * 1.1, 1.6 + r() * 1.4, 0.065 + r() * 0.03);
-    for (let i = 0; i < nP; i++) bit("pulp", 0.7 + r() * 1.3, 1.3 + r() * 1.8, 0.045 + r() * 0.035);
-    for (let i = 0; i < nD; i++) bit("drop", 1.4 + r() * 1.2, 1.0 + r() * 1.7, 0.036 + r() * 0.024, ((i + r()) / nD) * TAU);
+    for (let i = 0; i < nC; i++) bit("chunk", 1.1 + r() * 0.8, 1.9 + r() * 0.9, 0.13 + r() * 0.05, ((i + 0.3 + r() * 0.4) / nC) * TAU);
+    for (let i = 0; i < nR; i++) bit("rind", 1.3 + r() * 1.1, 1.6 + r() * 1.0, 0.065 + r() * 0.03);
+    for (let i = 0; i < nP; i++) bit("pulp", 0.9 + r() * 1.3, 1.4 + r() * 1.2, 0.045 + r() * 0.035);
+    for (let i = 0; i < nD; i++) bit("drop", 1.7 + r() * 1.2, 1.0 + r() * 1.2, 0.036 + r() * 0.024, ((i + r()) / nD) * TAU);
 
     const list = state.fruitSplats || (state.fruitSplats = []);
     list.push({ x: x, y: y, z: z, age: 0, calm: calm, blob: blob, streaks: streaks, dots: dots, specks: specks,
@@ -191,7 +193,7 @@
         const b = s.bits[j];
         if (b.rest) {
           b.rest += dt;
-          if (b.rest > 0.75) s.bits.splice(j, 1);
+          if (b.rest > REST + 0.2) s.bits.splice(j, 1);
           continue;
         }
         b.vy -= GRAV * dt;
@@ -313,8 +315,9 @@
       stretch = 1.22 + 0.3 * u;
       alpha = u < 0.85 ? 1 : (1 - u) / 0.15;
     }
+    const sag = age > T_PEAK ? U * 0.35 * ease01((age - T_PEAK) / (T_GONE - T_PEAK)) : 0;
     ctx.save();
-    ctx.translate(p.x, p.y);
+    ctx.translate(p.x, p.y + sag);
     /* a short white flash where it hits */
     if (!s.calm && age < 0.09) {
       const f = 1 - age / 0.09;
@@ -497,9 +500,9 @@
     const p = project(b.x, b.y, b.z);
     if (!p.visible) return;
     const k = p.scale / refScale;
-    const S = b.size * p.scale;
+    const S = b.size * p.scale * (b.rest ? 1 - easeOut(clamp01((b.rest - REST) / 0.2)) : 1);
+    if (S < 0.3) return;
     ctx.save();
-    if (b.rest) ctx.globalAlpha *= clamp01(1 - (b.rest - 0.4) / 0.35);
     if (b.kind === "chunk") drawPiece(ctx, p.x, p.y, S, b.rot, k, b.blob, 7);
     else if (b.kind === "rind") drawPiece(ctx, p.x, p.y, S, b.rot, k, b.blob, 4);
     else if (b.kind === "pulp") drawPulp(ctx, p.x, p.y, S, b.rot, k, b.blob);

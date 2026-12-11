@@ -2023,6 +2023,43 @@
     return best;
   }
 
+  /* The breadfruit leaves Banbukeyo's hand: aim at the first spirit in her lane now (or where it was
+     when she started the throw), and start the flight on the painted fruit in her hand. */
+  function releaseBreadfruit(pl, def) {
+    const target = findBanbukeyoTarget(pl.row, pl.wx - 0.2);
+    const aim = target ? { x: target.wx, z: target.wz, speed: target.speed } : pl.throwAim;
+    if (!aim) return;
+    pl.lastShotAt = state.time;
+    AudioFX.playBreadfruitLob();
+    const rig = AG.RIGS && AG.RIGS.banbukeyo;
+    const hand = rig && rig.releasePoint ? rig.releasePoint(AG.unitSize("banbukeyo")) : { x: 0.2, y: 0.9, angle: 0 };
+    const flightDur = 0.78;
+    const predX = Math.max(pl.wx + hand.x + 0.4, aim.x - (aim.speed || 0) * 0.42);
+    state.projectiles.push({
+      kind: "banbukeyo",
+      lob: true,
+      row: pl.row,
+      startX: pl.wx + hand.x,
+      startY: hand.y,
+      startZ: pl.wz,
+      targetX: predX,
+      targetZ: aim.z,
+      wx: pl.wx + hand.x,
+      wy: hand.y,
+      wz: pl.wz,
+      spin0: hand.angle,
+      elapsed: 0,
+      duration: flightDur,
+      peakH: 2.65,
+      endY: def.hitHeight,
+      damage: def.damage,
+      armorDamage: def.armorDamage,
+      splashDamage: def.splashDamage,
+      splashX: def.splashX,
+      splashZ: def.splashZ
+    });
+  }
+
   function findBanbukeyoTarget(row, minX) {
     let best = null;
     for (let i = 0; i < state.spirits.length; i++) {
@@ -2483,39 +2520,21 @@
         continue;
       }
 
-      /* Banbukeyo: lobs a heavy breadfruit at the first spirit in its own lane; it bursts over a 3x3 area */
+      /* Banbukeyo: winds up and whips her arm, and the breadfruit leaves her hand near the top of the
+         swing (src/banbukeyo-acting.js). It flies at the first spirit in her own lane and bursts over a 3x3 area. */
       if (pl.type === "banbukeyo") {
+        if (pl.throwIn > 0) {
+          pl.throwIn -= dt;
+          if (pl.throwIn <= 0) releaseBreadfruit(pl, def);
+        }
         pl.cooldown -= dt * tempo;
-        if (pl.cooldown <= 0) {
+        if (pl.cooldown <= 0 && !(pl.throwIn > 0)) {
           const target = findBanbukeyoTarget(pl.row, pl.wx - 0.2);
           if (target) {
             pl.cooldown = def.cooldown;
-            pl.animTimer = 0.35;
-            pl.lastShotAt = state.time;
-            AudioFX.playBreadfruitLob();
-            const flightDur = 0.78;
-            const predX = Math.max(pl.wx + 0.4, target.wx - target.speed * 0.42);
-            state.projectiles.push({
-              kind: "banbukeyo",
-              lob: true,
-              row: pl.row,
-              startX: pl.wx + 0.2,
-              startZ: pl.wz,
-              targetX: predX,
-              targetZ: target.wz,
-              wx: pl.wx + 0.2,
-              wy: 0.9,
-              wz: pl.wz,
-              elapsed: 0,
-              duration: flightDur,
-              peakH: 2.65,
-              endY: def.hitHeight,
-              damage: def.damage,
-              armorDamage: def.armorDamage,
-              splashDamage: def.splashDamage,
-              splashX: def.splashX,
-              splashZ: def.splashZ
-            });
+            pl.animTimer = def.throwTime;
+            pl.throwIn = def.releaseAt;
+            pl.throwAim = { x: target.wx, z: target.wz, speed: target.speed };
           }
         }
       }
@@ -2557,7 +2576,7 @@
           continue;
         }
         /* it comes down onto the spirit's body (endY), not onto the sand at its feet */
-        pr.wy = 0.9 * (1 - u) + (pr.endY || 0) * u + Math.sin(u * Math.PI) * pr.peakH;
+        pr.wy = (pr.startY !== undefined ? pr.startY : 0.9) * (1 - u) + (pr.endY || 0) * u + Math.sin(u * Math.PI) * pr.peakH;
         if (u >= 1) {
           AudioFX.playBreadfruitSmash();
           /* 3x3 splash: 1.5 tiles to each side and one lane up and down */

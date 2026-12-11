@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Banbukeyo take</title>
+<style>body{margin:0;background:#2a2b24}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<base href="../../">
+<script src="src/data.js"></script>
+<script src="src/rig-kit.js"></script>
+<script src="src/paint-rig.js"></script>
+<script src="src/rigs/banbukeyo.js"></script>
+<script src="src/banbukeyo-acting.js"></script>
+<script>
+/* Close-up of Banbukeyo throwing, drawn big with the game's own rig code. The flying breadfruit follows
+   the game: it leaves her hand releaseAt seconds into each throw (rig.releasePoint) and flies the game's
+   lob (0.78 s, peak 2.65) at a spirit `aim` tiles away. frame(t) draws time t.
+   ?scale=&w=&h=&bg=&throws=1,3.45&aim=4&hp=1&hit=2.4&quiet=1 */
+const AG = window.AtollGarden, q = new URLSearchParams(location.search);
+const S = +(q.get("scale") || 6), W = +(q.get("w") || 900), H = +(q.get("h") || 520);
+const BG = q.get("bg") ? "#" + q.get("bg") : "#cfe0b0", OX = +(q.get("ox") || 0), AIM = +(q.get("aim") || 4);
+const throws = (q.get("throws") || "1").split(",").map(Number), hits = (q.get("hit") || "").split(",").filter(Boolean).map(Number);
+const hpFrac = +(q.get("hp") || 1), QUIET = q.get("quiet") === "1";
+const def = AG.PLANT_DEFS.banbukeyo, rig = AG.RIGS.banbukeyo;
+const c = document.getElementById("c"), g = c.getContext("2d");
+c.width = W; c.height = H;
+const tileRig = 57.07 / 1.12;                    /* rig px per tile at size 1 */
+const upRig = 57.07 * 0.7716 / 1.12;             /* rig px per world unit of height */
+const groundY = H - 50, plantX = W * 0.2 + OX;
+const hand = rig.releasePoint(1);
+window.frame = function (t) {
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#e6b27c"; g.fillRect(0, groundY, W, H - groundY);
+  let animTimer = 0, lastShotAt;
+  for (const s of throws) {
+    if (t >= s && t < s + def.throwTime) animTimer = def.throwTime - (t - s);
+    if (t >= s + def.releaseAt) lastShotAt = s + def.releaseAt;
+  }
+  const hitFlash = hits.some(h => t >= h && t < h + 0.16) ? 0.1 : 0;
+  const pl = { type: "banbukeyo", hp: hpFrac * def.hp, maxHp: def.hp, animTimer, lastShotAt, bobPhase: 0, hitFlash, cooldown: 1 };
+  rig.draw(g, plantX, groundY, S, pl, t, QUIET);
+  for (const s of throws) {
+    const fly = t - (s + def.releaseAt);
+    if (fly < 0 || fly > 0.78) continue;
+    const u = fly / 0.78;
+    const wx = hand.x + (AIM - hand.x) * u;
+    const wy = hand.y * (1 - u) + def.hitHeight * u + Math.sin(u * Math.PI) * 2.65;
+    const grow = 1 + 0.35 * Math.min(1, fly / (0.78 * 0.35));
+    rig.drawFruit(g, plantX + wx * tileRig * S, groundY - wy * upRig * S, S * grow, hand.angle + fly * 7.5);
+  }
+};
+frame(0);
+window.__ready = true;
+</script>
+</body></html>
