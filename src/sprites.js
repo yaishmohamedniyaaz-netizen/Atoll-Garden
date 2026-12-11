@@ -2190,7 +2190,9 @@
       bilamagu:  slots("bilamagu", 3, () => sourceOr("bilamagu",[()=>livelyBilamagu(0), ()=>livelyBilamagu(1), ()=>livelyBilamagu(2)])),
       mirus:     slots("mirus", 3, () => paintedFruitAtlas ? [0,1,2].map(f=>paintedFruitFrame("mirus",f)) : [keyMirus(0), keyMirus(1), keyMirus(2)]),
       banbukeyo: slots("banbukeyo", 3, () => sourceOr("banbukeyo",[()=>livelyBanbukeyo(0), ()=>livelyBanbukeyo(1), ()=>livelyBanbukeyo(2)])),
-      dhunburi:  slots("dhunburi", 3, () => sourceOr("dhunburi",[()=>livelyDhunburi(0), ()=>livelyDhunburi(1), ()=>livelyDhunburi(2)]))
+      dhunburi:  slots("dhunburi", 3, () => sourceOr("dhunburi",[()=>livelyDhunburi(0), ()=>livelyDhunburi(1), ()=>livelyDhunburi(2)])),
+      /* Kaashi only has its painted rig (src/rigs/kaashi.js); the Kashikeyo keys stand in if it fails to load. */
+      kaashi:    slots("kaashi", 3, () => [keyKashikeyo(0), keyKashikeyo(1), keyKashikeyo(2)])
     };
     /* Add hit flash tint to every plant frame */
     Object.keys(plants).forEach(function (k) {

@@ -39,12 +39,13 @@
     "bilamagu",
     "mirus",
     "banbukeyo",
-    "dhunburi"
+    "dhunburi",
+    "kaashi"
   ];
 
   /* "Pick for me" on the choose-your-plants screen fills the bank in this order:
      the Iru maker first, then the plants the wave tips call for. */
-  AG.DEFAULT_LOADOUT = ["mirihi", "ruh", "kashikeyo", "mirus", "banbukeyo", "dhunburi", "bilamagu"];
+  AG.DEFAULT_LOADOUT = ["mirihi", "ruh", "kashikeyo", "kaashi", "mirus", "banbukeyo", "dhunburi", "bilamagu"];
 
   AG.PLANT_DEFS = {
     mirihi: {
@@ -211,6 +212,22 @@
       hint: "Dhunburi (125 Iru) — instant crackling ember ward! Detonates in a 3×3 popping shockwave that startles Safaru Kaiydha.",
       loreFact: "Ochrosia oppositifolia — broad-leaved coastal tree whose leaves crackle and pop loudly in twilight yard fires, traditionally burned outside Maldivian homes to scare away Safaru Kaiydha.",
       loreAdapt: "Instant-use popping ember bundle (PvZ explosive role) that flares with bright sparks, blasting a 3×3 patch and scattering Safaru Kaiydha's procession."
+    },
+    kaashi: {
+      id: "kaashi",
+      hotkey: "8",
+      name: "Kaashi",
+      thaana: "ކާށި",
+      english: "Husked Coconut",
+      role: "Tough wall",
+      brief: "A cheap, very tough wall. Spirits must chew through its husk before they can pass.",
+      cost: 50,
+      recharge: 30.0,
+      hp: 1500,
+      tagColor: "#9a5a2a",
+      hint: "Kaashi (50 Iru) — a whole husked coconut that blocks its lane. Spirits get stuck chewing the thick husk; it cracks as it wears down.",
+      loreFact: "Kaashi (ކާށި) is the ripe coconut of the Dhivehi ruh, wrapped in a thick husk of coir fibre (roanu) that islanders twist into rope.",
+      loreAdapt: "A stubborn husked coconut that plants itself in the sand and dares the spirits to bite. It does not attack; its husk cracks, loses its coir tufts and finally shows the white meat inside."
     }
   };
 
@@ -224,7 +241,7 @@
      lanes do not change. */
   AG.UNIT_SIZE = {
     plants: 1, spirits: 1,
-    mirihi: 1, ruh: 1, kashikeyo: 1, bilamagu: 1, mirus: 1, banbukeyo: 1, dhunburi: 1,
+    mirihi: 1, ruh: 1, kashikeyo: 1, bilamagu: 1, mirus: 1, banbukeyo: 1, dhunburi: 1, kaashi: 1,
     kuda_fureytha: 1, santhi_mariyambu: 1.35, kashi_handi: 1, vigani: 1,
     foolhu_dhigu_handi: 1, safaru_kaiydha: 1, bodu_fureytha: 1
   };
@@ -239,7 +256,8 @@
     bilamagu:  { rate: 1.1, breath: 0.027, tilt: 0.024, sway: 2.0, throwPart: "fruit-right", regrowAt: 0.5 },
     banbukeyo: { rate: 0.9, breath: 0.021, tilt: 0.018, sway: 1.9, throwPart: "fruit-right", regrowAt: 0.8 },
     mirus:     { rate: 1.6, breath: 0.032, tilt: 0.018, sway: 1.6 },
-    dhunburi:  { rate: 1.5, breath: 0.03, tilt: 0.016, sway: 1.6 }
+    dhunburi:  { rate: 1.5, breath: 0.03, tilt: 0.016, sway: 1.6 },
+    kaashi:    { rate: 0.75, breath: 0.022, tilt: 0.01, sway: 1.4 } /* a heavy nut: slow, small breath */
   };
 
   AG.unitSize = function (id) {

@@ -15,6 +15,8 @@
 <script src="../src/rigs/bilamagu.js"></script>
 <script src="../src/rigs/banbukeyo.js"></script>
 <script src="../src/banbukeyo-acting.js"></script>
+<script src="../src/rigs/kaashi.js"></script>
+<script src="../src/kaashi-acting.js"></script>
 <script src="../src/rig.js"></script>
 <script src="../src/spirit-rigs/kuda_fureytha.js"></script>
 <script src="../src/spirit-rigs/santhi_mariyambu.js"></script>
@@ -29,8 +31,8 @@
    with the agreed heights (Mirihi = 42 px) drawn as tick marks.
    ?loop=<id>: one plant looping its action; call frame(t) to draw time t (for recording). */
 const AG = window.AtollGarden, q = new URLSearchParams(location.search);
-const TARGET = { mirus: 31.5, dhunburi: 33.6, kashikeyo: 35.7, mirihi: 42, bilamagu: 58.8, banbukeyo: 69.3, ruh: 75.6 };
-const ORDER = ["mirihi", "ruh", "kashikeyo", "bilamagu", "mirus", "banbukeyo", "dhunburi"];
+const TARGET = { mirus: 31.5, dhunburi: 33.6, kashikeyo: 35.7, kaashi: 40, mirihi: 42, bilamagu: 58.8, banbukeyo: 69.3, ruh: 75.6 };
+const ORDER = ["mirihi", "ruh", "kashikeyo", "bilamagu", "mirus", "banbukeyo", "dhunburi", "kaashi"];
 const c = document.getElementById("c"), g = c.getContext("2d");
 const ids = ORDER.filter(id => AG.RIGS[id]);
 function yard(w, h) { g.fillStyle = "#8b6a54"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,236,200,.07)"; for (let y = 60; y < h; y += 90) g.fillRect(0, y, w, 5); }
