@@ -10,7 +10,7 @@
 import { launch, sleep, CELL_JS, root } from "./cdp.mjs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-process.env.SLOTS = process.env.SLOTS || "7"; /* every plant in the bank: this run plays the whole roster */
+process.env.SLOTS = process.env.SLOTS || "99"; /* every plant in the bank: this run plays the whole roster */
 
 const wantShots = process.argv.includes("--shots");
 const failures = [];

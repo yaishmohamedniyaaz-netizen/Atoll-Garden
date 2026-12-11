@@ -3,15 +3,15 @@
    the tufts of coir fall off (paint2rig hideBelow, game.js drops them), and at the end a chunk of
    husk is gone so the white coconut meat shows through.
    Shapes are written in painting px (art/paintings/kaashi-1.png) and turned into rig px with the
-   numbers paint2rig used for the rig: ground at (640, 1150), 630 / 1254 trace scale x 0.07433896053012623 (the rig's scale). */
+   numbers paint2rig used for the rig: ground at (640, 1140), 630 / 1254 trace scale x 0.06841043478260869 (the rig's scale). */
 (function (global) {
   "use strict";
   const AG = global.AtollGarden;
   const rig = AG.RIGS && AG.RIGS.kaashi;
   if (!rig) return;
   const { tint } = AG.RigKit;
-  const K = 0.07433896053012623 * 630 / 1254;
-  const X = x => (x - 640) * K, Y = y => (y - 1150) * K;
+  const K = 0.06841043478260869 * 630 / 1254;
+  const X = x => (x - 640) * K, Y = y => (y - 1140) * K;
   const path = pts => {
     const p = new Path2D();
     pts.forEach(([x, y], i) => (i ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y))));
@@ -79,8 +79,8 @@
 
   /* Blink: the painted eyes stay whole and a husk lid slides down over each one (drawn here, so no
      painted piece has to squash). Eyes in painting px: centre, radii. */
-  const EYES = [[781, 700, 104, 80], [1005, 679, 62, 80]];
-  const LID = "#e06d22", LID_DARK = "#b9521a";
+  const EYES = [[830, 597, 90, 78], [1022, 600, 60, 74]];
+  const LID = "#cf6a23", LID_DARK = "#a24c18";
   const { blink } = AG.RigKit;
   function lids(ctx, shut, hit) {
     if (shut <= 0.01) return;

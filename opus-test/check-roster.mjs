@@ -192,7 +192,7 @@ const atlasJS=`(() => {
  })])),nonplants:[pack(a.spirits),pack(a.proj),pack(a.props),a.iru.map(png),a.gaadiyaa.map(png)]};
 })()`;
 async function play(width,height,touch,label,saveStill){
- await nav(width,height,touch,pathToFileURL(join(root,"index.html")).href+"?slots=7"); /* every plant in the bank, no choosing board */
+ await nav(width,height,touch,pathToFileURL(join(root,"index.html")).href+"?slots=99"); /* every plant in the bank, no choosing board */
  await tapEl("#btn-start-game",touch);await sleep(300);await evaluate("new Promise(function(res){var n=0;(function w(){var b=document.getElementById(\"btn-send-wave\");if((b&&!b.hidden)||n++>900)return res(n);if(n%20===1&&document.querySelector(\".app-shell.is-intro\"))document.dispatchEvent(new KeyboardEvent(\"keydown\",{key:\"Enter\",bubbles:true}));if(window.__tick)window.__tick(4);setTimeout(w,16)})()})");await sleep(300);
  await evaluate(`(() => {
   const W=AtollGarden.World3D, orig=W.render;

@@ -31,7 +31,7 @@
    with the agreed heights (Mirihi = 42 px) drawn as tick marks.
    ?loop=<id>: one plant looping its action; call frame(t) to draw time t (for recording). */
 const AG = window.AtollGarden, q = new URLSearchParams(location.search);
-const TARGET = { mirus: 31.5, dhunburi: 33.6, kashikeyo: 35.7, kaashi: 40, mirihi: 42, bilamagu: 58.8, banbukeyo: 69.3, ruh: 75.6 };
+const TARGET = { mirus: 31.5, dhunburi: 33.6, kashikeyo: 35.7, kaashi: 36, mirihi: 42, bilamagu: 58.8, banbukeyo: 69.3, ruh: 75.6 };
 const ORDER = ["mirihi", "ruh", "kashikeyo", "bilamagu", "mirus", "banbukeyo", "dhunburi", "kaashi"];
 const c = document.getElementById("c"), g = c.getContext("2d");
 const ids = ORDER.filter(id => AG.RIGS[id]);
