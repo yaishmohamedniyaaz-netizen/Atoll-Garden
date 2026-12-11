@@ -1,11 +1,18 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kuda walk test</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Spirit walk test</title>
 <style>body{margin:0;background:#2a2b24}canvas{display:block}</style></head>
 <body><canvas id="c"></canvas>
-<script src="../../src/data.js"></script>
-<script src="../../src/rig-kit.js"></script>
-<script src="../../src/paint-rig.js"></script>
-<script src="../../src/spirit-rigs/kuda_fureytha.js"></script>
-<script src="../../src/spirits.js"></script>
+<base href="../../">
+<script src="src/data.js"></script>
+<script src="src/rig-kit.js"></script>
+<script src="src/paint-rig.js"></script>
+<script src="src/spirit-rigs/kuda_fureytha.js"></script>
+<script src="src/spirit-rigs/santhi_mariyambu.js"></script>
+<script src="src/spirit-rigs/kashi_handi.js"></script>
+<script src="src/spirit-rigs/vigani.js"></script>
+<script src="src/spirit-rigs/foolhu_dhigu_handi.js"></script>
+<script src="src/spirit-rigs/safaru_kaiydha.js"></script>
+<script src="src/spirit-rigs/bodu_fureytha.js"></script>
+<script src="src/spirits.js"></script>
 <script>
 /* Walk test for one painted spirit. The spirit walks left at its game speed; the view follows it.
    Ground ticks are fixed in the world, so a planted foot must stay on the same spot against them.
@@ -13,6 +20,7 @@
 const AG = window.AtollGarden, q = new URLSearchParams(location.search);
 const id = q.get("id") || "kuda_fureytha";
 const S = +(q.get("scale") || 7), W = +(q.get("w") || 760), H = +(q.get("h") || 420);
+const OX = +(q.get("ox") || 0), OY = +(q.get("oy") || 0), BG = q.get("bg") ? "#" + q.get("bg") : "#cfe0b0";
 const speed = +(q.get("speed") || 0.44), marks = q.get("marks") !== "0";
 const c = document.getElementById("c"), g = c.getContext("2d");
 c.width = W; c.height = H;
@@ -22,7 +30,7 @@ const groundY = H - 50;
 window.frame = function (t, opts = {}) {
   const dist = t * speed;                       /* tiles walked */
   const camX = W * 0.55;                        /* the spirit stays here; the ground scrolls */
-  g.fillStyle = "#cfe0b0"; g.fillRect(0, 0, W, H);
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
   g.fillStyle = "#8fb56a"; g.fillRect(0, groundY, W, H - groundY);
   /* world ticks every 1/8 tile */
   const pxTile = tileRig * S;
@@ -31,7 +39,7 @@ window.frame = function (t, opts = {}) {
   for (let x = camX + off - pxTile * 8; x < W; x += pxTile / 8) g.fillRect(Math.round(x), groundY, 2, 10);
   const e = { type: id, hp: 100, maxHp: 100, speed, walkDist: dist, gaitSpeed: speed, gaitLastWx: 0, wx: 0,
     animSeed: 0, hitFlash: 0, attackAnim: 0, slowTimer: 0, burnTimer: 0, stunTimer: 0, armor: 0, maxArmor: 0, ...opts };
-  AG.SPIRIT_RIGS[id].draw(g, camX, groundY, S, e, t, false);
+  AG.SPIRIT_RIGS[id].draw(g, camX + OX, groundY + OY, S, e, t, false);
   if (marks && window.__feet) window.__feet(g);
 };
 frame(0);

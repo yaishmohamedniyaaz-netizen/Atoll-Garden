@@ -2758,6 +2758,27 @@
   /* ------------------------------------------------------------------------
      9. Master Frame Render Entrypoint
      ------------------------------------------------------------------------ */
+  /* Ground effects that belong to a spirit. Safaru Kaiydha: a faint stink haze as wide as her chill
+     reaches (SPIRIT_DEFS chillRadius), so it shows which Mirihi she slows. It lies on the ground,
+     under plants and spirits. */
+  function drawSpiritAuras(ctx, state) {
+    const FX = AG.FX;
+    if (!FX || !FX.stinkAura) return;
+    const def = AG.SPIRIT_DEFS.safaru_kaiydha;
+    if (!def || !def.chillRadius) return;
+    for (let i = 0; i < state.spirits.length; i++) {
+      const e = state.spirits[i];
+      if (e.type === "safaru_kaiydha") FX.stinkAura(ctx, project, e.wx, e.wz, def.chillRadius, 1, state.time, e.animSeed || 0);
+    }
+    const ghosts = state.spiritGhosts || [];
+    for (let i = 0; i < ghosts.length; i++) {
+      const g = ghosts[i];
+      if (g.type !== "safaru_kaiydha") continue;
+      const d = Math.min(1, g.dying || 0);
+      FX.stinkAura(ctx, project, g.wx, g.wz, def.chillRadius, 1 - d, state.time, g.animSeed || 0);
+    }
+  }
+
   function renderWorld(ctx, state, sprites) {
     const W = AG.CONFIG.PIXEL_W;
     const H = AG.CONFIG.PIXEL_H;
@@ -2807,6 +2828,7 @@
     /* Banbukeyo's breadfruit splatter lies on the sand, under the shadows and the units */
     if (AG.BreadfruitSplash) AG.BreadfruitSplash.drawGround(ctx, state, project);
     drawCastShadows(ctx, state, sprites, painted);
+    drawSpiritAuras(ctx, state);
     if (STYLE === "hybrid") drawPixelLayer(ctx, function (c) { renderDepthSortedWorldAndEntities(c, state, sprites, painted); });
     else renderDepthSortedWorldAndEntities(ctx, state, sprites, painted);
     if (!painted) {

@@ -131,6 +131,12 @@
       sink: 0.4, drop: 0.88, reach: 0.96,
       legs: { near: { phase: 0, center: -1.5, stand: -5.5, hip: [6.4, 2.2] },
               far: { phase: 0.5, center: -1.5, stand: 2.5, lift: 1.9, hip: [-2.9, -1.5] } } },
+    /* Safaru Kaiydha: tall and slow under a long robe, so only her feet show. They take turns: the back
+       foot lifts under the hem and comes down in front. The body lurches forward over each new foot and
+       drops onto it (the waist bend is in her driver). */
+    safaru_kaiydha: { cycleRig: 36, duty: 0.62, lift: 2.0, surge: 0.4, surgeAt: 0.1, surgeHz: 2, bob: 1.1, roll: 0, toe: 0.22,
+      feet: { near: "leg-near", far: "leg-far" },
+      legs: { near: { phase: 0, center: 0 }, far: { phase: 0.5, center: 0 } } },
     /* Foolhu Dhigu Handi (Dec 11 painting): tall and black, face hidden in his hair. Stiff monster steps:
        the legs stay straight while planted (a knee only bends to lift the foot), and the whole body
        tilts hard to the side of the planted foot at every step. His pace changes (walk, freeze, rush, stagger) only change how fast the steps
@@ -802,24 +808,98 @@
     return m;
   };
 
-  /* Safaru Kaiydha: the ankles step under the sweeping dress, and the hair follows a beat behind. */
-  def("safaru_kaiydha", { stepLen: 0.44, bob: 0.55, tilt: 0.022, sway: 0, lean: 0.10, lunge: 1.6,
-    atk: { "arm-raised": { angle: -0.26 }, "hand-raised": { angle: 0.18 }, hair: { angle: -0.03 } } },
-  (e, t, m, c) => {
-    const lift = c.walk * Math.cos(c.ph);
-    part(m, "skirt", { angle: 0.055 * c.walk * Math.sin(c.ph - 0.4) });
-    part(m, "leg-near", { x: -0.85 * c.s, y: -1.25 * Math.max(0, lift), angle: 0.12 * lift });
-    part(m, "leg-far", { x: 0.85 * c.s, y: -1.25 * Math.max(0, -lift), angle: -0.12 * lift });
-    part(m, "hair", { angle: 0.034 * c.walk * Math.sin(c.ph - 1) + 0.016 * Math.sin(t * 1.6 + (e.animSeed || 0)) });
-    part(m, "arm-raised", { angle: -0.045 * c.s });
-    if (e.summonAnim > 0) {
-      const k = Math.sin(Math.min(1, e.summonAnim / 0.7) * PI);
-      m.body.y -= 2.6 * k;
-      m.body.angle += 0.055 * k;
-      part(m, "arm-raised", { angle: 0.84 * k });
-      part(m, "hand-raised", { angle: -0.22 * k, sx: 0.09 * k, sy: 0.22 * k });
-      part(m, "hair", { angle: -0.05 * k });
+  /* Safaru Kaiydha: a tall sea-mist matriarch under a long robe, moved like a heavy puppet, not a plank.
+     Her spine has three bends that follow one another: the belly tips forward over each new foot, the chest
+     follows a beat later and the head lolls after that. Both arms work against each other (the hanging one
+     swings like a pendulum with a loose forearm, the raised claw reaches and pulls back), the shoulders
+     twist a little with every step, and the hair is thrown behind each lurch in three pieces.
+     The hair hangs from the head and the forearm from the sleeve, but the rig has no bone there (those
+     pieces are listed first in the part file so their paint reaches under the head and the cuff): ride()
+     carries them. Her eyes glow (a light drawn over each eye, which closes with the blink). */
+  const safaruEyes = ["eye-far", "eye-near"];
+  function safaruGlow(k, t, seed) {
+    const hooks = {};
+    for (const [i, eye] of safaruEyes.entries()) {
+      const P = layerPivot("safaru_kaiydha", eye);
+      if (!P) continue;
+      const r = (i ? 2.1 : 1.6) * (1 + 0.08 * Math.sin(t * 5.3 + seed + i));
+      hooks[eye] = (ctx, hit) => {
+        if (hit) return;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const halo = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], r);
+        halo.addColorStop(0, "rgba(255,70,40," + 0.62 * k + ")");
+        halo.addColorStop(0.35, "rgba(255,40,24," + 0.3 * k + ")");
+        halo.addColorStop(1, "rgba(255,30,16,0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(P[0] - r, P[1] - r, 2 * r, 2 * r);
+        const core = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], r * 0.3);
+        core.addColorStop(0, "rgba(255,225,190," + 0.75 * k + ")");
+        core.addColorStop(1, "rgba(255,120,70,0)");
+        ctx.fillStyle = core;
+        ctx.fillRect(P[0] - r, P[1] - r, 2 * r, 2 * r);
+        ctx.restore();
+      };
     }
+    return hooks;
+  }
+  def("safaru_kaiydha", { stepLen: 0.44, bob: 0, tilt: 0, sway: 0, lean: 0.06, lunge: 1.4, walkBody: false,
+    atk: { "arm-raised": { angle: -0.26 }, "hand-raised": { angle: 0.18 } } },
+  (e, t, m, c) => {
+    const id = "safaru_kaiydha", w = c.walk, still = 1 - w;
+    const ph = 2 * PI * gaitU(id, e, t);    /* 0 = the near foot lands, PI = the far foot lands */
+    const seed = e.animSeed || 0;
+    /* step(d): forward (negative) just after each footfall, d radians of step phase late.
+       side(d): once per cycle, so the two steps of a cycle differ (the shoulders roll). */
+    const step = d => -Math.cos(2 * ph - 0.45 - d);
+    const side = d => Math.sin(ph - 0.8 - d);
+    const breath = Math.sin(t * 1.7 + seed), drift = Math.sin(t * 0.63 + seed * 2.1);
+    /* a quick jerk of the head about every 3 s, one way then the other */
+    const tk = (t * 0.31 + seed * 1.7) % 2, snap = (tk % 1) < 0.075 ? Math.sin((tk % 1) / 0.075 * PI) * (tk < 1 ? 1 : -1) : 0;
+    const a = c.a;                                             /* 0..1 at the strike */
+    const sum = e.summonAnim > 0 ? Math.sin(Math.min(1, e.summonAnim / 0.7) * PI) : 0;
+    const hit = e.hitFlash > 0 ? Math.min(1, e.hitFlash / 0.16) : 0;
+
+    /* spine: belly about the waist, chest about the ribs (on top of the belly), head about the neck */
+    const belly = w * (0.05 * step(0) + 0.022 * side(0) - 0.02) + 0.006 * breath * still;
+    const chest = w * (0.055 * step(0.75) + 0.034 * side(0.6) - 0.012) + 0.012 * breath - 0.05 * a + 0.05 * sum;
+    const head = -0.42 * (belly + chest) + w * (0.07 * step(1.7) + 0.085 * side(1.5))
+      + 0.04 * drift + 0.025 * Math.sin(t * 1.9 + seed * 1.3) * still + 0.085 * snap - 0.1 * a + 0.16 * sum + 0.1 * hit;
+    bendAt(m, id, "skirt", belly);
+    bendAt(m, id, "belly", chest);
+    part(m, "belly", { angle: -chest });
+    /* robe: hangs from the waist (takes the bends back off), lags behind each lurch, then swings forward
+       as the next leg comes through under it */
+    part(m, "skirt", { angle: -belly + w * (-0.05 * Math.cos(2 * ph - 1.35) + 0.018 * Math.sin(ph - 1.6)) });
+    /* shoulders twist with the step: one arm comes forward as the other goes back */
+    const twist = w * side(0.3);
+    part(m, "head", { angle: head, x: 0.35 * twist - 0.5 * a, y: 0.25 * w * step(1.2), sx: -0.022 * twist });
+
+    /* hanging arm: a pendulum. It hangs down whatever the chest does, swings once per cycle and is jolted
+       by every footfall; the forearm follows the sleeve late. */
+    const hang = -0.5 * (belly + chest) + w * (0.2 * side(0.9) + 0.045 * step(1.3)) + 0.02 * Math.sin(t * 1.1 + seed)
+      + 0.28 * a - 0.34 * sum - 0.18 * hit;
+    part(m, "arm-hang", { angle: hang, x: -0.8 * twist });
+    part(m, "fore-hang", { angle: 0.05 + w * (0.17 * side(1.7) + 0.05 * step(2.1)) + 0.03 * Math.sin(t * 1.4 + seed + 0.7)
+      + 0.2 * a - 0.24 * sum - 0.12 * hit });
+    /* raised claw: reaches forward and up as the other arm swings back, then pulls in; the hand whips after */
+    part(m, "arm-raised", { angle: w * (-0.13 * side(0.7) + 0.04 * step(1.0)) + still * 0.03 * Math.sin(t * 1.3 + seed) + 0.5 * sum,
+      x: 1.0 * twist + 0.35 * w * step(0.9) - 1.3 * sum, y: -0.3 * w * step(0.6) - 0.6 * sum });
+    part(m, "hand-raised", { angle: w * (-0.17 * side(1.5) + 0.06 * step(1.9)) + 0.03 * Math.sin(t * 2.3 + seed) - 0.32 * sum,
+      sx: 0.09 * sum, sy: 0.22 * sum });
+
+    /* hair: three pieces, each thrown later and further than the one before, with a slow drift of its own */
+    part(m, "hair", { angle: -0.62 * head + w * (0.045 * step(2.0) + 0.03 * side(1.9)) + 0.018 * Math.sin(t * 1.6 + seed)
+      + 0.05 * a - 0.06 * sum - 0.05 * hit });
+    part(m, "hair-mid", { angle: w * (0.085 * step(2.8) + 0.055 * side(2.6)) + 0.022 * Math.sin(t * 1.4 + seed + 1.1) - 0.06 * sum });
+    part(m, "hair-tips", { angle: w * (0.085 * step(3.6) + 0.05 * side(3.3)) + 0.03 * Math.sin(t * 1.2 + seed + 2.3) - 0.04 * sum });
+
+    if (sum) { m.body.y -= 2.6 * sum; m.body.angle += 0.03 * sum; }
+    ride(m, id, "hair", "head");
+    ride(m, id, "fore-hang", "arm-hang");
+    m.afterPart = Object.assign({}, m.afterPart, safaruGlow(Math.min(1.6, 0.8 + 0.16 * Math.sin(t * 2.7 + seed) + 0.5 * a + 0.7 * sum), t, seed));
+    /* feet last: they hang from the robe, so the robe must be posed first */
+    plantedFeet(id, e, t, m, c);
   }, [{ label: "Summon", pose: { summonAnim: 0.35 }, t: 1 }]);
 
   /* Bodu Fureytha: the reef giant. The dhoni beam swings with his attacks. */

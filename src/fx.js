@@ -273,6 +273,39 @@
     ctx.restore();
   }
 
+  /* Safaru Kaiydha's stink: a thin, murky green haze lying on the ground around her, exactly as wide as
+     her chill reaches (world radius r), so the player can read which plants she affects. It is faint in
+     the middle and a little thicker toward the rim; a few slow wisps drift around inside it.
+     Kept subtle on purpose: it tints the sand, it does not cover it. */
+  function hazeSprite() {
+    return radial("haze", 160, [[0, "rgba(150,196,112,0.42)"], [0.4, "rgba(142,190,108,0.6)"], [0.74, "rgba(128,180,100,0.82)"],
+      [0.88, "rgba(120,172,96,0.5)"], [1, "rgba(116,168,92,0)"]]);
+  }
+  function stinkAura(ctx, project, wx, wz, r, strength, t, seed) {
+    const p = project(wx, 0, wz);
+    if (!p.visible || strength <= 0.01) return;
+    const back = project(wx, 0, wz - r), front = project(wx, 0, wz + r);
+    const w = r * p.scale, cy = (back.y + front.y) / 2, h = (front.y - back.y) / 2;
+    const s0 = seed || 0;
+    ctx.save();
+    const base = ctx.globalAlpha * clamp01(strength);
+    ctx.globalAlpha = base * (0.36 + 0.04 * Math.sin(t * 1.1 + s0));
+    ctx.drawImage(hazeSprite(), p.x - w, cy - h, w * 2, h * 2);
+    /* wisps: soft puffs that circle slowly, each on its own ring, swelling and thinning */
+    const puff = puffSprite([172, 208, 128]);
+    for (let i = 0; i < 6; i++) {
+      const dir = i % 2 ? -1 : 1;
+      const a = s0 * 1.7 + i * 1.047 + dir * t * (0.16 + 0.03 * i);
+      const ring = r * (0.42 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.31 + i * 2.1 + s0)));
+      const q = project(wx + Math.cos(a) * ring, 0, wz + Math.sin(a) * ring * 0.92);
+      if (!q.visible) continue;
+      const pw = (0.44 + 0.12 * Math.sin(t * 0.9 + i)) * q.scale, phh = pw * 0.42;
+      ctx.globalAlpha = base * (0.17 + 0.06 * Math.sin(t * 0.7 + i * 1.3 + s0));
+      ctx.drawImage(puff, q.x - pw, q.y - phh, pw * 2, phh * 2);
+    }
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------------------
      The Iru sun: a round ball of light with soft petal rays that breathe in
      place. It does not spin and it casts light, not a dark shadow.
@@ -633,6 +666,7 @@
     shadowEnd: shadowEnd,
     shadowState: shadow,
     lightPool: lightPool,
+    stinkAura: stinkAura,
     glowSprite: glowSprite,
     puffSprite: puffSprite,
     drawIru: drawIru,

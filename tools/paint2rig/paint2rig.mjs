@@ -46,6 +46,16 @@ function validate(config) {
     }
     parts.add(part.id);
   }
+  const ids = new Set((config.parts || []).map(part => part.id));
+  for (const [owner, shades] of [["body", config.bodyUnderShade], ...(config.parts || []).map(part => [part.id, part.underShade])]) {
+    if (shades === undefined) continue;
+    if (!Array.isArray(shades) || !shades.every(shade => Array.isArray(shade.under) && shade.under.length &&
+        shade.under.every(id => ids.has(id)) && Array.isArray(shade.points) && shade.points.length >= 3 &&
+        shade.points.every(isPoint) && /^#[\da-f]{6}$/i.test(shade.color ?? "") &&
+        (shade.fade === undefined || inRange(shade.fade, 0, 30)))) {
+      throw Error(`"${owner}" underShade entries need under (part ids), points (a polygon), a hex color and a fade of 0–30 px`);
+    }
+  }
   const action = config.action;
   if (action && (!/^[A-Za-z][A-Za-z0-9]*$/.test(action.timer) ||
       !Number.isFinite(action.duration) || action.duration <= 0 ||

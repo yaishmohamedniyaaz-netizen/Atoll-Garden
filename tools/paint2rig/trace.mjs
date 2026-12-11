@@ -222,11 +222,33 @@ export async function compile(png, config, imageDir) {
     const underFace = spread(own, width, height, width + height,
       i => original[i] && (parts[owner[i]].blink || parts[owner[i]].fillBehind) &&
         parts[owner[i]].parent === layerIndex);
+    // copyUnder: under these later parts the underlap is the painting's own paint there, not this
+    // part's nearest colour. For one surface cut in two (cloth, hair) the seam then cannot show at rest.
+    const copyUnder = new Set((layerIndex === 0 ? config.bodyCopyUnder : part.copyUnder) || []);
+    // underShade: under the named later parts the under-paint fills a drawn shape instead of spreading a
+    // set distance, and fades from the nearest own colour to one shadow colour. The edge that shows when
+    // the part on top swings away is then a line someone drew, not the stepped limit of the spread.
+    const shades = ((layerIndex === 0 ? config.bodyUnderShade : part.underShade) || []).map(shade => ({
+      under: new Set(shade.under), polygon: shade.points.map(point),
+      color: Array.from(Buffer.from(shade.color.slice(1), "hex")), fade: (shade.fade ?? 0.5) / scale }));
+    const shadeAt = shades.length ? original.map((present, i) => present && owner[i] > layerIndex
+      ? shades.findIndex(shade => shade.under.has(parts[owner[i]].id)) + 1 : 0) : null;
+    const nearestOwn = shades.length ? spread(own, width, height, width + height, () => true) : null;
     const occupied = original.map((present, i) => {
       if (own[i]) {
         pixels.copy(output, i * 4, i * 4, i * 4 + 4);
+      } else if (shadeAt?.[i] && underFace[i] < 0) {
+        // a part that has a drawn shade gets this layer's paint only inside the drawn shape
+        const shade = shades.find(other => other.under.has(parts[owner[i]].id) &&
+          contains(other.polygon, i % width + 0.5, Math.floor(i / width) + 0.5));
+        const k = nearestOwn[i];
+        if (!shade || k < 0) return 0;
+        const far = Math.hypot(i % width - k % width, Math.floor(i / width) - Math.floor(k / width));
+        const mixed = shade.fade > 0 ? Math.min(1, far / shade.fade) : 1;
+        for (let c = 0; c < 3; c++) output[i * 4 + c] = Math.round(pixels[k * 4 + c] + (shade.color[c] - pixels[k * 4 + c]) * mixed);
       } else if (present && (under[i] >= 0 || underFace[i] >= 0 || underBody?.[i] >= 0)) {
-        const k = (underFace[i] >= 0 ? underFace[i] : under[i] >= 0 ? under[i] : underBody[i]) * 4;
+        const k = (underFace[i] >= 0 ? underFace[i]
+          : under[i] >= 0 ? (copyUnder.has(parts[owner[i]].id) ? i : under[i]) : underBody[i]) * 4;
         pixels.copy(output, i * 4, k, k + 4);
       } else if (!present && exterior[i] >= 0 && owner[exterior[i]] === layerIndex) {
         output.set(INK, i * 4);
