@@ -263,18 +263,23 @@
   AG.unitSize = function (id) {
     const t = AG.UNIT_SIZE || {};
     const side = AG.PLANT_DEFS && AG.PLANT_DEFS[id] ? t.plants : t.spirits;
-    return (t[id] || 1) * (side || 1);
+    /* bosses stand taller than the table size (bossSize in SPIRIT_DEFS) */
+    const sd = AG.SPIRIT_DEFS && AG.SPIRIT_DEFS[id];
+    return (t[id] || 1) * (side || 1) * ((sd && sd.bossSize) || 1);
   };
 
+  /* Roster since Dec 11 (Yaish): Kuda Fureytha is the common spirit; Santhi is a mini boss,
+     Foolhu the boss before the last and Safaru Kaiydha the final boss. Kashi-Handi, Vigani
+     and Bodu Fureytha are out of the game (their defs and rigs stay in the code, unused). */
   AG.SPIRIT_ORDER = [
     "kuda_fureytha",
     "santhi_mariyambu",
-    "kashi_handi",
-    "vigani",
     "foolhu_dhigu_handi",
-    "safaru_kaiydha",
-    "bodu_fureytha"
+    "safaru_kaiydha"
   ];
+  /* boss: "mini" | "boss" | "final". A spawn with boss: true gets hp and armor x bossHpMul
+     and a health bar at the top of the screen. bossSize makes every one of that kind taller. */
+  AG.BOSS_LABEL = { mini: "MINI BOSS", boss: "BOSS", final: "FINAL BOSS" };
 
   AG.SPIRIT_DEFS = {
     kuda_fureytha: {
@@ -300,8 +305,11 @@
       name: "Santhi Mariyambu",
       thaana: "ސަންތި މަރިޔަނބު",
       subtitle: "Keeper of the Gunny Sack",
-      hp: 165,
-      armor: 95,
+      boss: "mini",
+      bossSize: 1.12,
+      bossHpMul: 2.4, /* hp and armor when she walks in as the boss of her wave */
+      hp: 220,
+      armor: 120,
       armorName: "Gunny Sack",
       speed: 0.36,
       damage: 20,
@@ -311,7 +319,7 @@
       height: 1.25,
       scale: 1.05,
       iruDropChance: 0.28,
-      threat: "Tough sack · Hushes plants",
+      threat: "Mini boss · Tough sack · Hushes plants",
       loreFact: "Documented in Hasan Ahmed Manik's Maldivian Myths and Dhivehi children's fables (like Angagadha Mithuraai Angamadu Mithuru): a hunched old woman carrying a woven goani sack of teeth who visits on moonlit nights and exchanges teeth for those who stay silent.",
       loreAdapt: "Wet black hair hangs over almost all of her face. She limps along in a faded red libaas with a filthy gunny sack slung over her shoulder; the sack shields her from hits, and her shush slows the attacks of nearby plants."
     },
@@ -364,10 +372,13 @@
       name: "Foolhu Dhigu Handi",
       thaana: "ފޫޅުދިގު ހަންޑި",
       subtitle: "The Long-Cord Handi",
-      hp: 380,
+      boss: "boss",
+      bossSize: 1.3,
+      bossHpMul: 4.0,
+      hp: 520,
       armor: 0,
-      speed: 0.40,
-      damage: 34,
+      speed: 0.34,
+      damage: 44,
       attackRate: 1.55,
       reachRange: 2.05,
       reachCooldown: 1.9,
@@ -375,7 +386,7 @@
       height: 1.38,
       scale: 1.06,
       iruDropChance: 0.30,
-      threat: "Reaches 2 tiles · Fears chili",
+      threat: "Boss · Reaches 2 tiles · Fears chili",
       loreFact: "Famous female spirit from the Amina Bi & Hassan Thakuru tale (Xavier Romero-Frias; Aishath Naazneen oral version; Manik). Associated with an impossibly long umbilical cord thrust through hut walls, finally driven off when Hassan Thakuru cut it and Amina Bi smeared spicy chili-salt paste (lonumirus) on it.",
       loreAdapt: "Hunched and hairy, she lashes her long glowing umbilical cord 2 tiles ahead to strike defenders from afar, freezing to stare before she rushes. Spicy Githeyo Mirus shots deal heavy bonus damage and knock her scrambling backward!"
     },
@@ -384,20 +395,23 @@
       name: "Safaru Kaiydha",
       thaana: "ސަފަރު ކަތްދަ",
       subtitle: "Sea-Mist Matriarch",
-      hp: 420,
-      armor: 180,
+      boss: "final",
+      bossSize: 1.55,
+      hp: 4200,
+      armor: 1400,
       armorName: "Sea-Mist Shroud",
-      speed: 0.32,
-      damage: 20,
-      attackRate: 1.15,
-      summonCooldown: 7.2,
-      maxSummons: 2,
+      speed: 0.26,
+      damage: 80,
+      attackRate: 1.4,
+      heavy: true,
+      summonCooldown: 6.0,
+      maxSummons: 6,
       chillRadius: 2.1,
       width: 0.58,
       height: 1.42,
       scale: 1.12,
       iruDropChance: 0.45,
-      threat: "Summons troupe · Chills sun · Fears Dhunburi",
+      threat: "Final boss · Summons troupe · Chills sun · Fears Dhunburi",
       loreFact: "Documented in Maldivian Myths, Romero-Frias, and Dhauru as a sea-born spirit arriving in Safar with a procession of children; villagers covered wells (valhu), hid grinding stones (dhai), and burned crackling dhunburi leaves to drive her away, lest fruit fail to ripen.",
       loreAdapt: "Sweeps ashore rattling a dhaani dipper, calling tiny Kuda Fureytha attendants into neighboring lanes while chilling nearby Mirihi sun blooms. Crackling Dhunburi poppers blast her for bonus damage!"
     },
@@ -604,16 +618,21 @@
     sub: "A HUGE WAVE OF SPIRITS APPROACHES!",
     thaana: "ބޮޑު ފުރޭތަ ރާޅެއް!"
   };
-  const K = "kuda_fureytha", SM = "santhi_mariyambu", KH = "kashi_handi", VG = "vigani",
-    FD = "foolhu_dhigu_handi", SK = "safaru_kaiydha", BF = "bodu_fureytha";
+  const K = "kuda_fureytha", SM = "santhi_mariyambu",
+    FD = "foolhu_dhigu_handi", SK = "safaru_kaiydha";
+  /* Kuda Fureytha at a set pace (speedMul), so a wave of one kind of spirit still has
+     quick ones and slow ones. */
+  const KS = function (t, row, mul, extra) {
+    return S(t, row, K, Object.assign({ speedMul: mul }, extra || {}));
+  };
 
-  /* Each wave introduces about one new spirit, whose counter plant is already
-     on the seed shelf (everything is unlocked from the start):
-       W1 Kuda Fureytha           - Dhivehi Ruh (2) kurumba lobs
-       W2 Santhi, Kashi-Handi     - Ruh's tall palm stops the vault, Bilamagu (4) slows
-       W3 Vigani, Foolhu Dhigu    - Kashikeyo (3) stuns Vigani, Githeyo Mirus (5) scatters Foolhu
-       W4 Safaru Kaiydha          - Dhunburi (7) pops her troupe
-       W5 Bodu Fureytha (boss)    - Banbukeyo (6) cracks the coral armour */
+  /* Dec 11 arc (Yaish): Kuda Fureytha fill every wave; each boss walks in last.
+       W1 Kuda Fureytha              - Dhivehi Ruh (2) kurumba lobs
+       W2 Santhi Mariyambu MINI BOSS - Ruh lobs + Banbukeyo (6) burst her sack
+       W3 Santhi returns in the crowd
+       W4 Foolhu Dhigu Handi BOSS    - Githeyo Mirus (5) scatters her
+       W5 Safaru Kaiydha FINAL BOSS  - Dhunburi (7) pops her, she calls Kuda helpers
+     A boss spawn carries boss: true (health bar at the top of the screen, epic banner). */
   AG.WAVES = [
     {
       number: 1,
@@ -646,16 +665,20 @@
       palette: "mendhuru",
       prepTime: 13,
       bonus: 75,
-      intro: "Mendhuru · Kashi-Handi's heel-spurs click ashore",
-      tip: "Kashi-Handi leaps low plants. A tall Dhivehi Ruh (2) blocks her!",
+      intro: "Mendhuru · a cackle rolls in off the reef",
+      tip: "Santhi Mariyambu's sack soaks up hits. Stack Dhivehi Ruh (2) in her lane!",
       spawns: [
-        S(2.0, 0, K),
-        S(7.0, 4, K),
-        S(12.0, 2, KH, { banner: "Rashu Foiy · Kashi-Handi vaults the first low plant", announce: "Kashi-Handi leaps over low plants. A tall Dhivehi Ruh stops her jump." }),
-        S(17.0, 1, SM, { banner: "Rashu Foiy · Santhi Mariyambu and her gunny sack", announce: "Santhi Mariyambu carries a sack that soaks up hits. Keep lobbing." }),
-        ...RUN(22, 4.0, [3, 0, 4, 2, 1], [K, KH, SM, K, KH]),
-        S(42.0, 2, K, HUGE),
-        ...RUN(43.5, 1.4, [0, 4, 1, 3, 2], [KH, K, SM, K, KH, K])
+        KS(2.0, 0, 0.9), KS(6.0, 4, 1.0), KS(10.0, 2, 0.8),
+        ...RUN(14, 3.4, [1, 3, 0, 4, 2], [K, K, K, K, K, K]),
+        S(36.0, 2, K, HUGE),
+        ...RUN(37.5, 1.3, [0, 4, 1, 3, 2], [K, K, K, K, K, K]),
+        S(48.0, 2, SM, {
+          boss: true, epic: true, urgent: true,
+          banner: "SANTHI MARIYAMBU!",
+          sub: "MINI BOSS · SHE CAME FOR YOUR TEETH",
+          thaana: "ސަންތި މަރިޔަނބު!",
+          announce: "Santhi Mariyambu: her gunny sack soaks up hits and her shush slows your plants. Keep lobbing!"
+        })
       ]
     },
     {
@@ -665,15 +688,15 @@
       palette: "hulhangu",
       prepTime: 13,
       bonus: 100,
-      intro: "Hulhangu · Vigani charge, Foolhu Dhigu Handi reaches",
-      tip: "Kashikeyo (3) stuns Vigani. Githeyo Mirus (5) scatters Foolhu Dhigu Handi!",
+      intro: "Hulhangu · Kuda Fureytha ride the squall, Santhi walks again",
+      tip: "Kashikeyo (3) spits down the lane, Bilamagu (4) slows the rush!",
       spawns: [
-        S(2.0, 1, K),
-        S(6.0, 3, VG, { banner: "Rashu Foiy · Vigani, straight-line phantom", announce: "Vigani lunges in straight lines. A Kashikeyo (3) wall stops her cold." }),
-        S(11.0, 2, FD, { banner: "Rashu Foiy · Foolhu Dhigu Handi, the long cord", announce: "Foolhu Dhigu Handi reaches 2 tiles. Githeyo Mirus (5) sends her scrambling." }),
-        ...RUN(15, 3.2, [0, 4, 1, 3, 2], [SM, KH, VG, FD, K, SM, VG, KH, FD]),
-        S(43.0, 4, K, HUGE),
-        ...RUN(44.5, 1.1, [1, 3, 0, 2, 4], [FD, VG, KH, SM, FD, VG, KH, SM, VG, FD])
+        KS(2.0, 1, 1.0), KS(5.0, 3, 1.1), KS(8.0, 0, 0.9), KS(11.0, 4, 1.15),
+        ...RUN(14, 2.6, [2, 0, 4, 1, 3], [K, K, K, K, K, K, K]),
+        S(33.0, 2, SM, { banner: "Santhi Mariyambu is back", announce: "Santhi Mariyambu again: burst her sack before she reaches your plants." }),
+        ...RUN(36, 2.2, [1, 3, 0, 4], [K, K, K, K]),
+        S(45.0, 4, K, HUGE),
+        ...RUN(46.5, 1.0, [1, 3, 0, 2, 4], [K, K, K, K, SM, K, K, K])
       ]
     },
     {
@@ -683,15 +706,22 @@
       palette: "maghrib",
       prepTime: 14,
       bonus: 125,
-      intro: "Maghrib · Safaru Kaiydha rattles her dhaani",
-      tip: "Safaru Kaiydha chills Mirihi. Pop crackling Dhunburi (7) to scatter her!",
+      intro: "Maghrib · something with a long cord creeps out of the dusk",
+      tip: "Foolhu Dhigu Handi reaches 2 tiles. Githeyo Mirus (5) chili sends her scrambling!",
       spawns: [
-        S(2.0, 2, SM),
-        S(5.0, 0, KH),
-        S(9.0, 3, SK, { banner: "Rashu Foiy · Safaru Kaiydha, sea-mist matriarch", announce: "Safaru Kaiydha calls attendants and chills Mirihi. Dhunburi (7) pops her." }),
-        ...RUN(13, 2.7, [1, 4, 2, 0, 3], [FD, VG, KH, FD, SK, SM, VG, KH, FD, SM, SK, VG]),
-        S(46.0, 2, K, HUGE),
-        ...RUN(47.5, 0.8, [0, 3, 1, 4, 2], [KH, FD, VG, SM, SK, FD, VG, KH, SM, SK, FD, KH, VG, SM, KH, FD])
+        KS(2.0, 2, 1.0), KS(4.5, 0, 1.15), KS(7.0, 4, 1.0), S(9.0, 1, SM),
+        ...RUN(12, 2.2, [3, 0, 2, 4, 1], [K, K, K, K, K, K, K, K]),
+        S(30.0, 3, SM),
+        ...RUN(32, 2.0, [0, 2, 4, 1], [K, K, K, K]),
+        S(41.0, 2, K, HUGE),
+        ...RUN(42.4, 0.8, [0, 3, 1, 4, 2], [K, K, SM, K, K, K, K, K, K, K, K, K]),
+        S(54.0, 2, FD, {
+          boss: true, epic: true, urgent: true,
+          banner: "FOOLHU DHIGU HANDI!",
+          sub: "BOSS · THE LONG CORD REACHES",
+          thaana: "ފޫޅުދިގު ހަންޑި!",
+          announce: "Foolhu Dhigu Handi lashes her cord 2 tiles ahead. Githeyo Mirus (5) chili sends her scrambling!"
+        })
       ]
     },
     {
@@ -701,39 +731,40 @@
       palette: "handhuvaru",
       prepTime: 15,
       bonus: 175,
-      intro: "Handhuvaru · the reef giant stirs beneath the moon",
-      tip: "Final surge! Banbukeyo (6) cracks Bodu's coral armor; Dhunburi (7) for clusters!",
+      intro: "Handhuvaru · the mist matriarch rises beneath the moon",
+      tip: "Final night! Save Dhunburi (7) for Safaru Kaiydha; she keeps calling Kuda helpers.",
       spawns: [
-        ...RUN(2, 2.6, [1, 3, 2, 0, 4], [SM, KH, FD, VG, SK, FD, SM, KH, VG, SK, SM, FD, KH, VG, SK, SM]),
-        S(46.0, 2, K, {
+        ...RUN(2, 2.0, [1, 3, 2, 0, 4], [K, K, SM, K, K, K, K, SM, K, K, K, K]),
+        S(26.0, 2, FD, { banner: "Foolhu Dhigu Handi crawls back", announce: "Foolhu Dhigu Handi again! Chili (5) her." }),
+        ...RUN(28, 1.8, [0, 4, 1, 3], [K, K, K, K, SM, K, K, K]),
+        S(44.0, 2, K, {
           flag: true,
           epic: true,
           banner: "FAHU BODU RAALHU!",
           sub: "FINAL WAVE · HOLD THE GOATHI!",
           thaana: "ފަހު ބޮޑު ރާޅު!"
         }),
-        ...RUN(47.5, 0.7, [4, 1, 3, 0, 2], [VG, FD, KH, SM, SK, KH, VG, FD, SM, SK, KH, VG, FD, KH, SM, SK, VG, KH, FD, SM, KH, VG]),
-        S(66.0, 2, BF, {
-          epic: true,
-          urgent: true,
-          banner: "BODU FUREYTHA!",
-          sub: "RISES FROM THE MOONLIT REEF!",
-          thaana: "ބޮޑު ފުރޭތަ!",
-          announce: "Bodu Fureytha wears coral armor. Banbukeyo (6) mortars crack it."
+        ...RUN(45.4, 0.65, [4, 1, 3, 0, 2], [K, K, SM, K, K, K, K, SM, K, K, K, K, K, K, K, K]),
+        S(60.0, 2, SK, {
+          boss: true, epic: true, urgent: true,
+          banner: "SAFARU KAIYDHA!",
+          sub: "FINAL BOSS · THE MIST MATRIARCH",
+          thaana: "ސަފަރު ކައިދަ!",
+          announce: "Safaru Kaiydha: a thick mist shroud, a chilling aura and a troupe of Kuda helpers. Crackling Dhunburi (7) pops her!"
         })
       ]
     }
   ];
 
   /* Endless Fire Land: every wave is a little denser and quicker than the last,
-     mixes the whole roster, and carries more Bodu Fureytha (one more every two
-     waves, up to 6). A flagged huge wave lands at ~60% with a burst of three
+     mixes Kuda Fureytha and Santhi, and ends with bosses (Foolhu, then Safaru, then both;
+     one more every three nights, up to 4). A flagged huge wave lands at ~60% with a burst of three
      extra spirits per rising wave. Deterministic, so runs are reproducible. */
   AG.buildEndlessWave = function (waveNumber) {
     const idx = Math.max(1, waveNumber - 5);
     const count = Math.min(60, 20 + idx * 4);
     const gap = Math.max(0.85, 2.6 - idx * 0.14);
-    const bodus = Math.min(6, 1 + Math.floor(idx / 2));
+    const bosses = Math.min(4, 1 + Math.floor(idx / 3));
     const flagAt = Math.floor(count * 0.6);
     let seed = (waveNumber * 2654435761) >>> 0;
     const rnd = function () {
@@ -742,12 +773,8 @@
     };
     /* Weighted mix; the lighter spirits thin out as the night deepens. */
     const mix = [
-      ["kuda_fureytha", Math.max(1, 5 - idx * 0.4)],
-      ["santhi_mariyambu", 2.5],
-      ["kashi_handi", 2.5],
-      ["vigani", 2.5],
-      ["foolhu_dhigu_handi", 2.5],
-      ["safaru_kaiydha", 1.5 + idx * 0.15]
+      ["kuda_fureytha", 8],
+      ["santhi_mariyambu", 1 + idx * 0.25]
     ];
     const total = mix.reduce(function (a, m) { return a + m[1]; }, 0);
     const pick = function () {
@@ -758,9 +785,9 @@
       }
       return mix[0][0];
     };
-    const bodoSlots = {};
-    for (let b = 0; b < bodus; b++) {
-      bodoSlots[Math.floor(count * (0.3 + 0.65 * (b + 1) / (bodus + 1)))] = true;
+    const bossSlots = {};
+    for (let b = 0; b < bosses; b++) {
+      bossSlots[Math.floor(count * (0.3 + 0.65 * (b + 1) / (bosses + 1)))] = (idx + b) % 2 ? "safaru_kaiydha" : "foolhu_dhigu_handi";
     }
     const spawns = [];
     let t = 3.0;
@@ -769,7 +796,8 @@
       let row = Math.floor(rnd() * 5);
       if (row === lastRow) row = (row + 2) % 5;
       lastRow = row;
-      const sp = { t: Number(t.toFixed(1)), row: row, type: bodoSlots[i] ? "bodu_fureytha" : pick() };
+      const sp = { t: Number(t.toFixed(1)), row: row, type: bossSlots[i] || pick() };
+      if (bossSlots[i]) sp.boss = true;
       if (i === flagAt) {
         sp.flag = true;
         sp.epic = true;
@@ -791,7 +819,7 @@
       prepTime: 12,
       bonus: 125 + idx * 25,
       intro: "Fire Land · endless night " + idx + " · wave " + waveNumber,
-      tip: "Endless Fire Land! Keep Banbukeyo, Githeyo Mirus, and Dhunburi rotating.",
+      tip: "Endless Fire Land! Keep Githeyo Mirus and Dhunburi ready for the bosses.",
       spawns: spawns
     };
   };

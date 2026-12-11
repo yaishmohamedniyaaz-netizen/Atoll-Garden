@@ -464,6 +464,55 @@
       else { this.voice(115, 88, 1.0, OH, OO, 0.06, 0, 4.5); }
     },
 
+    /* Santhi's entrance (Dec 11): an old witch's cackle. Quick nasal "ah-ha-ha-ha" syllables,
+       each with a breathy h and a little pitch drop, sliding down, then a long shaky "heeee"
+       that rises. As a boss it is longer and echoes. */
+    playWitchCackle: function (big) {
+      if (!this.canPlay("cackle", 2.5)) return;
+      const AH = [820, 1500, 2900], EH = [600, 1900, 2700], EE = [380, 2300, 3100], NA = [700, 1250, 2600];
+      const n = big ? 11 : 8;
+      const run = function (self, vol, at) {
+        let t = at;
+        for (let i = 0; i < n; i++) {
+          const k = i / (n - 1);
+          const f = 690 - 230 * k + (i % 2 ? 26 : -14);       /* sliding down, wobbling between syllables */
+          const d = 0.085 + (i === 0 ? 0.05 : 0);
+          self.noiseBurst(0.035, 3400, 1.1, vol * 0.5, t);  /* the "h" (bandpass: a highpass here clicked) */
+          self.voice(f * 1.06, f * 0.9, d, i % 3 === 1 ? EH : AH, NA, vol, t + 0.012, 13);
+          t += 0.112 + (i > n - 3 ? 0.02 : 0);
+        }
+        /* the long rising shriek at the end */
+        self.noiseBurst(0.05, 3800, 1.1, vol * 0.45, t + 0.02);
+        self.voice(470, 820, big ? 0.85 : 0.62, EH, EE, vol * 1.05, t + 0.04, 9);
+        self.voice(940, 1640, big ? 0.85 : 0.62, EE, EE, vol * 0.22, t + 0.04, 9);
+        return t;
+      };
+      const end = run(this, 0.2, 0);
+      if (big) {
+        /* echo off the reef */
+        run(this, 0.06, 0.21);
+        this.tone(98, 82, end + 0.9, "sawtooth", 0.018, 0);
+      }
+    },
+
+    /* A boss walks in: a deep drum hit, a low horn and a growl in its own voice. */
+    playBossRoar: function (type) {
+      if (!this.canPlay("bossroar", 2)) return;
+      this.boduBeruBeat(70, 0.22, 0);
+      this.boduBeruBeat(58, 0.24, 0.22);
+      this.tone(73, 65, 1.6, "sawtooth", 0.05, 0.1);
+      this.sub(38, 1.2, 0.18, 0);
+      const OH = [520, 900, 2400], UH = [600, 1050, 2400], AH = [760, 1150, 2500];
+      if (type === "safaru_kaiydha") {
+        this.voice(96, 70, 1.8, OH, UH, 0.085, 0.3, 3);
+        this.voice(192, 140, 1.8, AH, OH, 0.03, 0.3, 3);
+        this.noiseBurst(1.4, 600, 0.8, 0.05, 0.3, "lowpass");
+      } else {
+        this.voice(82, 60, 1.4, AH, UH, 0.085, 0.3, 4);
+        this.noiseBurst(0.9, 320, 1, 0.04, 0.35, "lowpass");
+      }
+    },
+
     playSpiritDefeat: function () {
       if (!this.canPlay("defeat", 0.1)) return;
       this.tone(340, 190, 0.09, "sine", 0.04, 0);

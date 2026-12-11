@@ -30,6 +30,13 @@
   const hudWaveBarEl = document.getElementById("hud-wave-bar");
   const waveFlagMarker = document.getElementById("wave-flag-marker");
   const waveFinalFlag = document.getElementById("wave-final-flag");
+  const bossBarEl = document.getElementById("boss-bar");
+  const bossBarHpEl = bossBarEl ? bossBarEl.querySelector(".boss-bar-hp") : null;
+  const bossBarArmorEl = bossBarEl ? bossBarEl.querySelector(".boss-bar-armor") : null;
+  const bossBarNameEl = bossBarEl ? bossBarEl.querySelector(".boss-bar-name") : null;
+  const bossBarLabelEl = bossBarEl ? bossBarEl.querySelector(".boss-bar-label") : null;
+  const bossBarPortrait = bossBarEl ? bossBarEl.querySelector("canvas") : null;
+  let bossBarKey = null;
   const waveHeadMarker = document.getElementById("wave-head-marker");
   const iconWaveSpirit = document.getElementById("icon-wave-spirit");
   const hudCartsEl = document.getElementById("hud-carts");
@@ -1567,6 +1574,7 @@
       state.gaadiyaas = createGaadiyaas();
     }
     state.spirits = [];
+    state.bossBar = null;
     state.spiritGhosts = [];
     state.spiritArmorDrops = [];
     state.projectiles = [];
@@ -1839,16 +1847,20 @@
     if (!def) return null;
     if (state.phase === "wave") AudioFX.playSpiritSpawn(type);
     const speedMul = opts && opts.speedMul ? opts.speedMul : 1;
+    /* a boss spawn (Dec 11): more hp and armor, and the health bar at the top */
+    const isBoss = !!(opts && opts.boss && def.boss);
+    const hpMul = isBoss ? (def.bossHpMul || 1) : 1;
     const e = {
       id: state.nextId++,
       type: type,
       row: row,
       wx: customX !== undefined ? customX : offscreenSpawnX(),
       wz: (row + 0.5) * CFG.CELL_Z,
-      hp: def.hp,
-      maxHp: def.hp,
-      armor: def.armor || 0,
-      maxArmor: def.armor || 0,
+      hp: def.hp * hpMul,
+      maxHp: def.hp * hpMul,
+      armor: (def.armor || 0) * hpMul,
+      maxArmor: (def.armor || 0) * hpMul,
+      boss: isBoss ? def.boss : null,
       speed: def.speed * speedMul,
       attackTimer: 0.25,
       attackAnim: 0,
@@ -1873,7 +1885,16 @@
     state.spirits.push(e);
 
     if (state.phase === "wave" && type === "kashi_handi") AudioFX.playSpurClack();
-    else if (state.phase === "wave" && type === "santhi_mariyambu") AudioFX.playSackRattle();
+    else if (state.phase === "wave" && type === "santhi_mariyambu") {
+      /* Santhi always arrives cackling like a witch (Yaish, Dec 11) */
+      if (AudioFX.playWitchCackle) AudioFX.playWitchCackle(isBoss);
+      else AudioFX.playSackRattle();
+    }
+    if (isBoss && state.phase === "wave") {
+      state.bossBar = { id: e.id, type: type, label: AG.BOSS_LABEL[def.boss] || "BOSS", shown: 1 };
+      if (type !== "santhi_mariyambu" && AudioFX.playBossRoar) AudioFX.playBossRoar(type);
+      if (!reducedMotion) state.screenShake = Math.max(state.screenShake, 0.4);
+    }
     return e;
   }
 
@@ -1895,7 +1916,8 @@
     /* Authentic folklore bonus: Crackling Dhunburi vs Safaru Kaiydha! */
     if (opts.isDhunburi && e.type === "safaru_kaiydha") {
       dmg *= PLANTS.dhunburi.safaruBonus;
-      e.wx = Math.min(8.75, e.wx + 0.85);
+      /* as the final boss she only staggers back a little */
+      e.wx = Math.min(8.75, e.wx + (e.boss ? 0.3 : 0.85));
       addFloatText(e.wx, 1.45, e.wz, "DHUNBURI POP!", "#ffe055");
     }
 
@@ -3025,8 +3047,8 @@
         ? "Tip: Plant spicy Githeyo Mirus (5) to blast Foolhu Dhigu Handi backward in panic!"
         : breachingSpirit.type === "safaru_kaiydha"
         ? "Tip: Drop crackling Dhunburi (7) right near Safaru Kaiydha to scatter her procession!"
-        : breachingSpirit.type === "kashi_handi"
-        ? "Tip: Tall Dhivehi Ruh (2) palms block Kashi-Handi's leap, and Bilamagu (4) slows her down!"
+        : breachingSpirit.type === "santhi_mariyambu"
+        ? "Tip: Santhi's sack soaks up hits. Put two or three Dhivehi Ruh (2) in her lane, or Banbukeyo (6) to burst it!"
         : "Tip: Plant two Mirihi (1) early for steady Iru sun, guard frontlines with Kashikeyo (3), and use Iloshi Fathi (Q) in tight spots." });
     renderResultStats(loseStatsEl);
     syncOverlay();
@@ -3073,10 +3095,8 @@
   function getWaveSignatureSpirit(wave) {
     if (!wave || !wave.spawns || !wave.spawns.length) return "kuda_fureytha";
     const priority = [
-      "bodu_fureytha",
       "safaru_kaiydha",
       "foolhu_dhigu_handi",
-      "kashi_handi",
       "santhi_mariyambu",
       "kuda_fureytha"
     ];
@@ -3095,6 +3115,44 @@
       "Gaadiyaa (" + cartsLeft + "/5 ready): 1-use iron-wheeled porch wagon — auto-rolls once to clear any breached lane!",
       "info"
     );
+  }
+
+  /* Boss health bar (Dec 11): shows while a boss spawn is on the board. The pale part
+     is armor (Santhi's sack, Safaru's mist shroud), the red part is health. */
+  function syncBossBar() {
+    if (!bossBarEl) return;
+    const bb = state.bossBar;
+    let boss = null;
+    if (bb && state.phase === "wave") {
+      for (let i = 0; i < state.spirits.length; i++) {
+        if (state.spirits[i].id === bb.id) { boss = state.spirits[i]; break; }
+      }
+      if (!boss || boss.hp <= 0) state.bossBar = null;
+    }
+    if (!boss) {
+      if (!bossBarEl.hidden) { bossBarEl.hidden = true; bossBarKey = null; }
+      return;
+    }
+    const def = SPIRITS[boss.type];
+    const key = boss.id + ":" + boss.type;
+    if (bossBarKey !== key) {
+      bossBarKey = key;
+      bossBarEl.hidden = false;
+      /* sit just under the top HUD, whatever the layout */
+      const hudTop = document.querySelector(".hud-top");
+      const vp = bossBarEl.parentElement;
+      if (hudTop && vp) {
+        const below = hudTop.getBoundingClientRect().bottom - vp.getBoundingClientRect().top;
+        bossBarEl.style.top = Math.max(6, Math.round(below + 6)) + "px";
+      }
+      bossBarEl.dataset.boss = boss.boss;
+      if (bossBarNameEl) bossBarNameEl.textContent = def.name;
+      if (bossBarLabelEl) bossBarLabelEl.textContent = bb.label;
+      if (bossBarPortrait) renderSpiritPortrait(bossBarPortrait, boss.type, true);
+    }
+    const total = Math.max(1, boss.maxHp + boss.maxArmor);
+    if (bossBarHpEl) bossBarHpEl.style.width = (Math.max(0, boss.hp) / total * 100).toFixed(1) + "%";
+    if (bossBarArmorEl) bossBarArmorEl.style.width = (Math.max(0, boss.armor) / total * 100).toFixed(1) + "%";
   }
 
   function syncHUD() {
@@ -3158,6 +3216,8 @@
         hudWaveMeter.classList.toggle("is-surge", surgeLive);
       }
     }
+
+    syncBossBar();
 
     const cartsLeft = state.gaadiyaas.filter(function (g) { return g.active && !g.rolling; }).length;
     const cartsText = cartsLeft + " / 5";

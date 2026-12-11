@@ -253,6 +253,13 @@
           role="application"
           aria-label="Faiypilaaveli vs Handithah courtyard. Press 1 to 7 to select a Maldivian plant, Q for Iloshi Fathi broom, X for Udhali hoe, Arrow keys or WASD to move, Enter to place, C to collect Iru."
         ></canvas>
+        <div id="boss-bar" class="boss-bar" role="status" aria-label="Boss health" hidden>
+          <canvas class="boss-bar-face" width="40" height="40" aria-hidden="true"></canvas>
+          <div class="boss-bar-body">
+            <div class="boss-bar-head"><span class="boss-bar-label">BOSS</span><strong class="boss-bar-name">Boss</strong></div>
+            <div class="boss-bar-track"><span class="boss-bar-hp"></span><span class="boss-bar-armor"></span></div>
+          </div>
+        </div>
         <div id="stage-callout" class="stage-callout" role="status" aria-live="assertive" hidden>
           <span class="callout-text"></span>
           <span class="callout-sub" hidden></span>

@@ -23,8 +23,8 @@ createRequire(import.meta.url)(join(root, "src/data.js"));
 const AG = globalThis.AtollGarden;
 const WAVES = AG.WAVES;
 const counters = {
-  kuda_fureytha: ["ruh"], santhi_mariyambu: ["ruh", "banbukeyo"], kashi_handi: ["ruh", "bilamagu"],
-  vigani: ["kashikeyo"], foolhu_dhigu_handi: ["mirus"], safaru_kaiydha: ["dhunburi"], bodu_fureytha: ["banbukeyo"]
+  kuda_fureytha: ["ruh"], santhi_mariyambu: ["ruh", "banbukeyo"],
+  foolhu_dhigu_handi: ["mirus"], safaru_kaiydha: ["dhunburi"]
 };
 const seen = new Set();
 const introduced = [];
@@ -32,7 +32,8 @@ WAVES.forEach(w => {
   const fresh = [...new Set(w.spawns.map(s => s.type))].filter(t => !seen.has(t));
   fresh.forEach(t => seen.add(t));
   introduced.push(fresh);
-  ok(fresh.length >= (w.number === 1 ? 1 : 1) && fresh.length <= 2, `wave ${w.number} introduces ${fresh.join(" + ")}`);
+  /* Dec 11 roster: only four spirits, so wave 3 brings no new one (Santhi returns in the crowd) */
+  ok(fresh.length <= 1 && (fresh.length === 1 || w.number === 3), `wave ${w.number} introduces ${fresh.join(" + ") || "nothing new"}`);
   ok(w.spawns.filter(s => s.flag).length === 1, `wave ${w.number} has exactly one huge-wave flag`);
   ok(!!w.intro, `wave ${w.number} has an intro banner line`);
   const flag = w.spawns.findIndex(s => s.flag);
@@ -43,17 +44,23 @@ WAVES.forEach(w => {
   const times = w.spawns.map(s => s.t);
   ok(times.every((t, i) => i === 0 || t >= times[i - 1]), `wave ${w.number} spawn times are sorted`);
 });
-ok(WAVES[4].spawns.at(-1).type === "bodu_fureytha", "wave 5 ends with Bodu Fureytha");
-ok(WAVES.slice(0, 4).every(w => !w.spawns.some(s => s.type === "bodu_fureytha")), "Bodu Fureytha appears only in the final wave");
+const bossEnd = (i, type) => WAVES[i].spawns.at(-1).type === type && WAVES[i].spawns.at(-1).boss;
+ok(bossEnd(1, "santhi_mariyambu"), "wave 2 ends with Santhi Mariyambu as mini boss");
+ok(bossEnd(3, "foolhu_dhigu_handi"), "wave 4 ends with Foolhu Dhigu Handi as boss");
+ok(bossEnd(4, "safaru_kaiydha"), "wave 5 ends with Safaru Kaiydha as final boss");
+ok(WAVES.slice(0, 4).every(w => !w.spawns.some(s => s.type === "safaru_kaiydha")), "Safaru Kaiydha appears only in the final wave");
+const gone = ["kashi_handi", "vigani", "bodu_fureytha"];
+ok(WAVES.every(w => !w.spawns.some(s => gone.includes(s.type))) && !gone.some(t => AG.SPIRIT_ORDER.includes(t)), "Kashi-Handi, Vigani and Bodu Fureytha are out of the waves and the almanac");
 ok(WAVES[0].spawns.every(s => s.type === "kuda_fureytha"), "wave 1 sends only Kuda Fureytha");
 for (let i = 1; i < 5; i++) ok(WAVES[i].spawns.length > WAVES[i - 1].spawns.length, `wave ${i + 1} is denser than wave ${i}`);
 const endless = [6, 7, 8, 10, 14].map(n => AG.buildEndlessWave(n));
-const bodu = w => w.spawns.filter(s => s.type === "bodu_fureytha").length;
+const bodu = w => w.spawns.filter(s => s.boss).length;
 const span = w => w.spawns.at(-1).t - w.spawns[0].t;
 ok(endless.every((w, i) => i === 0 || w.spawns.length >= endless[i - 1].spawns.length), "endless waves never get smaller");
-ok(bodu(endless[4]) > bodu(endless[0]) && bodu(endless[0]) >= 1, `endless Bodu count grows (${endless.map(bodu).join(",")})`);
+ok(bodu(endless[4]) > bodu(endless[0]) && bodu(endless[0]) >= 1, `endless boss count grows (${endless.map(bodu).join(",")})`);
 ok(span(endless[3]) / endless[3].spawns.length < span(endless[0]) / endless[0].spawns.length, "endless spawn gap shrinks");
-ok(new Set(endless[1].spawns.map(s => s.type)).size >= 6, "endless waves mix the roster");
+ok(new Set(endless[1].spawns.map(s => s.type)).size >= 3, "endless waves mix the roster");
+ok(endless.every(w => !w.spawns.some(s => gone.includes(s.type))), "endless waves send no removed spirit");
 ok(endless[0].number === 6 && /Endless/.test(endless[0].stage), "endless wave counter continues from 6");
 
 // ---------- 2. browser simulation ----------
@@ -123,7 +130,7 @@ async function runGame({ bot, profile = "full", maxSim = 900, shots = false, end
         }
       }
       if (reactive && wave >= 5 && st.iru >= COST.banbukeyo && !(st.cd.banbukeyo > 0.05)) {
-        const boss = st.sp.find(e => e.type === "bodu_fureytha");
+        const boss = st.sp.find(e => e.type === "safaru_kaiydha");
         if (boss) {
           const spot = [[2, 1], [0, 1], [4, 1], [2, 2]].find(([r, cc]) => !st.grid[r][cc]);
           if (spot) { await plant("banbukeyo", spot[0], spot[1]); return; }
