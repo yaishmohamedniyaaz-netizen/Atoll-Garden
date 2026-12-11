@@ -304,6 +304,21 @@
       this.boduBeruBeat(116, 0.09, 0);
     },
 
+    playKashiSpit: function () {
+      if (!this.canPlay("spit", 0.12)) return;
+      /* a short "ptoo": lips popping open, then the kashi cutting the air */
+      this.tone(170, 95, 0.07, "sine", 0.07, 0);
+      this.noiseBurst(0.05, 1900, 1.3, 0.05, 0);
+      this.tone(480, 820, 0.08, "triangle", 0.03, 0.02);
+    },
+
+    playKashiHit: function () {
+      if (!this.canPlay("kashihit", 0.08)) return;
+      /* the hard woody tip knocking into a spirit */
+      this.tone(380, 190, 0.07, "triangle", 0.06, 0);
+      this.noiseBurst(0.05, 2600, 1.5, 0.04, 0);
+    },
+
     playDhunburiPop: function () {
       if (!this.canPlay("dhunburi", 0.1)) return;
       /* Dramatic crackling Dhunburi leaf fire-popping burst! */

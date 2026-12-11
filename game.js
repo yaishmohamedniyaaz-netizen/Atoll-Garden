@@ -2109,6 +2109,26 @@
     return timer > 0 ? Math.sin((timer / def.vaultDuration) * Math.PI) * def.vaultHeight : 0;
   }
 
+  /* Kashikeyo's kashi leaves its open mouth and flies straight down the lane. One that hits a spirit
+     close to the plant (within shoveRange) also knocks it back. */
+  function spitKashi(pl, def) {
+    const usz = AG.unitSize(pl.type);
+    const x = pl.wx + def.mouth[0] * usz;
+    AudioFX.playKashiSpit();
+    state.projectiles.push({
+      kind: "kashi",
+      row: pl.row,
+      wx: x,
+      wy: def.mouth[1] * usz,
+      wz: pl.wz,
+      startX: x,
+      vx: def.kashiSpeed,
+      damage: def.damage,
+      knockback: def.knockback,
+      shoveUntil: pl.wx + def.shoveRange
+    });
+  }
+
   function lobCoconut(pl, def, target) {
     const heavy = ++pl.shotCount % def.kaashiEvery === 0;
     const duration = Math.min(0.70, 0.42 + Math.max(0, target.wx - pl.wx) * 0.045);
@@ -2414,18 +2434,18 @@
         continue;
       }
 
-      /* Kashikeyo Spiky Frontline Pushback */
+      /* Kashikeyo spits a kashi at the first spirit anywhere in its lane. The kashi leaves its mouth
+         spitAt seconds into the move (src/kashikeyo-acting.js draws the move). */
       if (pl.type === "kashikeyo") {
+        if (pl.spitIn > 0) {
+          pl.spitIn -= dt;
+          if (pl.spitIn <= 0) spitKashi(pl, def);
+        }
         pl.cooldown -= dt * tempo;
-        if (pl.cooldown <= 0) {
-          const foe = findFrontSpiritInRow(pl.row, pl.wx - 0.2, pl.wx + def.thumpRange);
-          if (foe) {
-            pl.cooldown = def.cooldown;
-            pl.animTimer = 0.28;
-            AudioFX.playKashikeyoThump();
-            spawnParticles(pl.wx + 0.45, 0.45, pl.wz, 7, ["#8fd056", "#f9a43b", "#ffe07d"], 0.7, 1.8, 2, 3, false, ["leaf", "chunk", "spark"]);
-            damageSpirit(foe, def.thumpDamage, { knockback: def.thumpKnockback });
-          }
+        if (pl.cooldown <= 0 && !(pl.spitIn > 0) && findFrontSpiritInRow(pl.row, pl.wx - 0.2, CFG.SPAWN_X)) {
+          pl.cooldown = def.cooldown;
+          pl.animTimer = def.spitTime;
+          pl.spitIn = def.spitAt;
         }
         continue;
       }
@@ -2585,11 +2605,15 @@
           }
         } else if (pr.kind === "mirus") {
           spawnParticles(pr.wx, pr.wy, pr.wz, 9, ["#d92b2b", "#ff7a2e", "#ffe066"], 0.8, 2.2, 2, 3.5);
+        } else if (pr.kind === "kashi") {
+          AudioFX.playKashiHit();
+          spawnParticles(pr.wx, pr.wy, pr.wz, 7, ["#fd5b04", "#fe8312", "#f9a537", "#fce9b8"], 0.6, 1.9, 1.8, 3.2, false, ["chunk", "chunk", "spark"]);
         }
 
         damageSpirit(hitSpirit, pr.damage, {
           armorDamage: pr.armorDamage,
-          knockback: pr.knockback,
+          /* a kashi only knocks back a spirit that is close to its Kashikeyo */
+          knockback: pr.kind === "kashi" && hitSpirit.wx > pr.shoveUntil ? 0 : pr.knockback,
           slowDuration: pr.slowDuration,
           burnDuration: pr.burnDuration,
           burnDps: pr.burnDps,

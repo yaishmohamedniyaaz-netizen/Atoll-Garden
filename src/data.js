@@ -100,19 +100,27 @@
       name: "Kashikeyo",
       thaana: "ކަށިކެޔޮ",
       english: "Screwpine Shield",
-      role: "Spiky wall",
-      brief: "A tough wall. It shoves close spirits back and stops Vigani.",
+      role: "Kashi spitter",
+      brief: "A tough wall that spits kashi down its whole lane. Close spirits get knocked back, and it stops Vigani.",
       cost: 50,
       recharge: 14.0,
       hp: 520,
       cooldown: 2.2,
-      thumpRange: 1.05,
-      thumpDamage: 18,
-      thumpKnockback: 0.24,
+      /* The spit takes spitTime seconds; the kashi leaves the open mouth at spitAt and flies down the
+         whole lane at kashiSpeed tiles a second. A spirit it hits within shoveRange tiles of the plant
+         is also knocked back. mouth: where the kashi leaves, in tiles from the plant's foot at size 1
+         [forward, height] (src/kashikeyo-acting.js draws the open mouth there). */
+      spitTime: 0.6,
+      spitAt: 0.22,
+      kashiSpeed: 6.2,
+      damage: 18,
+      shoveRange: 1.3,
+      knockback: 0.24,
+      mouth: [0.28, 0.135],
       tagColor: "#df762a",
-      hint: "Kashikeyo (50 Iru) — stilt-rooted screwpine wall with saw-toothed fronds that absorb heavy hits and shove close spirits back.",
+      hint: "Kashikeyo (50 Iru) — stilt-rooted screwpine wall that soaks up heavy hits and spits sharp kashi down its whole lane, knocking close spirits back.",
       loreFact: "Coastal screwpine (Pandanus tectorius) propped on aerial stilt roots, bearing saw-edged sword leaves and glowing sunset-orange segmented fruit wedges chewed sweet or pressed into fani.",
-      loreAdapt: "Stubborn frontline bouncer that digs its stilt roots into the kashiveli sand, stops charging Vigani cold, and bats spirits back with prickly leaves."
+      loreAdapt: "Stubborn frontline bouncer that digs its stilt roots into the kashiveli sand, stops charging Vigani cold, and spits its own sharp kashi at every spirit down the lane."
     },
     bilamagu: {
       id: "bilamagu",

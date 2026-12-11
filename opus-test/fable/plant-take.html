@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Plant take</title>
+<style>body{margin:0;background:#2a2b24}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<base href="../../">
+<script src="src/data.js"></script>
+<script src="src/rig-kit.js"></script>
+<script src="src/paint-rig.js"></script>
+<script src="src/rigs/kashikeyo.js"></script>
+<script src="src/kashikeyo-acting.js"></script>
+<script>
+/* Close-up of Kashikeyo spitting, drawn big with the game's own rig code. The flying kashi follows the
+   game: it leaves at def.mouth spitAt seconds into each spit and flies at def.kashiSpeed (tiles/s).
+   frame(t) draws time t. ?scale=&w=&h=&bg=&spits=1,3.2&hp=1&hit=2.4 */
+const AG = window.AtollGarden, q = new URLSearchParams(location.search);
+const S = +(q.get("scale") || 8), W = +(q.get("w") || 900), H = +(q.get("h") || 520);
+const BG = q.get("bg") ? "#" + q.get("bg") : "#cfe0b0", OX = +(q.get("ox") || 0);
+const spits = (q.get("spits") || "1").split(",").map(Number), hits = (q.get("hit") || "").split(",").filter(Boolean).map(Number);
+const hpFrac = +(q.get("hp") || 1);
+const def = AG.PLANT_DEFS.kashikeyo, rig = AG.RIGS.kashikeyo;
+const c = document.getElementById("c"), g = c.getContext("2d");
+c.width = W; c.height = H;
+const tileRig = 57.07 / 1.12;                    /* rig px per tile at size 1 */
+const upRig = 57.07 * 0.7716 / 1.12;             /* rig px per world unit of height */
+const groundY = H - 60, plantX = W * 0.22 + OX;
+window.frame = function (t) {
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#8fb56a"; g.fillRect(0, groundY, W, H - groundY);
+  let animTimer = 0;
+  for (const s of spits) if (t >= s && t < s + def.spitTime) animTimer = def.spitTime - (t - s);
+  const hitFlash = hits.some(h => t >= h && t < h + 0.16) ? 0.1 : 0;
+  const pl = { type: "kashikeyo", hp: hpFrac * def.hp, maxHp: def.hp, animTimer, bobPhase: 0, hitFlash, cooldown: 1 };
+  rig.draw(g, plantX, groundY, S, pl, t, false);
+  for (const s of spits) {
+    const fly = t - (s + def.spitAt);
+    if (fly < 0) continue;
+    const dist = def.kashiSpeed * fly;                       /* tiles */
+    const x = plantX + (def.mouth[0] + dist) * tileRig * S;
+    if (x > W + 100) continue;
+    const out = Math.min(1, dist / 0.45), leave = rig.kashiLeave || 0.72, full = rig.kashiSize || 1;
+    const grow = leave + (full - leave) * (1 - (1 - out) * (1 - out));
+    rig.drawKashi(g, x, groundY - def.mouth[1] * upRig * S, S * grow, Math.sin((plantX / (tileRig * S) + def.mouth[0] + dist) * 9) * 0.05);
+  }
+};
+frame(0);
+</script>
+</body></html>

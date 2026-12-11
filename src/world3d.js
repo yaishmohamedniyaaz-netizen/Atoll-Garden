@@ -2257,6 +2257,17 @@
             ctx.restore();
             return;
           }
+          if (pr.kind === "kashi" && AG.RIGS && AG.RIGS.kashikeyo && AG.RIGS.kashikeyo.drawKashi) {
+            /* Kashikeyo's kashi flies cap first, drawn at the plant's own size. It leaves the mouth
+               small and grows to full size over the first half tile, so it looks spat out. */
+            if (!AG.FX) drawGroundShadow(ctx, pr.wx, pr.wz, 0.12, 0.10);
+            const out = Math.min(1, Math.max(0, (pr.wx - (pr.startX ?? pr.wx)) / 0.45));
+            const leave = AG.RIGS.kashikeyo.kashiLeave || 0.72, full = AG.RIGS.kashikeyo.kashiSize || 1;
+            const grow = leave + (full - leave) * (1 - (1 - out) * (1 - out));
+            const wobble = quiet ? 0 : Math.sin(pr.wx * 9) * 0.05;
+            AG.RIGS.kashikeyo.drawKashi(ctx, pAir.x, pAir.y, sc * (1.12 / 1.08) * AG.unitSize("kashikeyo") * grow, wobble);
+            return;
+          }
           if (!AG.FX) drawGroundShadow(ctx, pr.wx, pr.wz, 0.16, 0.12);
           /* Thrown fruit is the plant's own painted fruit, tumbling. */
           const fruitRig = AG.RIGS && AG.RIGS[pr.kind];
