@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Breadfruit splash lab</title>
+<style>body{margin:0;background:#222}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>window.AtollGarden = {};</script>
+<script src="../../src/breadfruit-splash.js"></script>
+<script>
+/* Close-up of Banbukeyo's breadfruit splash on the game's camera, frozen at given times.
+   ?zoom=4&times=0.02,0.05,0.1&seed=7&cols=4&w=420&h=330&area=1&x=5.6&row=2 */
+const AG = window.AtollGarden;
+const q = new URLSearchParams(location.search);
+const ZOOM = +(q.get("zoom") || 4), SEED = +(q.get("seed") || 7), COLS = +(q.get("cols") || 4);
+const W = +(q.get("w") || 420), H = +(q.get("h") || 330);
+const TIMES = (q.get("times") || "0.02,0.05,0.08,0.12,0.16,0.22,0.3,0.6").split(",").map(Number);
+const AREA = q.get("area") === "1";
+const X0 = +(q.get("x") || 5.6), ROW = +(q.get("row") || 2), Y0 = +(q.get("y") || 0.55);
+const Z0 = (ROW + 0.5) * 1.25;
+const CAM = { baseX: 3.38, y: 16.856, z: 23.573, lookY: 0, lookZ: 3.125, cx: 319.6, cy: 224.75, focal: 1512.25 };
+{ const vy = CAM.lookY - CAM.y, vz = CAM.lookZ - CAM.z, len = Math.hypot(vy, vz);
+  CAM.fy = vy / len; CAM.fz = vz / len; CAM.uy = -CAM.fz; CAM.uz = CAM.fy; CAM.refScale = CAM.focal / len; }
+function rawProject(wx, wy, wz) {
+  const dx = wx - CAM.baseX, dy = wy - CAM.y, dz = wz - CAM.z;
+  const depth = dy * CAM.fy + dz * CAM.fz;
+  const up = dy * CAM.uy + dz * CAM.uz, scale = CAM.focal / depth;
+  return { x: CAM.cx + dx * scale, y: CAM.cy - up * scale, scale: scale, visible: depth > 0.25 };
+}
+const C0 = rawProject(X0, 0.3, Z0);
+function project(wx, wy, wz) {
+  const p = rawProject(wx, wy, wz);
+  return { x: (p.x - C0.x) * ZOOM + W / 2, y: (p.y - C0.y) * ZOOM + H / 2, scale: p.scale * ZOOM, visible: p.visible };
+}
+const cv = document.getElementById("c");
+const rows = Math.ceil(TIMES.length / COLS);
+cv.width = W * COLS; cv.height = H * rows;
+const ctx = cv.getContext("2d");
+function board() {
+  for (let c = 0; c < 9; c++) for (let r = 0; r < 5; r++) {
+    const a = project(c, 0, r * 1.25), b = project(c + 1, 0, r * 1.25), d = project(c + 1, 0, (r + 1) * 1.25), e = project(c, 0, (r + 1) * 1.25);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath();
+    ctx.fillStyle = (c + r) % 2 ? "#e6a873" : "#efb985"; ctx.fill();
+  }
+  if (AREA) {
+    const xs = [X0 - 1.5, X0 + 1.5], zs = [Z0 - 1.5, Z0 + 1.5];
+    const a = project(xs[0], 0, zs[0]), b = project(xs[1], 0, zs[0]), d = project(xs[1], 0, zs[1]), e = project(xs[0], 0, zs[1]);
+    ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(60,30,10,0.7)";
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.stroke(); ctx.restore();
+  }
+  /* a stand-in spirit body where the fruit hits */
+  const f = project(X0, 0, Z0), top = project(X0, 1.05, Z0);
+  ctx.fillStyle = "rgba(90, 50, 40, 0.55)";
+  ctx.beginPath(); ctx.ellipse(f.x, (f.y + top.y) / 2, (f.y - top.y) * 0.22, (f.y - top.y) / 2, 0, 0, Math.PI * 2); ctx.fill();
+}
+TIMES.forEach(function (t, i) {
+  ctx.save();
+  ctx.translate((i % COLS) * W, Math.floor(i / COLS) * H);
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  board();
+  const state = {};
+  AG.BreadfruitSplash.spawn(state, X0, Y0, Z0, { seed: SEED, spanX: 1.5, spanZ: 1.5 });
+  const dt = 1 / 120;
+  for (let k = 0; k < Math.round(t / dt); k++) AG.BreadfruitSplash.update(state, dt);
+  AG.BreadfruitSplash.drawGround(ctx, state, project);
+  const list = [];
+  AG.BreadfruitSplash.queue(list, ctx, state, project, CAM.refScale);
+  list.sort(function (a, b) { return a.wz - b.wz; }).forEach(function (d) { d.draw(); });
+  ctx.fillStyle = "#000"; ctx.font = "bold 16px sans-serif"; ctx.fillText("t = " + t.toFixed(2) + " s", 8, 20);
+  ctx.restore();
+});
+window.__done = true;
+</script>

@@ -13,7 +13,7 @@ Defend a 3D-projected, HD pixel-art **Feydhoo coral-stone *goathi*** (inspired b
 | `3` | **Kashikeyo** | `ކަށިކެޔޮ` | Stilt-rooted screwpine wall that absorbs heavy hits, shoves spirits back with saw-toothed fronds, and stuns charging *Vigani*. |
 | `4` | **Bilamagu** | `ބިލަމަގު` | Cauliflorous sour bilimbi tree that splashes tart juice to halve spirit speed. |
 | `5` | **Githeyo Mirus** | `ގިތެޔޮ މިރުސް` | Fiery Maldivian Scotch bonnet chili firing twin burning bursts — deals bonus damage and sends *Foolhu Dhigu Handi* scrambling backward! |
-| `6` | **Banbukeyo** | `ބަނބުކެޔޮ` | Addu breadfruit matriarch (with a perched white *Dhon Dheeni* tern) lobbing heavy 3D parabolic mortars across 3 lanes to crack coral armor. |
+| `6` | **Banbukeyo** | `ބަނބުކެޔޮ` | Addu breadfruit matriarch (with a perched white *Dhon Dheeni* tern) lobbing heavy 3D parabolic mortars down its lane; each breadfruit bursts over the 3x3 squares around it and cracks coral armor. |
 | `7` | **Dhunburi** | `ދުނބުރި` | Instant crackling coastal leaf ward that detonates in a 3×3 ember blast — extra effective against *Safaru Kaiydha*! |
 | `Q` | **Iloshi Fathi** | `އިލޮށިފަތި` | Coconut-midrib yard broom that sweeps an entire lane back in a wave of coral sand. |
 | `X` | **Udhali** | `އުދަލި` | Gardening hoe that clears a plot and refunds 50% of its *Iru* cost. |

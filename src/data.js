@@ -171,8 +171,8 @@
       name: "Banbukeyo",
       thaana: "ބަނބުކެޔޮ",
       english: "Breadfruit Mortar",
-      role: "3-lane lobber",
-      brief: "Lobs heavy breadfruit across 3 lanes and cracks armour.",
+      role: "Splash lobber",
+      brief: "Lobs heavy breadfruit down its lane. Each one bursts over a 3x3 area and cracks armour.",
       cost: 175,
       recharge: 10.0,
       hp: 125,
@@ -180,11 +180,13 @@
       damage: 44,
       armorDamage: 68,
       splashDamage: 22,
-      splashRadius: 0.85,
+      splashX: 1.5,      /* the burst reaches 1.5 tiles left and right */
+      splashZ: 1.5,      /* and one lane up and down: the 3x3 squares around the hit */
+      hitHeight: 0.55,   /* the breadfruit comes down onto the spirit's body, not its feet */
       tagColor: "#538d46",
-      hint: "Banbukeyo (175 Iru) — Addu breadfruit matriarch lobbing heavy fruit in 3D arcs across 3 lanes; shatters Bodu Fureytha armor.",
+      hint: "Banbukeyo (175 Iru) — Addu breadfruit matriarch lobbing heavy fruit down her lane; each one bursts over the 3x3 squares around it and shatters Bodu Fureytha armor.",
       loreFact: "Artocarpus altilis — foundational Maldivian food tree recorded in Feydhoo's Bidheysi Ge yard. Addu's emblem bird, the pure-white Dhon Dheeni (ދޮންދީނި) tern, famously perches on its bare branches.",
-      loreAdapt: "Steady 3-lane mortar guardian with a fluttering Dhon Dheeni companion; lobs heavy pebbled breadfruits high over shields to smash armored reef brutes."
+      loreAdapt: "Steady mortar guardian with a fluttering Dhon Dheeni companion; lobs heavy pebbled breadfruits high over shields that burst in a sticky splash, smashing armored reef brutes."
     },
     dhunburi: {
       id: "dhunburi",

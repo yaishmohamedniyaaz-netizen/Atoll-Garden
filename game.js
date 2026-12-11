@@ -1612,6 +1612,7 @@
     state.irus = [];
     clearIruFlights();
     state.particles = [];
+    state.fruitSplats = [];
     state.floatTexts = [];
     state.selectedTool = "mirihi";
     closeChooser();
@@ -2026,7 +2027,7 @@
     let best = null;
     for (let i = 0; i < state.spirits.length; i++) {
       const e = state.spirits[i];
-      if (Math.abs(e.row - row) <= 1 && e.wx >= minX && e.wx <= CFG.SPAWN_X - 0.2) {
+      if (e.row === row && e.wx >= minX && e.wx <= CFG.SPAWN_X - 0.2) {
         if (!best || e.wx < best.wx) best = e;
       }
     }
@@ -2482,7 +2483,7 @@
         continue;
       }
 
-      /* Banbukeyo 3-Lane High 3D Parabolic Breadfruit Mortar */
+      /* Banbukeyo: lobs a heavy breadfruit at the first spirit in its own lane; it bursts over a 3x3 area */
       if (pl.type === "banbukeyo") {
         pl.cooldown -= dt * tempo;
         if (pl.cooldown <= 0) {
@@ -2497,6 +2498,7 @@
             state.projectiles.push({
               kind: "banbukeyo",
               lob: true,
+              row: pl.row,
               startX: pl.wx + 0.2,
               startZ: pl.wz,
               targetX: predX,
@@ -2507,10 +2509,12 @@
               elapsed: 0,
               duration: flightDur,
               peakH: 2.65,
+              endY: def.hitHeight,
               damage: def.damage,
               armorDamage: def.armorDamage,
               splashDamage: def.splashDamage,
-              splashRadius: def.splashRadius
+              splashX: def.splashX,
+              splashZ: def.splashZ
             });
           }
         }
@@ -2552,23 +2556,34 @@
           }
           continue;
         }
-        pr.wy = 0.9 * (1 - u) + Math.sin(u * Math.PI) * pr.peakH;
+        /* it comes down onto the spirit's body (endY), not onto the sand at its feet */
+        pr.wy = 0.9 * (1 - u) + (pr.endY || 0) * u + Math.sin(u * Math.PI) * pr.peakH;
         if (u >= 1) {
           AudioFX.playBreadfruitSmash();
-          spawnParticles(pr.wx, 0.2, pr.wz, 14, ["#9ec954", "#6ea342", "#f0e4cc", "#cfe680"], 0.9, 2.5, 2.5, 4, false, ["chunk", "chunk", "dot"]);
-          state.particles.push({ wx: pr.wx, wy: 0.04, wz: pr.wz, vx: 0, vy: 0, vz: 0, gravity: 0, size: 12, ring: true, width: 2, spread: 1.8, alpha: 0.7, color: "#f3e6c0", life: 0.3, maxLife: 0.3 });
+          /* 3x3 splash: 1.5 tiles to each side and one lane up and down */
+          const spanX = pr.splashX !== undefined ? pr.splashX : (pr.splashRadius || 0);
+          const spanZ = pr.splashZ !== undefined ? pr.splashZ : (pr.splashRadius || 0);
+          if (AG.BreadfruitSplash) {
+            AG.BreadfruitSplash.spawn(state, pr.wx, pr.wy, pr.wz, { spanX: spanX, spanZ: spanZ, calm: reducedMotion });
+          } else {
+            spawnParticles(pr.wx, 0.2, pr.wz, 14, ["#9ec954", "#6ea342", "#f0e4cc", "#cfe680"], 0.9, 2.5, 2.5, 4, false, ["chunk", "chunk", "dot"]);
+          }
+          /* the spirit it lands on takes the full hit; every other spirit in the 3x3 takes the splash */
+          const row = pr.row !== undefined ? pr.row : Math.round(pr.wz / CFG.CELL_Z - 0.5);
+          let direct = null;
+          let nearest = 0.48;
+          for (let j = 0; j < state.spirits.length; j++) {
+            const e = state.spirits[j];
+            const d = Math.abs(e.wx - pr.wx);
+            if (e.row === row && d <= nearest) { nearest = d; direct = e; }
+          }
           const list = state.spirits.slice();
-          let directDone = false;
           for (let j = 0; j < list.length; j++) {
             const e = list[j];
-            const dist = Math.hypot(e.wx - pr.wx, (e.wz - pr.wz) * 0.8);
-            if (dist <= pr.splashRadius) {
-              if (!directDone && dist <= 0.48) {
-                directDone = true;
-                damageSpirit(e, pr.damage, { armorDamage: pr.armorDamage });
-              } else {
-                damageSpirit(e, pr.splashDamage, { armorDamage: pr.splashDamage * 1.3 });
-              }
+            if (e === direct) {
+              damageSpirit(e, pr.damage, { armorDamage: pr.armorDamage });
+            } else if (Math.abs(e.wx - pr.wx) <= spanX && Math.abs(e.wz - pr.wz) <= spanZ) {
+              damageSpirit(e, pr.splashDamage, { armorDamage: pr.splashDamage * 1.3 });
             }
           }
           state.projectiles.splice(i, 1);
@@ -2926,6 +2941,9 @@
         pt.vx *= 0.65;
       }
     }
+
+    /* Banbukeyo's breadfruit splashes: flying bits and the splatter fading on the sand */
+    if (AG.BreadfruitSplash) AG.BreadfruitSplash.update(state, dt);
 
     /* Update Floating Combat Texts */
     for (let i = state.floatTexts.length - 1; i >= 0; i--) {

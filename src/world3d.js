@@ -2272,7 +2272,9 @@
           /* Thrown fruit is the plant's own painted fruit, tumbling. */
           const fruitRig = AG.RIGS && AG.RIGS[pr.kind];
           const tumble = quiet ? 0 : (pr.elapsed !== undefined ? pr.elapsed * 7.5 : pr.wx * 4.2);
-          if (fruitRig && fruitRig.drawPart && fruitRig.drawPart(ctx, "fruit-right", pAir.x, pAir.y, sc * (pr.kind === "banbukeyo" ? 1.02 : 1.55), tumble)) return;
+          /* Banbukeyo's breadfruit leaves her hand at its painted size and swells to a heavy 1.35x */
+          const fruitK = pr.kind === "banbukeyo" ? 1.02 * (1 + 0.35 * Math.min(1, (pr.elapsed || 0) / Math.max(0.01, (pr.duration || 1) * 0.35))) : 1.55;
+          if (fruitRig && fruitRig.drawPart && fruitRig.drawPart(ctx, "fruit-right", pAir.x, pAir.y, sc * fruitK, tumble)) return;
           const sp = sprites.proj[pr.kind] || sprites.proj.kurumba;
           blitSprite(ctx, sp.canvas, sp.ax, sp.ay, pAir.x, pAir.y, sc, 1);
           if (pr.kind === "mirus") {
@@ -2321,6 +2323,9 @@
         }
       });
     }
+
+    /* 6G. Banbukeyo breadfruit burst and its flying rind, pulp and juice, sorted in with the units */
+    if (AG.BreadfruitSplash) AG.BreadfruitSplash.queue(drawList, ctx, state, project, CAM.refScale);
 
     drawList.sort(function (a, b) {
       if (a.wz !== b.wz) return a.wz - b.wz;
@@ -2795,6 +2800,8 @@
       drawBackCoralWall3D(ctx);
       drawVerandaBaseAndWalls3D(ctx);
     }
+    /* Banbukeyo's breadfruit splatter lies on the sand, under the shadows and the units */
+    if (AG.BreadfruitSplash) AG.BreadfruitSplash.drawGround(ctx, state, project);
     drawCastShadows(ctx, state, sprites, painted);
     if (STYLE === "hybrid") drawPixelLayer(ctx, function (c) { renderDepthSortedWorldAndEntities(c, state, sprites, painted); });
     else renderDepthSortedWorldAndEntities(ctx, state, sprites, painted);
