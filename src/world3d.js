@@ -642,7 +642,6 @@
   };
 
   const sandCache = { cvs: null, key: "" };
-
   function sandHash(n) {
     const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return v - Math.floor(v);
@@ -656,7 +655,7 @@
     if (typeof Image === "undefined") return;
     const img = new Image();
     img.onload = function () { GROUND_TEX.ok = true; sandCache.key = ""; };
-    img.src = "art/ground/courtyard-sand.png";
+    img.src = AG.reefSand || "art/ground/courtyard-sand.png";
     GROUND_TEX.img = img;
   })();
   /* time-of-day tint multiplied over the daylight painting */
@@ -970,31 +969,6 @@
       [GEOM.xStepFoot, 0.004, GEOM.zTerraceFront],
       "rgba(24, 16, 22, 0.22)"
     );
-    }
-
-    /* Quiet flat vermilion threat pips on right entry during prep phase */
-    if (state.phase === "prep" && state.threatSummary) {
-      for (let r = 0; r < cfg.ROWS; r++) {
-        const info = state.threatSummary[r];
-        if (!info || info.count <= 0) continue;
-        const p = project(totalX - 0.12, 0.08, (r + 0.5) * cfg.CELL_Z);
-        if (info.first) {
-          ctx.fillStyle = "#752813";
-          ctx.beginPath();
-          ctx.arc(p.x - 1, p.y, 10, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        fillPoly(
-          ctx,
-          [
-            [p.x - 9, p.y],
-            [p.x + 5, p.y - 4.5],
-            [p.x + 2, p.y],
-            [p.x + 5, p.y + 4.5]
-          ],
-          info.first ? "#ffe87a" : VAL.vermilion
-        );
-      }
     }
 
     // Mark only endangered lanes whose one-use cart is already gone.
@@ -2165,7 +2139,7 @@
             ctx.fillRect(Math.round(curX - 2), Math.round(curY - 2), 4, 4);
           }
 
-          const frames = sprites.spirits[e.type];
+          const frames = sprites.spirits[def.baseRig || e.type];
           const walkIdx = Math.floor(t * (e.slowTimer > 0 ? 2.4 : 4.6) + e.animSeed) & 1;
           let fIdx = walkIdx;
           if (e.type === "santhi_mariyambu") {
@@ -2198,44 +2172,37 @@
 
           const wobbleY = e.stunTimer > 0 ? Math.sin(t * 28) * 1.2 : 0;
           const sb = (spiritRig && spiritRig.box) || { w: 120, h: 140, ax: 60, ay: 120 };
-          let ropeTip;
-          drawGraded(ctx, pBody.x - (sb.ax + 16) * sc, pBody.y + wobbleY - (sb.ay + 16) * sc, (sb.w + 32) * sc, (sb.h + 32) * sc, function (c, dx, dy) {
+          let drawCord;
+          drawGraded(ctx, pBody.x - (sb.ax + 16) * sc, pBody.y + wobbleY - (sb.ay + 16) * sc, (sb.w + 32) * sc, (sb.h + 32) * sc + Math.max(0, pGround.y - pBody.y), function (c, dx, dy) {
             if (!spiritRig) {
               blitSprite(c, img, sp.ax, sp.ay, pBody.x + dx, pBody.y + wobbleY + dy, sc, 1);
               return;
             }
             let drawState = e;
-            if (tethering) {
+            if (e.type === "foolhu_dhigu_handi" && !e.paintRest) {
+              // Convert the moving fist back to board space. A two-tile cast
+              // extends beyond the cropped grading buffer used at twilight.
               const toBoard = c.getTransform().inverse();
-              drawState = { ...e, paintAfterPart: {
-                reach(paint) {
-                  // Tip of the painted loose end, in Foolhu's rig coordinates.
-                  const tip = toBoard.multiply(paint.getTransform()).transformPoint({ x: -36.1, y: -26.6 });
-                  ropeTip = { x: tip.x - dx, y: tip.y - dy };
-                }
+              const tx = tethering ? e.tetherTargetX : e.tetherAim?.x;
+              const target = Number.isFinite(tx) ? project(tx, 0.42, e.wz) : null;
+              drawState = { ...e, drawTether(paint, grip, render) {
+                const hand = toBoard.multiply(paint.getTransform()).transformPoint(grip);
+                const x = hand.x - dx, y = hand.y - dy;
+                const alpha = paint.globalAlpha;
+                drawCord = () => {
+                  ctx.save();
+                  ctx.globalAlpha = alpha;
+                  ctx.translate(x, y);
+                  ctx.scale(sc, sc);
+                  render(ctx, target && (target.x - x) / sc, target && (target.y - y) / sc, (pGround.y - y) / sc);
+                  ctx.restore();
+                };
               }};
             }
             spiritRig.draw(c, pBody.x + dx, pBody.y + wobbleY + dy, sc, drawState, t, quiet);
           });
 
-          if (ropeTip) {
-            const target = project(e.tetherTargetX, 0.42, e.wz);
-            const lash = Math.sin(Math.min(1, e.tetherTimer / 0.55) * Math.PI);
-            const x = ropeTip.x + (target.x - ropeTip.x) * lash;
-            const y = ropeTip.y + (target.y - ropeTip.y) * lash;
-            ctx.save();
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.moveTo(ropeTip.x, ropeTip.y);
-            ctx.quadraticCurveTo((ropeTip.x + x) / 2, (ropeTip.y + y) / 2 + 5 * sc * lash, x, y);
-            ctx.strokeStyle = "#421c0b";
-            ctx.lineWidth = 3.2 * sc;
-            ctx.stroke();
-            ctx.strokeStyle = "#cf682c";
-            ctx.lineWidth = 1.55 * sc;
-            ctx.stroke();
-            ctx.restore();
-          }
+          drawCord?.();
 
           /* Marks ride the rig's real top (painted height), not the old sprite frame. */
           const topH = spiritRig && spiritRig.height ? spiritRig.height : sp.h;

@@ -2594,3 +2594,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   .chooser-info { font-size: 14px; }
   .chooser-go { font-size: 1.1rem; }
 }
+/* Between-wave packet edits use the existing chooser and reserve the start button's place. */
+.swap-action { --action-color: #86502c; color: #fff4d8; text-shadow: 0 1px #4a230d; }
+#btn-cancel-seeds { margin-left:auto; min-height:30px; padding:3px 9px; font-size:14px; }
+#btn-cancel-seeds[hidden] { display:none; }

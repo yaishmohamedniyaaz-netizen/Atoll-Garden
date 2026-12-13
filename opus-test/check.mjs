@@ -2,7 +2,7 @@
 // Drives local Chrome headless over CDP: renders the real game, plants via real
 // pointer/touch input at projected cell centres, verifies hit targets for all
 // 40 cells, Iru debit, and pause/resume. Usage:
-//   node opus-test/check.mjs [outPrefix] [--shots-only]
+//   node opus-test/check.mjs [outPrefix] [--shots-only] [--reef]
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -79,7 +79,11 @@ async function runViewport(name, width, height, touch, shotsOnly) {
   const ok = (label, pass, detail) => { report.checks.push({ label, pass: !!pass, detail }); };
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: touch, screenOrientation: { type: width > height ? "landscapePrimary" : "portraitPrimary", angle: width > height ? 90 : 0 } });
   await send("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
-  await send("Page.navigate", { url: pathToFileURL(join(root, "index.html")).href + "?iru=150&t=" + Date.now() }); /* starts with enough Iru to plant twice (start Iru is 50 since Dec 13) */
+  const url = pathToFileURL(join(root, "index.html"));
+  url.searchParams.set("iru", "150");
+  if (process.argv.includes("--reef")) url.searchParams.set("reef", "1");
+  url.searchParams.set("t", Date.now());
+  await send("Page.navigate", { url: url.href });
   await sleep(1500);
   await shot(`${outPrefix}-${name}-title.png`);
   const start = await tapEl("#btn-start-game", touch);

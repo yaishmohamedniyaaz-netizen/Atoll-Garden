@@ -50,7 +50,7 @@
   function ghost(e, ash) {
     // Snapshot the last stride. Omitting walkDist selects the gallery's walking clock.
     return { type: e.type, wx: e.wx, wz: e.wz, animSeed: e.animSeed, armor: e.armor,
-      maxArmor: e.maxArmor, speed: e.speed, walkDist: e.walkDist || 0, gaitSpeed: e.gaitSpeed || 0,
+      maxArmor: e.maxArmor, hasVaulted: e.hasVaulted, speed: e.speed, walkDist: e.walkDist || 0, gaitSpeed: e.gaitSpeed || 0,
       dying: 0.001, ash, duration: ash ? 1.65 + 0.24 * (0.5 + 0.5 * Math.sin(e.wx * 2.2 + (e.animSeed || 0))) : profile(e.type).fall };
   }
 

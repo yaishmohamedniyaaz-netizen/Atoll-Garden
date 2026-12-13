@@ -44,6 +44,7 @@
   <script src="src/spirit-rigs/safaru_kaiydha.js" defer></script>
   <script src="src/spirit-rigs/bodu_fureytha.js" defer></script>
   <script src="src/spirits.js" defer></script>
+  <script src="src/reef-runners.js" defer></script>
   <script src="src/world3d.js" defer></script>
   <script src="src/mirus-fx.js" defer></script>
   <script src="src/reef-cap-fx.js" defer></script>
@@ -240,6 +241,7 @@
               <span>Collect Iru</span>
               <strong id="iru-count-badge" class="action-count">0</strong>
             </button>
+            <button id="btn-change-seeds" type="button" class="stage-action swap-action" hidden title="Change seeds before the wave">Seeds</button>
             <button id="btn-send-wave" type="button" class="stage-action send-action" hidden title="Start the wave immediately (G)">
               <svg class="action-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#art-pennant"/></svg>
               <span>Start Wave</span>
@@ -298,6 +300,7 @@
       <section id="seed-chooser" class="seed-chooser" aria-labelledby="chooser-title" aria-hidden="true" inert>
         <header class="chooser-head">
           <h2 id="chooser-title" class="chooser-title">Choose your plants</h2>
+          <button type="button" id="btn-cancel-seeds" class="secondary-btn" hidden>Cancel</button>
           <p id="chooser-count" class="chooser-count" aria-live="polite">0 / 6</p>
         </header>
         <div id="chooser-grid" class="chooser-grid" role="group" aria-label="All plants"></div>
@@ -403,8 +406,9 @@
             <h3>Core Tactics</h3>
             <ul>
               <li>Drag a packet onto the sand. Aim the plant just above your finger and release on the gold tile. Red means you can’t plant there. You can also tap a packet, then a tile.</li>
-              <li>Start with <strong>Mirihi</strong> by the house. Tap golden Iru or sweep your mouse over them. The gold arrow marks the first lane to defend.</li>
+              <li>Plant your Iru producer by the house. Tap or swipe across golden Iru to collect them. Watch the shore for the first arrival.</li>
               <li>Plant <strong>Dhivehi Ruh</strong> in that lane. Every fifth throw is a heavy kaashi. <strong>Banbukeyo</strong> bursts breadfruit across nearby lanes.</li>
+              <li>Between waves, tap <strong>Seeds</strong> to change your packets. Your garden stays planted, and the countdown pauses while you choose.</li>
               <li>Block spirits with <strong>Kaashi</strong> or push them back with spiky <strong>Kashikeyo</strong>. <strong>Bilamagu</strong> slows spirits once their shields break.</li>
               <li>Drag <strong>Iloshi Fathi (Q)</strong> to sweep a lane or <strong>Udhali (X)</strong> to dig up a plant for half its cost.</li>
             </ul>

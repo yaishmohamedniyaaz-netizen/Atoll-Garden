@@ -140,8 +140,8 @@
        come (a rush also lifts them higher), so the feet never slide. */
     foolhu_dhigu_handi: { cycleRig: 30, duty: 0.6, lift: 3.0, surge: 0.3, surgeAt: 0.1, surgeHz: 2, bob: 0.6, roll: 0.1, toe: 0.22,
       stiff: 0.985, runLift: 0.8,
-      legs: { near: { phase: 0, center: 4, hip: [-1.5, 0], parts: { thigh: "leg-near", shin: "shin-near", foot: "foot-near" } },
-        far: { phase: 0.5, center: -4, hip: [1.5, 0], parts: { thigh: "leg-far", shin: "shin-far", foot: "foot-far" } } } }
+      legs: { near: { phase: 0, center: 4, stand: 8, hip: [-1.5, 0], parts: { thigh: "leg-near", shin: "shin-near", foot: "foot-near" } },
+        far: { phase: 0.5, center: -4, stand: -9, hip: [1.5, 0], parts: { thigh: "leg-far", shin: "shin-far", foot: "foot-far" } } } }
   };
   AG.KUDA_GAIT = GAITS.kuda_fureytha;   /* old name, used by the walk harness */
   const frac = v => v - Math.floor(v);
@@ -320,7 +320,7 @@
         const need = (qy - ft.hip[1]) - Math.sqrt(Math.max(0, L * L - dx * dx));
         sum += Math.exp(Math.max(-40, Math.min(40, need / soft)));
       }
-      if (sum > 0) m.body.y += w * soft * Math.log(sum);
+      if (sum > 0) m.body.y += (g.legs.near.stand === undefined ? w : 1) * soft * Math.log(sum);
     } else if (g.reach) {
       /* Sink the body until every foot is within reach of its hip (a smooth maximum, so the body
          glides instead of jerking when the leg that needs it most changes). */
@@ -468,7 +468,15 @@
          rises back as the other leg passes (twice a cycle), with a slower rock across the cycle so the
          two steps differ. rock(d) is that motion d radians of step phase late (negative = forward). */
       const rock = d => -0.07 * Math.cos(2 * ph - 0.45 - d) + 0.025 * Math.sin(ph - 0.8 - d / 2);
-      const pitch = w * (rock(0) - 0.02);
+      // A heavy heel strike, then a small shoulder rebound. The claw
+      // trails the weight shift even after Santhi stops at a plant.
+      const breath = Math.sin(2.35 * t + seed);
+      const weight = w * Math.sin(ph - 0.32);
+      const jolt = w * Math.pow(0.5 + 0.5 * Math.cos(2 * ph - 0.62), 3);
+      const pitch = w * (1.14 * rock(0) - 0.02) + 0.026 * weight - 0.024 * jolt + 0.013 * breath;
+      part(m, "torso", { x: 0.55 * weight, sy: 0.013 * breath - 0.028 * jolt });
+      part(m, "lining", { angle: 0.044 * w * Math.sin(ph - 1.9) });
+      part(m, "locks", { angle: 0.08 * w * Math.sin(ph - 2.1) + 0.11 * c.a - 0.025 * breath });
       part(m, "torso", { angle: pitch });
       /* lower dress: hangs from the waist (takes the rock back off), lags behind each lurch, then swings
          forward as the next leg comes through under it */
@@ -479,13 +487,13 @@
          it hangs, so it gives back half of the torso's rock */
       const arm = -Math.cos(ph - 0.35);
       const hand = -Math.cos(ph - 1.25);                       /* the claw trails the arm */
-      part(m, "upper-arm", { angle: w * 0.3 * arm - 0.5 * pitch });
-      part(m, "hand", { angle: w * (0.3 * hand - 0.3 * arm) + w * 0.04 * Math.cos(2 * ph - 1.0) });
+      part(m, "upper-arm", { angle: w * 0.415 * arm - 0.5 * pitch });
+      part(m, "hand", { angle: w * (0.42 * hand - 0.36 * arm) + w * 0.075 * Math.cos(2 * ph - 1.0) + 0.045 * Math.sin(t * 3.5 + seed) });
       if (w < 1) {
         /* standing: slow breath in the torso, the claw fingers twitch, the locks drift */
         const k = 1 - w;
-        part(m, "hand", { angle: k * 0.05 * Math.sin(t * 2.1) });
-        part(m, "upper-arm", { angle: k * 0.03 * Math.sin(t * 1.3 + seed) });
+        part(m, "hand", { angle: k * 0.115 * Math.sin(t * 2.1 + seed) });
+        part(m, "upper-arm", { angle: k * 0.065 * Math.sin(t * 1.3 + seed) });
         part(m, "torso", { angle: k * 0.015 * Math.sin(t * 1.1) });
         part(m, "dress", { angle: -k * 0.012 * Math.sin(t * 1.1 - 0.5) });
       }
@@ -574,6 +582,12 @@
     const rush = c.run;
 
     /* Legs: planted feet (GAITS above). Everything else swings to the same step beat. */
+    // Solve the legs after the lean so the planted soles stay level.
+    if (e.tetherAim || e.tetherTimer > 0) {
+      const { brace, drive, follow, rebound } = lashTiming(e);
+      m.body.angle += 0.092 * brace - 0.21 * drive + 0.045 * rebound;
+      m.body.sy += -0.047 * brace - 0.042 * follow + 0.016 * rebound;
+    }
     const u = plantedWalk("foolhu_dhigu_handi", e, t, m, c);
     let ph = c.ph;
     if (u === null) {   /* a rig without cut feet: the old swinging legs */
@@ -593,13 +607,13 @@
        Each arm is one cut-out from the shoulder, so no joint can open. */
     /* Raised claw: swings back and forth against the steps with a hitch at each footfall (two beats per
        step), and creeps up and down slowly when he stands. */
-    part(m, "arm-raised", { angle: c.walk * (0.15 * Math.sin(ph - 1.0) + 0.05 * Math.sin(2 * ph - 0.4))
-      + (1 - c.walk) * (0.05 * Math.sin(t * 1.3 + seed) + 0.02 * Math.sin(t * 3.1 + seed * 2)) - 0.12 * rush * c.walk,
+    part(m, "arm-raised", { angle: c.walk * (0.22 * Math.sin(ph - 1.0) + 0.065 * Math.sin(2 * ph - 0.4))
+      + (1 - c.walk) * (0.095 * Math.sin(t * 1.3 + seed) + 0.035 * Math.sin(t * 3.1 + seed * 2)) - 0.12 * rush * c.walk,
       y: -0.6 * c.walk * Math.max(0, Math.sin(2 * ph - 0.4)) });
     part(m, "reach", { angle: 0.08 * c.walk * Math.sin(ph + 0.6 + PI) - 0.065 * rush * c.walk });
-    part(m, "cord-tail", { angle: 0.04 * c.walk * Math.sin(ph - 0.4), sy: -0.1 * rush * c.walk });
+
     /* Hair swings after the body: it lags each sway and flies back in a rush. */
-    part(m, "hair", { angle: 0.06 * c.walk * Math.sin(ph - 1.3) + 0.03 * Math.sin(t * 0.9 + seed) * (1 - c.walk) + 0.06 * rush * c.walk });
+    part(m, "hair", { angle: 0.085 * c.walk * Math.sin(ph - 1.3) + 0.045 * Math.sin(t * 0.9 + seed) * (1 - c.walk) + 0.06 * rush * c.walk });
     /* Mouth: shut nearly all the time. About once every 9 s the lower jaw drops for under a second
        (and it hangs open in a rush). */
     const k = (t * 0.11 + seed * 3.7) % 1;
@@ -628,7 +642,7 @@
       part(m, "leg-far", { angle: 0.25 * Math.sin(t * 34) * k });
       part(m, "leg-near", { angle: -0.25 * Math.sin(t * 34) * k });
     }
-  }, [{ label: "Tether lash", pose: { tetherTimer: 0.27 }, t: 1 }, { label: "Chili panic", pose: { panicTimer: 0.4 }, t: 1 },
+  }, [{ label: "Tether lash", pose: { tetherTimer: 0.55 }, t: 1 }, { label: "Chili panic", pose: { panicTimer: 0.4 }, t: 1 },
       { label: "Freeze", pose: { paceMode: "freeze", paceK: 0.6, walkDist: 0, gaitSpeed: 0, speed: 0.4 }, t: 1 },
       { label: "Rush", pose: { walkDist: 0.13, gaitSpeed: 1.04, speed: 0.4 }, t: 1 }]);
   const foolhuPose = DRIVERS.foolhu_dhigu_handi.pose;
@@ -668,16 +682,54 @@
   const FOOLHU_SHOULDER = [540, 505], FOOLHU_GRIP = [425, 615], FOOLHU_SLACK0 = [345, 600];
   /* where the painted belly cord leaves the loin cloth: cord-belly's pivot in foolhu-dhigu-handi.json */
   const FOOLHU_CORD_END = [578, 684];
-  /* thrown loop shapes were drawn for the old painting: shift them to the new slack start */
-  const OLD_SLACK0 = [279, 655], TDX = FOOLHU_SLACK0[0] - OLD_SLACK0[0], TDY = FOOLHU_SLACK0[1] - OLD_SLACK0[1];
-  const foolhuSlack = [
-    [315, 650, 305, 720, 305, 800],
-    [305, 900, 370, 980, 420, 1040],
-    [470, 1100, 450, 1190, 360, 1195],
-    [290, 1198, 260, 1170, 275, 1140],
-    [295, 1115, 350, 1120, 380, 1140],
-    [395, 1155, 385, 1165, 360, 1158]
-  ];
+  // The open end drags on the sand. A bend runs from the hand to
+  // the tip, straightens at impact, then travels back underneath it.
+  // Coordinates are rig pixels from the moving fist, axes aligned to the board.
+  function drawLash(ctx, e, tx, ty, ground, phase, sway, quiet) {
+    const ease = Motion.smooth;
+    const load = quiet ? 0 : ease((phase + 0.19) / 0.11) * (1 - ease((phase + 0.08) / 0.08));
+    // Accelerate all the way into the hit. Easing out here makes the
+    // end appear to touch the plant before damage actually happens.
+    // Reserve the last stretch for the simulation's hit tick, including
+    // when floating-point cooldown is barely above zero on the prior frame.
+    const strike = phase < 0 ? 0.74 * Motion.clamp(1 + phase / 0.105) ** 1.6
+      : 1 - ease((phase - 0.018) / 0.158);
+    const recoil = quiet ? 0 : ease((phase - 0.03) / 0.105) * (1 - ease((phase - 0.135) / 0.19));
+    const arc = quiet ? 0 : Math.sin(PI * strike) * (phase < 0 ? -1 : 1);
+    const drag = 1 - strike;
+    const x = (tx ?? -51) * strike + (10 + 2 * sway - 5 * load - 5 * recoil) * drag;
+    const y = (ty ?? 17) * strike + (ground - 1.5 - 6 * load - 1.8 * recoil) * drag + 8 * arc;
+    const path = new Path2D();
+    path.moveTo(0, 0);
+    path.bezierCurveTo(0.35 * x - (9 + sway + 13 * load) * drag,
+      0.38 * y - 18 * load + 8 * arc + 5 * recoil,
+      0.72 * x - (7 + 7 * recoil) * drag, y * (1 - 0.28 * strike) + 11 * arc,
+      x, y);
+    drawFoolhuCord(ctx, path, 36, e);
+
+    // Directional flecks on the same frame as the plant hit flash.
+    if (!quiet && phase >= 0 && phase < 0.095) {
+      const u = phase / 0.095;
+      ctx.save();
+      ctx.translate(tx ?? -51, ty ?? 17);
+      ctx.globalAlpha *= 1 - u * u;
+      for (const [angle, length] of [[-2.7, 11], [2.6, 15], [1.8, 9], [-1.4, 9]]) {
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(2 + 9 * u, -1.7 * (1 - u));
+        ctx.lineTo(length + 6 * u, 0);
+        ctx.lineTo(2 + 9 * u, 1.7 * (1 - u));
+        ctx.fillStyle = "#fff3d4";
+        ctx.strokeStyle = "#492040";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
   function drawFoolhuCord(ctx, path, width, e) {
     const hit = e.hitFlash > 0;
     ctx.lineCap = "round";
@@ -688,17 +740,28 @@
       ctx.stroke(path);
     }
   }
+  function lashTiming(e) {
+    // Zero is the exact damage and sound cue. Negative time is anticipation.
+    const phase = e.tetherTimer > 0 ? 0.55 - e.tetherTimer : -(e.tetherAim?.remaining ?? 1);
+    const pulse = (a, b, c, d) => Motion.smooth((phase - a) / (b - a)) * (1 - Motion.smooth((phase - c) / (d - c)));
+    // Shoulder leads, hand cuts down before contact, hair catches up last.
+    const brace = pulse(-0.21, -0.114, -0.103, -0.043);
+    const lift = pulse(-0.18, -0.087, -0.073, 0.006);
+    const drive = pulse(-0.11, -0.009, 0.022, 0.17);
+    const follow = pulse(-0.074, 0.022, 0.052, 0.205);
+    const rebound = pulse(0.057, 0.158, 0.17, 0.345);
+    return { phase, brace, lift, drive, follow, rebound };
+  }
   DRIVERS.foolhu_dhigu_handi.pose = (e, t, quiet) => {
     const m = foolhuPose(e, t, quiet);
     if (e.paintRest) return m;
-    const progress = e.tetherTimer > 0 ? 1 - Math.min(1, e.tetherTimer / 0.55) : 0;
-    const pullback = Math.sin(PI * Math.min(1, progress / 0.33));
-    const throwPhase = Math.max(0, (progress - 0.16) / 0.84);
-    const swing = Math.sin(PI * throwPhase) ** 1.3;
-    const loopPhase = Math.max(0, (progress - 0.23) / 0.77);
-    const lift = Math.sin(PI * loopPhase) ** 1.15;
-    part(m, "reach", { angle: (0.53 * swing - 0.24 * pullback) * (quiet ? 0.46 : 1) });
-    if (!quiet) m.body.angle -= 0.09 * swing;
+    const { phase, brace, lift, drive, follow, rebound } = lashTiming(e);
+    const sway = quiet ? 0 : Math.sin(t * 2.6 + (e.animSeed || 0)) * 0.65 + 0.35 * Math.sin(m.phase - 0.7);
+    part(m, "reach", { angle: quiet ? 0 : 0.85 * lift + 0.27 * drive - 0.18 * rebound + 0.045 * sway });
+    if (!quiet) {
+      part(m, "arm-raised", { angle: 0.27 * brace - 0.51 * follow + 0.16 * rebound });
+      part(m, "hair", { angle: 0.19 * drive - 0.25 * follow + 0.074 * rebound });
+    }
 
     // The painted section from the navel stays on the body. The loose span
     // follows the far side of the fist and is painted behind the knuckles.
@@ -733,7 +796,7 @@
       ctx.restore();
     }) : null;
     if (contact) m.afterPart = { ...m.afterPart, body(ctx, hit) { e.paintAfterPart?.body?.(ctx, hit); if (!hit) contact(ctx); } };
-    const mouth = e.foolhuMouth || 0;
+    const mouth = quiet ? 0 : Math.max(e.foolhuMouth || 0, follow);
     if (mouth > 0.02 && imgReady(foolhuJaw) && imgReady(foolhuFangs)) {
       const open = mouth * mouth * (3 - 2 * mouth);
       m.afterPart = { ...m.afterPart, hair(ctx, hit) { if (!hit) drawFoolhuMouth(ctx, open); } };
@@ -742,7 +805,7 @@
        the body is never uncovered there. The loose span from there to the fist (cord-belly) turns and
        stretches about that end so its other end stays in the fist as the arm swings. While he throws, that
        span is swapped for a drawn cord from the same end to the fist. */
-    const throwing = progress > 0 && Math.abs(angle) > 0.12;
+    const throwing = Math.abs(angle) > 0.12;
     if (!throwing) {
       const v0x = FOOLHU_GRIP[0] - FOOLHU_CORD_END[0], v0y = FOOLHU_GRIP[1] - FOOLHU_CORD_END[1];
       const v1x = gripX - FOOLHU_CORD_END[0], v1y = gripY - FOOLHU_CORD_END[1];
@@ -751,8 +814,6 @@
     } else m.parts["cord-belly"] = { sx: -1, sy: -1 };
     m.afterPart = {
       ...m.afterPart,
-      // The board's reach callback adds the old orange extension.
-      reach: undefined,
       "cord-navel": throwing ? (ctx => {
         const [jx, jy] = FOOLHU_CORD_END;
         const ca = Math.cos(angle), sa = Math.sin(angle);
@@ -763,44 +824,15 @@
         drawFoolhuCord(ctx, span, 34, e);
       }) : undefined
     };
-    if (lift <= 0.005) return m;
-
-    // The fist leads; the hanging loop comes up a beat later and falls back
-    // to its painted resting curve during the follow-through.
-    const tail = m.parts["cord-tail"] || {};
     m.parts["cord-tail"] = { sx: -1, sy: -1 };
-    let tipX = -24 + TDX;
-    let tipY = 730 + TDY;
-    const world = AG.World3D;
-    if (world && Number.isFinite(e.tetherTargetX)) {
-      const origin = world.project(e.wx, 0, e.wz);
-      const target = world.project(e.tetherTargetX, 0.42, e.wz);
-      const size = origin.scale / world.CAM.refScale * AG.SPIRIT_DEFS.foolhu_dhigu_handi.scale * 1.10 * (AG.unitSize ? AG.unitSize("foolhu_dhigu_handi") : 1);
-      tipX = Math.max(-110 + TDX, Math.min(170 + TDX, FOOLHU_GROUND[0] + (target.x - origin.x) / (size * foolhuScale)));
-      tipY = FOOLHU_GROUND[1] + (target.y - origin.y) / (size * foolhuScale);
-    }
-    const sx = v => v + TDX, sy = v => v + TDY;
-    const thrown = [
-      [sx(267), sy(677), sx(218), sy(704), sx(163), sy(706)],
-      [sx(100), sy(704), tipX + 72, tipY - 49, tipX + 20, tipY - 37],
-      [tipX - 42, tipY - 18, tipX - 38, tipY + 43, tipX + 27, tipY + 56],
-      [tipX + 90, tipY + 66, sx(183), sy(802), sx(187), sy(764)],
-      [sx(189), sy(723), sx(141), sy(733), sx(95), sy(753)],
-      [sx(63), sy(770), tipX + 29, tipY + 39, tipX, tipY + 15]
-    ];
     m.afterPart.reach = ctx => {
-      ctx.translate(foolhuX(FOOLHU_SLACK0[0]), foolhuY(FOOLHU_SLACK0[1]));
-      ctx.rotate(tail.angle || 0);
-      ctx.scale(1, 1 + (tail.sy || 0));
-      ctx.translate(-foolhuX(FOOLHU_SLACK0[0]), -foolhuY(FOOLHU_SLACK0[1]));
-      const slack = new Path2D();
-      slack.moveTo(foolhuX(FOOLHU_SLACK0[0]), foolhuY(FOOLHU_SLACK0[1]));
-      const extend = lift * (quiet ? 0.72 : 1);
-      for (let i = 0; i < foolhuSlack.length; i++) {
-        const curve = foolhuSlack[i].map((v, j) => (j % 2 ? foolhuY : foolhuX)(v + (thrown[i][j] - v) * extend));
-        slack.bezierCurveTo(...curve);
-      }
-      drawFoolhuCord(ctx, slack, 38, e);
+      const grip = { x: foolhuX(FOOLHU_SLACK0[0]), y: foolhuY(FOOLHU_SLACK0[1]) };
+      const render = (c, x, y, ground) => drawLash(c, e, x, y, ground, phase, sway, quiet);
+      if (e.drawTether) return e.drawTether(ctx, grip, render);
+      ctx.save();
+      ctx.translate(grip.x, grip.y);
+      render(ctx, null, null, -grip.y);
+      ctx.restore();
     };
     return m;
   };
@@ -854,12 +886,26 @@
     /* a quick jerk of the head about every 3 s, one way then the other */
     const tk = (t * 0.31 + seed * 1.7) % 2, snap = (tk % 1) < 0.075 ? Math.sin((tk % 1) / 0.075 * PI) * (tk < 1 ? 1 : -1) : 0;
     const a = c.a;                                             /* 0..1 at the strike */
-    const sum = e.summonAnim > 0 ? Math.sin(Math.min(1, e.summonAnim / 0.7) * PI) : 0;
+    // Safaru leads the summons with her wrist. The robe and ends of
+    // the hair keep moving as the arm settles back against her body.
+    const elapsed = 0.7 - (e.summonAnim || 0);
+    const wave = lag => Motion.smooth((elapsed - lag) / 0.19) * (1 - Motion.smooth((elapsed - 0.28 - lag) / (0.42 - lag)));
+    const sum = wave(0), echo = wave(0.16);
+    const swell = lag => 0.6 * Math.sin(1.97 * t + seed - lag) + 0.4 * Math.sin(3.12 * t + seed * 2 - lag);
+    const roll = w * side(0.15) + still * swell(0);
+    part(m, "skirt", { angle: 0.039 * w * side(1.6) + 0.023 * swell(1.1) - 0.055 * echo });
+    part(m, "arm-hang", { angle: 0.075 * roll, y: 0.38 * swell(0.5) });
+    part(m, "fore-hang", { angle: 0.078 * swell(1.2) + 0.1 * (sum - echo) });
+    part(m, "arm-raised", { angle: -0.079 * roll - 0.055 * swell(0.7) });
+    part(m, "hand-raised", { angle: 0.11 * swell(1.4) + 0.26 * (sum - echo) });
+    part(m, "hair", { angle: 0.044 * swell(0.35) });
+    part(m, "hair-mid", { angle: 0.073 * swell(1.05) - 0.09 * echo });
+    part(m, "hair-tips", { angle: 0.11 * swell(1.85) + 0.13 * (sum - echo) });
     const hit = e.hitFlash > 0 ? Math.min(1, e.hitFlash / 0.16) : 0;
 
     /* spine: belly about the waist, chest about the ribs (on top of the belly), head about the neck */
-    const belly = w * (0.05 * step(0) + 0.022 * side(0) - 0.02) + 0.006 * breath * still;
-    const chest = w * (0.055 * step(0.75) + 0.034 * side(0.6) - 0.012) + 0.012 * breath - 0.05 * a + 0.05 * sum;
+    const belly = w * (0.05 * step(0) + 0.035 * side(0) - 0.02) + 0.015 * breath * still;
+    const chest = w * (0.055 * step(0.75) + 0.046 * side(0.6) - 0.012) + 0.021 * breath - 0.05 * a + 0.05 * sum;
     const head = -0.42 * (belly + chest) + w * (0.07 * step(1.7) + 0.085 * side(1.5))
       + 0.04 * drift + 0.025 * Math.sin(t * 1.9 + seed * 1.3) * still + 0.085 * snap - 0.1 * a + 0.16 * sum + 0.1 * hit;
     bendAt(m, id, "skirt", belly);

@@ -144,6 +144,10 @@
   const chooserInfoEl = document.getElementById("chooser-info");
   const chooserCountEl = document.getElementById("chooser-count");
   const btnChooserGo = document.getElementById("btn-chooser-go");
+  const btnChangeSeeds = document.getElementById("btn-change-seeds");
+  const btnCancelSeeds = document.getElementById("btn-cancel-seeds");
+  const chooserTitle = document.getElementById("chooser-title");
+  let seedEdit = null;
   const btnChooserFill = document.getElementById("btn-chooser-fill");
 
   /* ------------------------------------------------------------------------
@@ -214,6 +218,13 @@
   /* Spirit portraits (Rashu Foiy cards, wave badge) use the same painted rigs as the board. */
   function renderSpiritPortrait(canvas, id, centerY) {
     const rig = AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[id];
+    // The painted sheets may still be loading when the almanac is built.
+    canvas.dataset.spiritId = id;
+    if (rig?.image && !rig.image.complete) {
+      rig.image.addEventListener("load", () => {
+        if (canvas.dataset.spiritId === id) renderSpiritPortrait(canvas, id, centerY);
+      }, {once:true});
+    }
     if (!rig || !AG.drawSpiritPreview) {
       if (Sprites.spirits[id]) renderPortraitCanvas(canvas, Sprites.spirits[id][0], centerY);
       return;
@@ -573,7 +584,7 @@
     hoverCell: null,
     dragTool: null,
     hoverPoint: { x: -1, y: -1 },
-    lastHoverCollectTime: -10,
+    lastHoverPickup: null,
     keyCursor: { row: 2, col: 1, visible: false },
     errorCellFlash: null,
 
@@ -668,15 +679,15 @@
   const INTRO_PAN = 5.5; /* x48 px of flat scroll */
   function introTimeline(first) {
     const t = {};
-    t.panOut = first ? 0.8 : 0.35;           /* hold on the garden first */
-    t.look = t.panOut + 1.7;                 /* arrive at the spirits */
+    t.panOut = first ? 0.8 : 0.16;           /* hold on the garden first */
+    t.look = t.panOut + (first ? 1.7 : 0.86);                 /* arrive at the spirits */
     t.title = t.look + 0.15;
-    t.back = t.look + (first ? 2.4 : 1.7);   /* start sliding home */
-    t.home = t.back + 1.5;
+    t.back = t.look + (first ? 2.4 : 1.18);   /* start sliding home */
+    t.home = t.back + (first ? 1.5 : 0.83);
     t.hud = t.home - 0.35;
-    t.ready = t.home + 0.25;
-    t.set = t.ready + 0.62;
-    t.plant = t.set + 0.62;
+    t.ready = t.home + (first ? 0.25 : 0.08);
+    t.set = t.ready + (first ? 0.62 : 0.45);
+    t.plant = t.set + (first ? 0.62 : 0.45);
     return t;
   }
   function easeInOut(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -713,7 +724,7 @@
       appShell.classList.remove("is-choosing", "dock-ready");
       appShell.classList.add("is-intro");
     }
-    AudioFX.playIntroSting && AudioFX.playIntroSting();
+    if (state.introFirst) AudioFX.playIntroSting && AudioFX.playIntroSting();
   }
 
   function skipIntro() {
@@ -761,7 +772,7 @@
       AudioFX.playPlantCall && AudioFX.playPlantCall();
       state.phase = "prep";
       state.cameraPan = state.cameraTargetPan = 0;
-      setFeedback("Wave " + state.currentWave.number + ": " + waveTip(state.currentWave), "info");
+      setFeedback("Wave " + state.currentWave.number + ": " + prepTip(state.currentWave), "info");
       syncHUD();
       syncShelfState();
       syncPrepControls();
@@ -808,6 +819,19 @@
       const slot = state.loadout.indexOf(AG.PLANT_ORDER[parseInt(d, 10) - 1]);
       return slot >= 0 ? " (" + (slot + 1) + ")" : "";
     });
+  }
+
+  function suggestedSeed() {
+    return [null, "bilamagu", "banbukeyo", "mirus", "dhunburi"][state.waveIndex];
+  }
+
+  function prepTip(wave) {
+    const id = suggestedSeed();
+    if (CHOOSER_ON && id && !state.loadout.includes(id)) {
+      const why = ["", "to slow Santhi in the middle lane", "to hit several lanes at once", "to clear Foolhu’s lane", "to push Safaru back"];
+      return "Tap Seeds to bring " + PLANTS[id].name + " " + why[state.waveIndex] + ".";
+    }
+    return waveTip(wave);
   }
 
   /* The seed bank shows the chosen packets in slot order, then empty sockets. */
@@ -886,6 +910,15 @@
       chooserGridEl.appendChild(btn);
       pickRefs[id] = { btn: btn, portrait: portrait };
     });
+    btnChangeSeeds.addEventListener("click", function () {
+      if (!CHOOSER_ON || !boardIsLive() || state.phase !== "prep" || state.waveIndex < 1) return;
+      cancelInput();
+      seedEdit = { loadout: state.loadout.slice(), tool: state.selectedTool };
+      beginChoose();
+      syncPrepControls();
+      btnCancelSeeds.focus({preventScroll:true});
+    });
+    btnCancelSeeds.addEventListener("click", function () { finishSeedEdit(false); });
     btnChooserGo.addEventListener("click", function () { chooserGo(false); });
     btnChooserFill.addEventListener("click", function () { AudioFX.unlock(); fillLoadout(); });
   }
@@ -896,7 +929,12 @@
     chooserInfoEl.classList.remove("is-warn");
     if (!id) {
       const left = SEED_SLOTS - state.loadout.length;
-      if (left <= 0 && state.loadout.indexOf("mirihi") < 0) {
+      if (seedEdit && left <= 0) {
+        const counter = suggestedSeed();
+        chooserInfoEl.textContent = counter && !state.loadout.includes(counter)
+          ? "Try " + PLANTS[counter].name + " this wave. Tap a packed seed to free a slot."
+          : "Tap a packed seed to swap it. Planted defenders stay in the garden.";
+      } else if (left <= 0 && state.loadout.indexOf("mirihi") < 0) {
         chooserInfoEl.classList.add("is-warn");
         chooserInfoEl.textContent = "No " + PLANTS.mirihi.name + " in the bank. Iru will only fall from the sky. Tap a packet in the bank to swap it.";
       } else if (left <= 0) {
@@ -926,10 +964,12 @@
     if (!chooserEl) return;
     const n = state.loadout.length;
     const left = SEED_SLOTS - n;
+    btnCancelSeeds.hidden = !seedEdit;
+    chooserTitle.textContent = seedEdit ? "Wave " + state.currentWave.number : "Choose your plants";
     chooserCountEl.textContent = n + " / " + SEED_SLOTS;
     chooserCountEl.classList.toggle("is-full", left <= 0);
     btnChooserGo.disabled = left > 0;
-    btnChooserGo.textContent = left > 0 ? "Pick " + left + " more" : "Let's go!";
+    btnChooserGo.textContent = left > 0 ? "Pick " + left + " more" : seedEdit ? "Done" : "Let's go!";
     btnChooserGo.classList.toggle("is-ready", left <= 0);
     btnChooserFill.disabled = left <= 0;
     AG.PLANT_ORDER.forEach(function (id) {
@@ -1101,8 +1141,24 @@
     syncShelfState();
   }
 
-  /* leaving a run (restart, title) while the board is up */
+  function finishSeedEdit(apply) {
+    if (!seedEdit) return;
+    if (!apply) state.loadout = seedEdit.loadout;
+    state.selectedTool = state.loadout.includes(seedEdit.tool) ? seedEdit.tool : firstPlantTool();
+    closeChooser();
+    appShell.classList.remove("is-intro");
+    state.phase = "prep";
+    renderShelf();
+    syncShelfState();
+    syncPrepControls();
+    syncHUD();
+    if (apply) AudioFX.playChooserGo();
+    setFeedback(prepTip(state.currentWave), "info");
+    canvas.focus({preventScroll:true});
+  }
+
   function closeChooser() {
+    seedEdit = null;
     Object.keys(pickFlights).forEach(cancelPacketFlight);
     if (appShell) appShell.classList.remove("is-choosing", "dock-ready", "bank-full");
     if (chooserEl) {
@@ -1112,6 +1168,7 @@
   }
 
   function updateChoose(dt) {
+    if (seedEdit) return;
     /* the camera eases to its resting place and follows it if the window changes */
     const target = choosePanTarget();
     const pan = state.cameraPan + (target - state.cameraPan) * (1 - Math.exp(-dt * 6));
@@ -1128,6 +1185,8 @@
       });
     }
     Object.keys(pickFlights).forEach(cancelPacketFlight);
+    // Mid-run edits are tactical. Keep the user's starting lineup for their next run.
+    if (seedEdit) return finishSeedEdit(true);
     try { global.localStorage.setItem(loadoutKey, JSON.stringify(state.loadout)); } catch (_e) {}
     if (appShell) appShell.classList.remove("is-choosing", "bank-full");
     if (chooserEl) {
@@ -1148,7 +1207,7 @@
       state.cameraPan = state.cameraTargetPan = 0;
       W3D.setCameraPan(0);
       showCallout("Wave " + state.currentWave.number, "PLANT!", "plant", 1.6);
-      setFeedback("Wave " + state.currentWave.number + ": " + waveTip(state.currentWave), "info");
+      setFeedback("Wave " + state.currentWave.number + ": " + prepTip(state.currentWave), "info");
     } else {
       /* pick the intro up again: wave name over the spirits, slide home, Ready… Set… PLANT! */
       const T = state.intro;
@@ -1173,6 +1232,11 @@
   /* Keys while the board is up: numbers put a plant in or take it out, Enter goes
      (it fills the empty slots first), Backspace takes the last one out. */
   function chooserKey(e) {
+    if (seedEdit && e.key === "Escape") {
+      e.preventDefault();
+      finishSeedEdit(false);
+      return true;
+    }
     const key = e.key;
     const inButton = document.activeElement && document.activeElement.tagName === "BUTTON" &&
       (chooserEl.contains(document.activeElement) || plantShelfEl.contains(document.activeElement));
@@ -1579,7 +1643,9 @@
     state.waveElapsed = 0;
     state.spawnCursor = 0;
     state.waveTotalSpirits = waveObj.spawns.length;
+    state.tailCount = 0;
     state.waveDefeatedSpirits = 0;
+    state.meterProgress = 0;
     state.threatSummary = computeThreatSummary(waveObj);
     state.skyIruTimer = waveObj.number === 1 ? 3.8 : 6.5;
 
@@ -1619,7 +1685,7 @@
       if (state.needChoose) beginChoose();
       else showCallout("Wave " + waveObj.number, "PLANT!", "plant", 1.6);
     }
-    setFeedback("Wave " + waveObj.number + ": " + waveTip(waveObj), "info");
+    setFeedback("Wave " + waveObj.number + ": " + prepTip(waveObj), "info");
     syncHUD();
     syncShelfState();
     syncPrepControls();
@@ -1632,11 +1698,13 @@
     state.endless = false;
     state.iru = CFG.STARTING_IRU;
     state.waveIndex = 0;
+    state.meterProgress = 0;
     state.broomCooldown = 0;
     state.wellTimer = 15;
     state.wellSparkle = 0;
     state.screenShake = 0;
     state.irus = [];
+    state.lastHoverPickup = null;
     clearIruFlights();
     state.particles = [];
     state.fruitSplats = [];
@@ -1967,19 +2035,22 @@
     if (e.armor > 0 && !opts.bypassArmor) {
       const previousArmor = e.armor;
       const armorDmg = opts.armorDamage !== undefined ? opts.armorDamage : dmg;
-      if (e.armor >= armorDmg) {
+      if (e.armor > armorDmg) {
         e.armor -= armorDmg;
       } else {
         const overflow = dmg * (1 - e.armor / Math.max(1, armorDmg));
         e.armor = 0;
+        if (e.type === "fihunu_kuda") e.speed *= SPIRITS.kuda_fureytha.speed / SPIRITS[e.type].speed;
         e.hp -= overflow;
-        /* Dramatic armor break burst! */
+        /* Exact and overkill armor breaks share the same contact cue. */
+        if (e.type === "santhi_mariyambu") AudioFX.playSackRattle();
+        else AudioFX.playSpurClack();
         spawnParticles(
           e.wx, 0.75, e.wz, 12,
           e.type === "santhi_mariyambu" ? ["#ffffff", "#dbe6ed", "#cca979"] : ["#f8f6ec", "#c4c6ba", "#989d97"],
           0.9, 2.4, 2.5, 4, false, "chunk"
         );
-        addFloatText(e.wx, 1.35, e.wz, e.type === "santhi_mariyambu" ? "SACK BURST!" : "CRUST CRACKED!", "#fff6d6");
+        addFloatText(e.wx, 1.35, e.wz, e.type === "santhi_mariyambu" ? "SACK BURST!" : e.type === "safaru_kaiydha" ? "MIST CLEARED!" : e.type === "fihunu_kuda" ? "FISH BONES!" : "CRUST CRACKED!", "#fff6d6");
       }
       AG.recordSpiritArmorLoss?.(state.spiritArmorDrops, e, previousArmor, state.time);
     } else {
@@ -2354,7 +2425,7 @@
   }
 
   function update(dt) {
-    if (state.paused || state.dialogPaused) return;
+    if (state.paused || state.dialogPaused || seedEdit) return;
     updateAmbient(dt);
     tickIruCounter(dt);
     tickAftermath(dt);
@@ -2390,7 +2461,7 @@
       if (prev > 0) {
         const next = Math.max(0, prev - dt);
         state.cardCooldowns[id] = next;
-        if (prev > 0.05 && next <= 0.05 && cardRefs[id]) {
+        if (prev > 0.05 && next <= 0.05 && cardRefs[id] && state.loadout.includes(id)) {
           const btn = cardRefs[id].btn;
           btn.classList.remove("is-ready-pop");
           void btn.offsetWidth;
@@ -2437,7 +2508,7 @@
             thaana: sp.thaana || ""
           });
         }
-        if (sp.announce) setFeedback(sp.announce, "info");
+        if (sp.announce) setFeedback(waveTip({ tip: sp.announce }), "info");
       }
     }
 
@@ -2817,6 +2888,7 @@
 
       if (e.hitFlash > 0) e.hitFlash -= dt;
       e.contactIn = 0;
+      e.tetherAim = null;
       if (e.attackAnim > 0) e.attackAnim -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
       if (e.stunTimer > 0) e.stunTimer -= dt;
@@ -2859,13 +2931,15 @@
         }
       }
 
-      /* Kashi-Handi Mid-Air Vault Leap (never lands behind intact Gaadiyaa!) */
+      if (e.landingTime > 0) e.landingTime -= dt;
+      /* Vault travel stops before the house. */
       if (e.vaultTimer > 0) {
         const step = Math.min(dt, e.vaultTimer);
         e.vaultTimer -= step;
         e.wx = Math.max(-0.14, e.wx - def.vaultSpeed * step);
         if (e.vaultTimer <= 0) {
           e.vaultTimer = 0;
+          e.landingTime = 0.15;
           e.speed = def.postVaultSpeed;
         }
         continue;
@@ -2891,7 +2965,7 @@
       const blocker = findNearestPlantAhead(e.row, e.wx, 0.48);
 
       /* Kashi-Handi Vault Attempt over first plant ahead of her! */
-      if (e.type === "kashi_handi" && !e.hasVaulted && blocker && e.wx >= blocker.wx - 0.05) {
+      if (def.canVault && !e.hasVaulted && blocker && e.wx >= blocker.wx - 0.05) {
         e.hasVaulted = true;
         if (PLANTS[blocker.type].tallBlock) {
           /* Tall Dhivehi Ruh palm blocks her leap! */
@@ -2921,7 +2995,12 @@
       if (e.type === "foolhu_dhigu_handi" && !blocker && e.wx <= 8.45) {
         const reachPlant = findNearestPlantAhead(e.row, e.wx, def.reachRange);
         if (reachPlant) {
-          e.tetherCooldown -= dt * (e.slowTimer > 0 ? 0.55 : 1.0);
+          const rate = e.slowTimer > 0 ? 0.55 : 1;
+          e.tetherCooldown -= dt * rate;
+          // Telegraph only while an eligible plant is actually in range.
+          if (e.tetherCooldown > 0 && e.tetherCooldown <= 0.21) {
+            e.tetherAim = { x: reachPlant.wx, remaining: e.tetherCooldown };
+          }
           if (e.tetherCooldown <= 0) {
             e.tetherCooldown = def.reachCooldown;
             e.tetherTimer = 0.55;
@@ -2932,7 +3011,8 @@
             AudioFX.playTetherWhip();
             if (reachPlant.hp <= 0) { removePlant(reachPlant); AudioFX.playPlantLost(); }
           }
-          continue;
+          // Hold only during the lash. Replanting in reach cannot root a boss forever.
+          if (!e.boss || e.tetherTimer > 0) continue;
         }
       }
 
@@ -3072,7 +3152,7 @@
     if (
       state.phase === "wave" &&
       state.spawnCursor >= state.currentWave.spawns.length &&
-      state.spirits.length === 0
+      state.spirits.length === 0 && !state.gaadiyaas.some(g => g.rolling)
     ) {
       handleWaveCleared();
     }
@@ -3263,12 +3343,15 @@
       ? Math.max(1, wave.spawns[wave.spawns.length - 1].t)
       : 40;
     const timeFrac = Math.min(1, state.waveElapsed / lastSpawnT);
-    const defeatFrac = state.waveDefeatedSpirits / Math.max(1, state.waveTotalSpirits);
-    const pct = state.phase === "win"
-      ? 100
-      : state.phase === "prep"
-      ? 0
-      : Math.min(100, Math.round(Math.max(defeatFrac, timeFrac * 0.86) * 100));
+    // The flag sits on the schedule. After the final spawn, progress belongs to
+    // the remaining fight. Summoned helpers must never push the marker backwards.
+    if (state.phase === "wave") {
+      if (state.spawnCursor >= wave.spawns.length && !state.tailCount) state.tailCount = Math.max(1,state.spirits.length);
+      const tail = state.tailCount ? 14 * Math.max(0,1-state.spirits.length/state.tailCount) : 0;
+      const limit = state.spirits.length ? 99 : 100;
+      state.meterProgress = Math.max(state.meterProgress || 0, Math.min(limit, Math.floor(86*timeFrac + tail)));
+    }
+    const pct = state.phase === "win" ? 100 : state.meterProgress || 0;
     if (hudWaveBarEl.style.width !== pct + "%") hudWaveBarEl.style.width = pct + "%";
     if (waveHeadMarker) {
       waveHeadMarker.style.left = pct + "%";
@@ -3363,6 +3446,7 @@
   }
 
   function syncPrepControls() {
+    btnChangeSeeds.hidden = !CHOOSER_ON || state.phase !== "prep" || state.waveIndex < 1;
     const activePlay = state.phase === "prep" || state.phase === "wave";
     if (state.phase === "prep") {
       btnSendWave.hidden = false;
@@ -3488,7 +3572,8 @@
       return;
     }
     /* Suppress accidental click-through right after mouse hover-collecting an Iru orb */
-    if (state.time - state.lastHoverCollectTime < 0.28) {
+    const recent = state.lastHoverPickup;
+    if (recent && state.time - recent.time < 0.28 && Math.hypot(px-recent.x, py-recent.y) < 21) {
       return;
     }
 
@@ -3519,6 +3604,31 @@
 
   let pointerDown = null;
 
+  // Sample the entire stroke, including the final segment on a fast flick.
+  // This only runs on gestures begun on the board. Packet drags keep their own target.
+  function sweepIru(e) {
+    const d = pointerDown;
+    if (!d || d.id !== e.pointerId || d.type !== "touch" || !boardIsLive()) return;
+    if (!d.sweeping && Math.hypot(e.clientX-d.x, e.clientY-d.y) <= 16) return;
+    d.sweeping = true;
+    const a = d.last || getCanvasPixelPoint(d.x, d.y);
+    const b = d.last = getCanvasPixelPoint(e.clientX, e.clientY);
+    const dx = b.x-a.x, dy = b.y-a.y;
+    const len2 = dx*dx + dy*dy || 1;
+    let picked = false;
+    for (const orb of state.irus) {
+      if (orb.collecting) continue;
+      const x = orb.lastSx-a.x, y = orb.lastSy-a.y;
+      const t = Math.max(0,Math.min(1,(x*dx+y*dy)/len2));
+      if (Math.hypot(x-t*dx,y-t*dy) > 23) continue;
+      collectIruOrb(orb, false);
+      picked = true;
+    }
+    if (picked) AudioFX.playIruCollect();
+    state.hoverCell = null;
+    state.hoverPoint = {x:-1,y:-1};
+  }
+
   canvas.addEventListener("pointerdown", function (e) {
     if (drag || e.isPrimary === false) return;
     if (e.button === 2) return;
@@ -3530,6 +3640,8 @@
   canvas.addEventListener("pointermove", function (e) {
     if (drag || e.isPrimary === false) return;
     const pt = getCanvasPixelPoint(e.clientX, e.clientY);
+    sweepIru(e);
+    if (pointerDown?.sweeping) return;
     state.hoverPoint = pt;
     /* Smooth mouse-sweep collection over golden Iru orbs (extra joyful!) */
     if (
@@ -3540,7 +3652,7 @@
     ) {
       const hoveredOrb = findIruOrbAt(pt.x, pt.y, 18);
       if (hoveredOrb && hoveredOrb.landed) {
-        state.lastHoverCollectTime = state.time;
+        state.lastHoverPickup = { time: state.time, x: pt.x, y: pt.y };
         collectIruOrb(hoveredOrb, true);
       }
     }
@@ -3563,7 +3675,10 @@
     if (e.button === 2 || !pointerDown || e.pointerId !== pointerDown.id) return;
     const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
     const isTouch = pointerDown.type === "touch";
+    sweepIru(e);
+    const swept = pointerDown.sweeping;
     pointerDown = null;
+    if (swept) return;
     if (isTouch && moved > 16) return;
     if (!isTouch && moved > 24) return;
     const pt = getCanvasPixelPoint(e.clientX, e.clientY);
