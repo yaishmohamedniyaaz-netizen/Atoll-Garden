@@ -115,7 +115,36 @@ def encode(x):
         input=x.astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True)
     return base64.b64encode(proc.stdout).decode()
 
+# V2. Distinguish the repeated, close sounds from rare accents before mastering.
+# Frequency cut, level in dB, tail time constant in seconds. No reference audio is used.
+profiles = {
+    'Combat': (145,-3,.36), 'Garden': (190,-3,.39), 'Spirits': (95,-2,.86),
+    'Waves': (125,-2,.94), 'Controls': (218,-3,.24), 'Soundscape': (90,-1,0)
+}
+special = {
+    'ReefPop': (69,-1,0), 'DhunburiPop': (74,-1,.84), 'ChiliBlast': (105,-1.5,1.16),
+    'CoconutThrow': (201,-5,.115), 'CoconutHit': (89,-2,.14),
+    'BreadfruitLob': (168,-4,.24), 'BreadfruitSmash': (116,-2,.29),
+    'KashiSpit': (260,-5,.135), 'KashiHit': (175,-2,.14),
+    'Chomp': (175,-3,.165), 'Plant': (236,-1,.24), 'Uproot': (215,-2,.21),
+    'IruCollect': (220,1,0), 'IruFall': (280,-8,.25), 'IruBankPop': (250,-6,.13),
+    'CardReady': (260,-6,.23), 'GaadiyaaRoll': (136,-3,0),
+    'SpiritSpawn': (186,-7,.245), 'SpiritMoan': (107,-1,0),
+    'SpiritDefeat': (175,-4,.27), 'BossRoar': (115,-2,0),
+    'WitchCackle': (87,-1,0), 'WaveBanner': (165,-4,.38),
+    'BigDrumEcho': (87,-3,.62), 'HugeWaveSiren': (179,-2,0),
+    'FinalWave': (124,-2,0), 'Victory': (90,-1,0), 'Defeat': (105,-2,0),
+    'Ambience': (125,-2,0), 'Groove': (114,-2,0),
+}
 def finish(loop=0):
+    key = row['method']
+    cutoff, trim, tau = special.get(key,profiles[row['group']])
+    if row['arg']=='santhi_mariyambu':
+        cutoff, trim, tau = 82, -1, 0
+    if key=='CoconutHit' and row['arg']:
+        cutoff,trim,tau=87,-2,.21
+    if key=='Chomp' and row['arg']:
+        cutoff,trim,tau=143,-2,.19
     if loop:
         n = round(loop*SR)
         tail = mix[n:2*n]
@@ -124,11 +153,15 @@ def finish(loop=0):
     else:
         n = np.flatnonzero(abs(mix)>1e-5)[-1]+1
         y = mix[:n+round(.22*SR)].copy()
-        for lag,vol in [(.023,.105),(.037,-.071),(.057,.066),(.113,.044),(.178,-.023)]:
+        for lag,vol in [(.014,.063),(.031,-.041),(.062,.026)]:
             i = round(lag*SR)
             y[i:i+n] += mix[:n]*vol
-    y = signal.sosfilt(signal.butter(2,36,'highpass',fs=SR,output='sos'),y)
-    y = np.tanh(2*y/np.percentile(abs(y),99.97)*.67)
+    if tau:
+        y *= np.exp(-np.maximum(0,clock(len(y)/SR)-.045)/tau)
+    y = signal.sosfilt(signal.butter(2,cutoff,'highpass',fs=SR,output='sos'),y)
+    # Keep transients intact on repeated actions. Keep the V1 voice drive on Santhi.
+    voice = key=='WitchCackle' or row['arg']=='santhi_mariyambu'
+    y = np.tanh(y/np.percentile(abs(y),99.97)*(1.34 if voice else .79))
     if not loop:
         y = y[:np.flatnonzero(abs(y)>.0016)[-1]+882]
         y[-441:] *= np.linspace(1,0,441)
@@ -136,7 +169,7 @@ def finish(loop=0):
         y[:220] *= np.linspace(0,1,220)
         y[-220:] *= np.linspace(1,0,220)
     rms = np.sqrt(np.max(np.convolve(np.pad(np.square(y),(0,(-len(y))%441)).reshape(-1,441).mean(1),np.ones(5)/5)))
-    y *= min(row.pop('level')/rms,.59/max(abs(y)))
+    y *= min(row.pop('level')*10**(trim/20)/rms,.59/max(abs(y)))
     # Raw MPEG frames with no Xing header. LAME encoder + decoder delay = 1105 samples.
     row.update(seconds=round(len(y)/SR,6),loop=bool(loop))
     bank[row['id']] = encode(y)
@@ -145,20 +178,20 @@ def finish(loop=0):
 group = 'Combat'
 start('ReefPop','Kattala · Reef Cap','A pressure thump, flying sand and two tiny cap bounces.',level=.184)
 air(0,650,6400,.14,.79,.0003)
-drum(.003,74,1.6,.78)
-bend(.006,163,44,1.06,1.28,.004,.25,20)
-air(.01,64,420,.96,1.27)
+drum(.003,91,1.25,.51)
+bend(.006,176,61,.77,1.44,.004,.19,20)
+air(.01,81,580,.71,.98)
 scatter(.07,.54,78,550,4800,.32)
-for at,f,v in [(.61,1020,.55),(.65,1510,.28),(.84,1130,.34),(.865,1570,.16)]:
+for at,f,v in [(.61,1020,.46),(.65,1510,.28),(.84,1130,.34),(.865,1570,.16)]:
     note(at,f,v,'shell',.22)
 finish()
 start('ChiliBlast','Mirus · lane fire','A sharp ignition opens into rolling fire and dying embers.',level=.179,gap=.14)
-drum(0,94,1.3)
+scatter(.002,.115,21,1330,5050,.68)
 air(0,780,6800,.189,.77,.0009)
-bend(.01,116,46,1.45,1.6,.003,.41,15)
+bend(.01,164,78,.97,.55,.003,.41,15)
 for i in range(6):
     a=i*.075
-    air(a,65,540+180*i,.79,.73-i*.06,.019)
+    air(a,110,680+210*i,.79,.73-i*.06,.019)
     air(a+.055,680,4600,1.1,.22,.09)
 scatter(.072,1.56,118,400,5500,.39)
 rush(.05,.71,.74)
@@ -166,7 +199,8 @@ finish()
 start('DhunburiPop','Dhunburi · burst','A split husk, a double low hit and fragments raining down.',level=.16)
 drum(0,86,1.6)
 drum(.066,67,.93,.88)
-air(.004,85,2250,.46,1.13,.0004)
+air(.004,134,2250,.46,1.13,.0004)
+for i in range(3): air(.16+i*.128,109,680,.65,.49/(i+1),.032)
 scatter(.018,.83,49,280,3220,.5)
 for i in range(9): note(.125+i*.053,rng.uniform(244,820),.38*(1-i/11),'wood',.132)
 finish()
@@ -175,13 +209,14 @@ for heavy in [False,True]:
     tag = 'heavy' if heavy else 'light'
     start('CoconutThrow','Coconut · '+tag+' throw','A flex of palm fibre and a descending rush.',heavy,.082,.14)
     note(0,378*scale,1,'wood',.145)
-    bend(.013,242*scale,710*scale,.13,.48,.007,.051,1.1)
-    rush(.018,.245/scale,.53)
+    bend(.01,242*scale,710*scale,.105,.24,.007,.051,1.1)
+    rush(.01,.152/scale,.49)
     scatter(0,.06,9,950,4300,.16)
     finish()
     start('CoconutHit','Coconut · '+tag+' hit','A hollow shell knock with a dry, fibrous crack.',heavy,.132 if heavy else .107,.09)
-    note(0,332*scale,1,'shell',.29)
-    drum(.004,140*scale,1,.37/scale)
+    note(0,332*scale,.64,'shell',.29)
+    bend(.002,245*scale,111*scale,.18,1.16,.001,.043,14)
+    scatter(.001,.095,14,390,1170,.44,True)
     scatter(0,.104,15,340,3850,.47)
     if heavy: note(.04,181,.56,'wood')
     finish()
@@ -197,9 +232,9 @@ note(.032,282,.56)
 rush(.02,.44,.46,True)
 finish()
 start('BreadfruitSmash','Breadfruit · smash','A weighty, soft landing with a wet scattering tail.',level=.14,gap=.12)
-drum(0,81,1.4,.57)
+drum(0,128,.51,.28)
 air(.004,170,1850,.23,.8)
-scatter(.025,.285,28,200,830,.45,True)
+scatter(.01,.214,33,260,1120,.69,True)
 scatter(.052,.33,26,570,3800,.27)
 finish()
 start('KashikeyoThump','Kashikeyo · brace','Two woody plates lock into place.',gap=.18)
@@ -223,7 +258,7 @@ for h in [False,True]:
     note(0,183 if h else 322,.9,'wood',.13)
     scatter(0,.16,33,425,3680,.51)
     scatter(.016,.14,13,170,570,.39,True)
-    if h: drum(.03,117,.78,.32)
+    if h: note(.047,265,.64,'shell',.107)
     finish()
 start('TetherWhip','Tether whip','The cord cuts through air and snaps taut.',gap=.2)
 rush(0,.155,.81,True)
@@ -233,8 +268,10 @@ note(.098,274,.58)
 finish()
 group = 'Garden'
 start('Plant','Plant in soil','A soft soil thud, settling grit and unfurling leaves.',gap=.06)
-drum(.005,131,1,.42)
-air(0,150,1320,.213,.73)
+note(.006,364,.36,'wood',.125)
+scatter(0,.175,59,680,4200,.37)
+air(.039,480,2850,.198,.42,.012)
+air(0,390,1740,.213,.47)
 scatter(.012,.24,33,390,3800,.33)
 rush(.072,.187,.24,True)
 note(.119,406,.24)
@@ -252,12 +289,18 @@ air(.075,230,1900,.53,.34)
 finish()
 for method,name,notes,detail in [
     ('IruCollect','Iru · collect',[19,24],'Two glassy rising notes on a fingertip tap.'),
-    ('IruBankPop','Iru · deposit',[12,19],'A soft landing with a shorter answering ring.'),
+    ('IruBankPop','Iru · deposit',[12,19],'A quiet wooden answer to the collection chime.'),
     ('CardReady','Card recharged',[16,19,24],'A quiet three-note refill.'),
     ('IruFall','Iru · falling',[31,28,24],'Light chimes drift down to the garden.')]:
     start(method,name,detail,level=.057,gap=.4 if method=='IruFall' else .06,vary=False)
-    note(0,391,.52,'wood',.11)
-    tune(.004,notes,.104 if method=='IruFall' else .052,.72,.58,'glass')
+    note(0,391,.26,'wood',.11)
+    if method=='IruCollect':
+        tune(.004,notes,.069,.72,.85,'glass')
+        note(.15,1174.66,.19,'string',.74)
+    elif method=='IruBankPop':
+        note(.012,587,.5,'wood',.147)
+    else:
+        tune(.004,notes,.075,.52,.37,'glass')
     air(.009,3200,6950,.32,.063,.01)
     finish()
 start('BroomSweep','Broom sweep','Two passes of bristles across coarse sand.',gap=.15)
@@ -282,14 +325,15 @@ spirits = [('kuda_fureytha','Kuda Fureytha',149),('santhi_mariyambu','Santhi Mar
            ('kashi_handi','Kashi Handi',183),('vigani','Vigani',214),('bodu_fureytha','Bodu Fureytha',67)]
 for i,(key,name,f) in enumerate(spirits):
     start('SpiritMoan',name+' · voice','A shifting vowel over a rough, breathing undertone.',key,.068,1.2)
-    growl(0,f,1 if f<120 else .71,1,i)
+    growl(0,f,1.13 if f<120 else (.71 if i==1 else .93),1,i)
     growl(.125,f*1.49,.82,.23,i+2)
     if i in [1,4,5]: growl(.53,f*.86,.395,.64,i+1)
     finish()
-    start('SpiritSpawn',name+' · arrival','A passing breath and a short creature call.',key,.068,.5)
+    start('SpiritSpawn',name+' · arrival','A passing breath with a quiet arrival accent.',key,.068,.5)
     rush(0,.415,.24,i%2==0)
-    growl(.043,f*1.23,.55,.76,i+1)
-    if f<120: drum(0,f,.37)
+    if i==1: growl(.043,f*1.23,.55,.76,i+1)
+    else: air(.018,310+18*i,1150+92*i,.22,.24,.027)
+    if f<120: note(.009,f*3,.25,'wood',.22)
     elif i%2: scatter(.035,.21,11,315,1400,.132,True)
     else: note(.068,f*2.1,.2,'shell',.37)
     finish()
@@ -313,7 +357,7 @@ start('SpiritDefeat','Spirit disperses','A slipping voice breaks into a fading s
 growl(0,230,.34,.85,3)
 rush(.021,.32,.245)
 scatter(.06,.36,17,650,2900,.09,True)
-tune(.067,[24,19],.063,.13,.49,'glass')
+air(.045,1150,3750,.216,.08)
 finish()
 start('SpurClack','Spur clack','A staggered pair of sharp shell clacks.',gap=.25)
 for a,f in [(0,637),(.041,828),(.123,450)]: note(a,f,.76,'shell',.14)
@@ -338,8 +382,8 @@ finish()
 for step in [0,1]:
     start('ReadyCall',['Ready','Set'][step],'A tuned drum and matching wooden rim.',step,.114,.1,False)
     f = [98,123.47][step]
-    drum(0,f)
-    note(.018,f*4,.51,'wood',.41)
+    drum(0,f*1.5,.58,.35)
+    note(.018,f*4,.71,'wood',.41)
     finish()
 start('PlantCall','Plant!','A three-drum pickup into an open chord.',level=.138,vary=False)
 for i,f in enumerate([147,114,86]): drum(i*.064,f)
@@ -348,25 +392,23 @@ scatter(.113,.31,21,2200,5300,.112)
 finish()
 for big in [False,True]:
     start('WaveBanner','Huge wave · banner' if big else 'Wave banner','A drum call with a rolling response.',big,.135 if big else .111,.3,False)
-    for i,f in enumerate([98,147,98,196,147,74] if big else [98,147,98]):
+    for i,f in enumerate([196,245] if big else [147,196,131]):
         drum(i*.116,f)
         note(.007+i*.116,f*3,.24)
-    if big:
-        horn(.22,110,1.25,.54)
-        horn(.28,164.8,1.23,.34)
+    if big: note(.09,392,.48,'shell',.176)
     finish()
 start('BigDrumEcho','Boss · drum echo','A deep drum rebounds in the distance. The game adds its entry delay.',level=.151,gap=1.5)
 for i in range(5):
-    drum(i*.302,72,1.25*.5**i,.91)
+    drum(i*.302,98,1.25*.44**i,.71)
     air(i*.302,80,370,.82,.48*.5**i,.017)
-bend(.014,103,43,1.25,.91)
+bend(.014,129,73,.79,.38)
 finish()
 start('HugeWaveSiren','Huge wave · warning','Two rising horn calls with a tense second voice.',level=.11,gap=2,vary=False)
-for a in [0,.77]:
+for a in [.115,.82]:
     horn(a,196,.356,.71)
     horn(a+.214,293.66,.625,.8)
     horn(a+.222,311,.529,.23)
-    drum(a,88,.84)
+    air(a,300,1300,.32,.12,.04)
 finish()
 start('FinalWave','Final wave','Quickening drum strokes against a sustained horn.',level=.128,vary=False)
 horn(0,146.83,1.65,.56)
@@ -423,10 +465,10 @@ for rush_mode in [False,True]:
     for bar,root in enumerate([0,0,-2,-5,0,3,-2,-5]):
         for i in range(16):
             a = (16*bar+i)*step+(.011 if i%2 else 0)
-            if i in [0,6,8] or (rush_mode and i in [3,10,14]): drum(a,98 if i%4==0 else 112,.90 if i%4==0 else .58,.45)
+            if i in [0,6,8] or (rush_mode and i in [3,10,14]): drum(a,131 if i%4==0 else 147,.64 if i%4==0 else .4,.29)
             if i in [4,12,15] or (rush_mode and i in [2,7,11,13]): drum(a,184,.53 if i%4==0 else .31,.26)
             if i%2 or rush_mode: air(a,3350,8150,.086,rng.uniform(.061,.134),.007)
-            if i in [0,8]: note(a,98*2**(root/12),.51,'string',.85)
+            if i in [0,8]: note(a,98*2**(root/12),.32,'string',.59)
             if i in ([0,3,6,10,12] if rush_mode else [3,10]) and bar!=3:
                 n = [0,7,10,12,14,17,19][(bar*3+i)%7]
                 note(a,196*2**(n/12),.29,'string',.62)

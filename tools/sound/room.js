@@ -2,10 +2,10 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const catalog = [...AG.Sounds.rows.values()], audio = AG.Audio;
-  const storage = 'atoll-room-v1', sides = ['A','B'];
+  const storage = 'atoll-room-v2', sides = ['A','B'];
   const decoder = new OfflineAudioContext(1,1,44100);
   let edits = {}, selected = catalog[0], visible, buffers = {}, session = 0, active, generation = 0;
-  const soft = 'Scenes use game levels. Undecided sounds use B.';
+  const soft = 'V2 · Scenes use game levels. Undecided sounds use B.';
   const state = r => edits[r.id] || {};
   const take = (id,side) => AG.take(decoder,id,side);
   function read(data) {

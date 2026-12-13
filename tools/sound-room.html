@@ -96,7 +96,7 @@ dialog textarea{margin-top:15px}
 <header>
 <div class="logo">
 <svg viewBox="0 0 68 68" width="60" height="60" aria-hidden="true"><defs><clipPath id="sun"><circle cx="34" cy="34" r="32"/></clipPath></defs><g clip-path="url(#sun)"><circle cx="34" cy="34" r="32" fill="#ffc080"/><path fill="#ef8857" d="M0 29H68V68H0Z"/><path fill="#123339" d="M0 43Q14 35 24 39Q26 23 20 15Q30 22 28 39Q40 39 68 48V68H0Z"/><path fill="#123339" d="M22 18Q9 8 1 23Q13 17 22 18Q8 18 9 32Q15 22 22 18Q26 9 17 4Q28 4 25 16Q36 5 44 14Q33 13 25 18Q40 13 42 27Q33 19 22 18Z"/><path fill="none" stroke="#64dfc4" stroke-width="3.4" stroke-linecap="round" d="M0 47Q10 41 21 47T43 47T66 47M0 55Q10 49 21 55T43 55T66 55M0 63Q10 57 21 63T43 63T66 63"/></g></svg>
-<div><small>Atoll Garden</small><h1>Sound Room</h1></div>
+<div><small>Atoll Garden</small><h1>Sound Room V2</h1></div>
 </div>
 <div class="row"><label class="row volume muted">Volume <input type="range" id="volume" min="0" max="1" step=".01" value=".82"></label><button id="review">My mix</button></div>
 </header>
@@ -116,7 +116,7 @@ dialog textarea{margin-top:15px}
 <h2 id="title"></h2><p id="detail"></p>
 <div class="takes">
 <div class="take" id="trackA"><button id="listenA" aria-label="Play original"><svg viewBox="0 0 16 18"><path d="M1 1L15 9L1 17Z"/></svg></button><div><strong>A &nbsp;Original</strong><span class="dur" id="durA"></span></div><canvas id="waveA" aria-label="Original waveform. Tap to seek"></canvas></div>
-<div class="take b" id="trackB"><button id="listenB" aria-label="Play new"><svg viewBox="0 0 16 18"><path d="M1 1L15 9L1 17Z"/></svg></button><div><strong>B &nbsp;New</strong><span class="dur" id="durB"></span></div><canvas id="waveB" aria-label="New waveform. Tap to seek"></canvas></div>
+<div class="take b" id="trackB"><button id="listenB" aria-label="Play new"><svg viewBox="0 0 16 18"><path d="M1 1L15 9L1 17Z"/></svg></button><div><strong>B &nbsp;V2</strong><span class="dur" id="durB"></span></div><canvas id="waveB" aria-label="New waveform. Tap to seek"></canvas></div>
 </div>
 <div class="bar">
 <button id="pair" class="primary"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path fill="currentColor" d="M1 0L11 6L1 12Z"/></svg> &nbsp;Play A → B</button><button id="stop">■ &nbsp;Stop</button>
@@ -135,7 +135,7 @@ dialog textarea{margin-top:15px}
 </section>
 </div>
 </div>
-<footer><a style="color:var(--b)" href="listen.html">Simple player</a><a style="color:var(--b)" href="atoll-review.mp3">MP3</a><span id="saveState"></span><span id="playing" role="status"></span><a id="game" target="_blank" hidden>Play game with my mix →</a></footer>
+<footer><a style="color:var(--b)" href="../index.html?study=both">Play original-based mix</a><a style="color:var(--b)" href="listen.html">V1 vs V2</a><a style="color:var(--b)" href="atoll-review.mp3">Scenes MP3</a><span id="saveState"></span><span id="playing" role="status"></span><a id="game" target="_blank" hidden>Play game with my mix →</a></footer>
 </main>
 <dialog id="mix"><div class="split"><h3>My mix</h3><button id="close">Close</button></div>
 <p id="summary"></p><p>Undecided cues use B. You can keep either version and still flag it for changes. Copy your review into chat or save a file to bring it to another browser.</p>

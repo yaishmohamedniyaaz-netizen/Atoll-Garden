@@ -83,8 +83,8 @@
         comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 3.2;
         comp.attack.value = 0.004; comp.release.value = 0.22;
         const master = ac.createGain(); master.gain.value = 0.95;
-        const lowShelf = ac.createBiquadFilter(); lowShelf.type = "lowshelf"; lowShelf.frequency.value = 110; lowShelf.gain.value = 4;
-        const air = ac.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 7000; air.gain.value = 3;
+        const lowShelf = ac.createBiquadFilter(); lowShelf.type = "lowshelf"; lowShelf.frequency.value = 110; lowShelf.gain.value = this.classicMix ? 4 : 0;
+        const air = ac.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 7000; air.gain.value = this.classicMix ? 3 : 1;
         const dry = ac.createGain(); dry.gain.value = 1;
         const verb = ac.createConvolver();
         const len = Math.floor(ac.sampleRate * 1.25);
@@ -94,7 +94,7 @@
           for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
         }
         verb.buffer = ir;
-        const wet = ac.createGain(); wet.gain.value = 0.16;
+        const wet = ac.createGain(); wet.gain.value = this.classicMix ? .16 : .085;
         dry.connect(lowShelf); lowShelf.connect(air); air.connect(comp);
         dry.connect(verb); verb.connect(wet); wet.connect(comp);
         comp.connect(master); master.connect(ac.destination);
@@ -241,10 +241,13 @@
 
     playPlant: function () {
       if (!this.canPlay("plant", 0.06)) return;
-      this.boduBeruBeat(92, 0.085, 0);
+      if (this.refined) {
+        this.noiseBurst(.095, 1450, .75, .064, 0);
+        this.noiseBurst(.13, 2600, .83, .038, .052);
+      } else this.boduBeruBeat(92, 0.085, 0);
       this.tone(175, 118, 0.09, "triangle", 0.085, 0);
       this.tone(360, 560, 0.09, "sine", 0.055, 0.03);
-      this.sub(70, 0.22, 0.12, 0);
+      if (!this.refined) this.sub(70, 0.22, 0.12, 0);
       this.noiseBurst(0.14, 600, 0.9, 0.07, 0.01, "lowpass");
     },
 
@@ -270,7 +273,10 @@
       this.tone(heavy ? 180 : 280, heavy ? 74 : 115, 0.11, "triangle", heavy ? 0.11 : 0.065, 0);
       this.tone(heavy ? 480 : 620, 210, 0.045, "sine", 0.04, 0);
       this.noiseBurst(0.05, heavy ? 1400 : 2200, 1.6, heavy ? 0.06 : 0.04, 0);
-      if (heavy) this.sub(58, 0.2, 0.1, 0);
+      if (this.refined) {
+        this.noiseBurst(heavy ? .135 : .095, 880, .9, .047, .016);
+        this.tone(heavy ? 260 : 350, heavy ? 420 : 560, .055, "sine", .026, .024);
+      } else if (heavy) this.sub(58, 0.2, 0.1, 0);
     },
 
     playSourSplash: function () {
@@ -286,6 +292,15 @@
       if (!this.canPlay("chili", 0.14)) return;
       this.noiseBurst(0.11, 1300, 1.5, 0.075, 0);
       this.tone(360, 180, 0.09, "sawtooth", 0.03, 0);
+      if (this.refined) {
+        // Keep the chili ignition. Sweep upward through the noise bands instead
+        // of firing the separate Dhunburi explosion at the same instant.
+        this.tone(205, 87, .22, "triangle", .108, .008);
+        for (let i = 0; i < 5; i++) {
+          this.noiseBurst(.52, 380 + 260*i, .74, .14 - .014*i, .067*i);
+          this.noiseBurst(.048, 2300 + 370*i, 1.3, .042 - .005*i, .21 + .121*i);
+        }
+      }
     },
 
     playBreadfruitLob: function () {
@@ -326,6 +341,12 @@
       this.noiseBurst(0.23, 1150, 0.8, 0.13, 0);
       this.tone(230, 54, 0.17, "triangle", 0.11, 0);
       this.tone(480, 970, 0.13, "sine", 0.036, 0.07);
+      if (this.refined) {
+        for (const [at,level] of [[.61,.038],[.84,.021]]) {
+          this.tone(1080, 855, .073, "sine", level, at);
+          this.noiseBurst(.032, 3200, 1.2, level, at);
+        }
+      }
     },
 
     playDhunburiPop: function () {
@@ -398,6 +419,11 @@
     playWaveBanner: function (huge) {
       if (!this.canPlay("wave", 0.3)) return;
       /* Authentic energetic Bodu Beru pulse announcing approaching spirits! */
+      if (this.refined && huge) {
+        this.boduBeruBeat(142, .084, 0);
+        this.boduBeruBeat(165, .069, .14);
+        return;
+      }
       this.boduBeruBeat(98, 0.13, 0);
       this.boduBeruBeat(128, 0.11, 0.14);
       this.boduBeruBeat(98, 0.14, 0.28);
@@ -457,7 +483,7 @@
       this.boduBeruBeat(80, 0.2, 0.32);
       this.boduBeruBeat(64, 0.24, 0.64);
       this.tone(82, 73, 2.0, "sawtooth", 0.05, 0.64);
-      this.sub(41, 1.2, 0.24, 0.64);
+      if (!this.refined) this.sub(41, 1.2, 0.24, 0.64);
     },
 
     /* PvZ-style groans. Each spirit has its own voice: Kuda moans, Foolhu growls,
@@ -509,7 +535,7 @@
     playBigDrumEcho: function (delay) {
       if (!this.canPlay("bigdrum", 1.5)) return;
       const d0 = delay || 0;
-      const echoes = [1, 0.42, 0.2, 0.09];
+      const echoes = this.refined ? [.62, .23, .08] : [1, 0.42, 0.2, 0.09];
       for (let i = 0; i < echoes.length; i++) {
         const at = d0 + i * 0.34, v = echoes[i];
         this.tone(78, 34, 0.9, "sine", 0.34 * v, at);           /* the deep body of the drum */
@@ -517,7 +543,7 @@
         this.noiseBurst(0.12, 260 - i * 50, 0.9, 0.12 * v, at, "lowpass");
         if (i === 0) this.noiseBurst(0.05, 1800, 1.0, 0.06, at);
       }
-      this.sub(36, 1.6, 0.22, d0);
+      if (!this.refined) this.sub(36, 1.6, 0.22, d0);
     },
 
     /* A boss walks in: a low horn and a growl in its own voice. */

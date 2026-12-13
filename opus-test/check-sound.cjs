@@ -60,7 +60,7 @@ const room = pathToFileURL(process.argv[2] || 'tools/sound-room.html').href;
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
     }
     console.log('PASS pair playback, saved picks, flags, notes, filters, export, import, four viewport widths');
-    for(const cue of [0,1,2]) {
+    for(let cue=0;cue<await p.locator('#scene option').count();cue++) {
       await p.selectOption('#scene',String(cue));
       for(const s of ['A','B','Mix']){
         await p.click('#scene'+s);
@@ -68,7 +68,7 @@ const room = pathToFileURL(process.argv[2] || 'tools/sound-room.html').href;
         await p.click('#stop');
       }
     }
-    console.log('PASS all 9 scene and mix combinations start and stop');
+    console.log('PASS all scene and mix combinations start and stop');
     if (!process.argv[2]) {
       const href=await p.getAttribute('#game','href');
       assert.match(href,/previous=ReefPop$/);

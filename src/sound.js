@@ -31,8 +31,11 @@
   if (document.currentScript.hasAttribute('data-preview')) return;
 
   const params = new URLSearchParams(location.search);
+  engine.classicMix = params.get("sound") === "original";
+  // Default to the live original instruments. V2 remains an explicit comparison.
+  engine.refined = !engine.classicMix && params.get('sound') !== 'v2' && !params.has('previous');
   const old = new Set((params.get('previous') || '').split(','));
-  const original = id => params.get('sound') === 'original' || old.has(id);
+  const original = id => engine.refined || engine.classicMix || old.has(id);
   const voices = new Set();
   let epoch = 0, rhythm;
   function musicBus() {
@@ -47,7 +50,7 @@
   let warmed = false;
   engine.unlock = function () {
     unlock();
-    if (!engine.ctx || warmed || params.get('sound') === 'original') return;
+    if (engine.refined || !engine.ctx || warmed || params.get('sound') === 'original') return;
     warmed = true;
     const queue = ['UiClick','Select','Plant','IruCollect','CoconutThrow-false','CoconutHit-false'];
     (async () => {
@@ -56,8 +59,9 @@
       }
     })();
   };
-  function play(row, delay, legacy) {
+  function play(row, delay, legacy, isBoss) {
     if (original(row.id)) return legacy();
+    if (row.method==='SpiritSpawn' && (row.arg==='santhi_mariyambu' || isBoss)) return;
     if (!engine.canPlay('new-'+row.method, row.gap)) return;
     const ac = engine.ctx, ticket = epoch, when = ac.currentTime + delay;
     load(ac, row).then(buffer => {
@@ -92,17 +96,18 @@
   const oldPop = engine.playDhunburiPop;
   for (const method of new Set(bank.rows.filter(r => !r.loop).map(r => r.method))) {
     const name = 'play'+method, oldPlay = engine[name];
-    engine[name] = function (arg) {
+    engine[name] = function (arg, isBoss) {
+      if (engine.refined && method === 'SpiritSpawn' && (isBoss || arg === 'santhi_mariyambu')) return;
       if (method === 'SeedPick') arg = Math.max(0,Math.min(8,arg|0));
       if (rows.has(method+'-false')) arg = !!arg;
       const row = rows.get(method) || rows.get(method+'-'+arg);
       const legacy = () => {
         oldPlay.call(engine,arg);
         // The original lane fire stacked both blasts, independent of the user's Dhunburi pick.
-        if (method === 'ChiliBlast') oldPop.call(engine);
+        if (method === 'ChiliBlast' && !engine.refined) oldPop.call(engine);
       };
       if (!row) return legacy();
-      play(row, method === 'BigDrumEcho' ? Number(arg)||0 : 0, legacy);
+      play(row, method === 'BigDrumEcho' ? Number(arg)||0 : 0, legacy, isBoss);
     };
   }
 

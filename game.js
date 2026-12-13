@@ -1871,10 +1871,10 @@
   function spawnSpirit(type, row, customX, opts) {
     const def = SPIRITS[type];
     if (!def) return null;
-    if (state.phase === "wave") AudioFX.playSpiritSpawn(type);
     const speedMul = opts && opts.speedMul ? opts.speedMul : 1;
     /* a boss spawn (Dec 11): more hp and armor, and the health bar at the top */
     const isBoss = !!(opts && opts.boss && def.boss);
+    if (state.phase === "wave") AudioFX.playSpiritSpawn(type, isBoss);
     const hpMul = isBoss ? (def.bossHpMul || 1) : 1;
     const e = {
       id: state.nextId++,
@@ -2949,7 +2949,7 @@
             state.screenShake = Math.max(state.screenShake, 0.28);
             AudioFX.playBreadfruitSmash();
           } else {
-            AudioFX.playChomp(false);
+            AudioFX.playChomp(!AudioFX.classicMix && blocker.type === "kashikeyo");
           }
           spawnParticles(blocker.wx + 0.15, 0.45, blocker.wz, 5, ["#73c24f", "#f0e4cc"], 0.5, 1.5, 2, 3, false, ["leaf", "dot"]);
           if (blocker.hp <= 0) {
