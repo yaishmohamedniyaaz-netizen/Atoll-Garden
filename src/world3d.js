@@ -997,6 +997,36 @@
       }
     }
 
+    // Read the same timeline as the spawner. Show one imminent arrival per
+    // lane. The arc fills toward contact, even with motion reduction enabled.
+    if (state.phase === "wave" && state.currentWave?.spawns) {
+      let marked = 0;
+      const spawns = state.currentWave.spawns;
+      for (let k = state.spawnCursor; k < spawns.length; k++) {
+        const sp = spawns[k], left = sp.t - state.waveElapsed;
+        if (left > 3.2) break;
+        const limit = sp.boss || sp.flag ? 3.2 : 2.2;
+        if (left > limit || left < 0 || marked & (1 << sp.row)) continue;
+        marked |= 1 << sp.row;
+        const p = project(totalX + 0.18, 0.08, (sp.row + .5) * cfg.CELL_Z);
+        const urgent = sp.boss || sp.flag;
+        const r = urgent ? 10 : 8;
+        const angle = -Math.PI/2;
+        ctx.save();
+        ctx.translate(p.x,p.y);
+        ctx.fillStyle = urgent ? "#932e21" : "#693120";
+        ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = urgent ? "#fff3cf" : "#ffdc70";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0,0,r-1,angle,angle+Math.PI*2*(1-left/limit)); ctx.stroke();
+        if (sp.boss) {
+          ctx.fillStyle = "#fff3cf";
+          ctx.fillRect(-1.25,-5,2.5,6.5); ctx.fillRect(-1.25,3,2.5,2.5);
+        } else fillPoly(ctx,[[-4,0],[3,-4],[1,0],[3,4]],"#ffe87a");
+        ctx.restore();
+      }
+    }
+
     // Mark only endangered lanes whose one-use cart is already gone.
     if (state.phase === "wave") {
       for (const cart of state.gaadiyaas) {

@@ -2578,3 +2578,8 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .study-kattala .chooser-grid .pick-card { flex-basis: calc((100% - 24px) / 5); }
 .study-kattala .layout-top .chooser-grid .pick-card { flex-basis: calc((100% - 32px) / 5); }
 .study-kattala [data-pick="kattala"], .study-kattala [data-tool="kattala"] { --packet: #f7bda3; }
+
+/* Between-wave packet edits use the existing chooser and reserve the start button's place. */
+.swap-action { --action-color: #86502c; color: #fff4d8; text-shadow: 0 1px #4a230d; }
+#btn-cancel-seeds { margin-left:auto; min-height:30px; padding:3px 9px; font-size:14px; }
+#btn-cancel-seeds[hidden] { display:none; }

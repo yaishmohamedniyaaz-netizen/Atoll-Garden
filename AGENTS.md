@@ -91,3 +91,13 @@ Start in [CHARACTERS.md](CHARACTERS.md). Open `tools/plant-studies.html` for the
 
 ## V3 default
 The game now uses the original procedural library as the base, with selective edits gated by Audio.refined. Preserve both versions of Santhi's original playWitchCackle. Use ?sound=original for the unedited procedural mix and ?sound=v2 for the V2 bank. The V2 room still auditions original versus V2, and its custom mixes remain independent of V3. Reference PVZ for timing and contrast only.
+
+## Playing through a balance change
+
+Use the six-slot bank a player actually has as well as the all-seed control. Open Play-New.html for Dhiggaa and Kattala. With Chromium available, run the following from the repo root.
+
+- `node opus-test/check-flow.cjs` uses Playwright and touch input. Set PROOF to a writable output prefix for screenshots. It checks frozen prep, cancel, seed swaps, Iru swipes and wave launch.
+- `node opus-test/check-waves.mjs --six` plays the study roster with the usual six slots. Swap Kattala for Bilamagu, Kaashi for Banbukeyo and the producer packet for Dhunburi. Existing producers keep generating Iru.
+- `node opus-test/check-waves.mjs` plays the full-bank control, a basic layout, Ruh spam and an empty yard. Optional `--shots` overwrites the two tracked wave proofs. Review those separately from the gameplay diff.
+
+Compare Iru, lost plants and Gaadiyaa by wave. The scripted player collects every drop, responds in 0.3 seconds and knows the spawn order. A scripted win alone does not establish the difficulty for a new player.
