@@ -1,7 +1,8 @@
 /* Optional studies. No changes to the ordinary garden or the generated Mirihi rig. */
 (function (AG) {
   "use strict";
-  const mode = document.currentScript.dataset.study || new URLSearchParams(location.search).get("study");
+  /* On in the normal game since Dec 13 (Yaish). ?study=off shows the old Mirihi without Kattala. */
+  const mode = new URLSearchParams(location.search).get("study") || document.currentScript.dataset.study || "both";
   if (!["dhiggaa", "kattala", "both"].includes(mode)) return;
   const ink = "#3d210c";
   function shape(c, d, fill, width = 0, edge = ink) {
@@ -111,10 +112,10 @@
   AG.DEFAULT_LOADOUT.splice(3,0,"kattala");
   AG.PLANT_DEFS.kattala = {
     id:"kattala", name:"Kattala", thaana:"ކައްޓަލަ", english:"Sweet potato", hotkey:"9",
-    role:"Buried ambush", cost:25, recharge:14, hp:100, initialCooldown:8,
-    triggerRange:0.46, blastRadiusX:0.83, blastRadiusZ:0.55, blastDamage:240, tagColor:"#b14365",
-    brief:"Burrows for 8 seconds. Pops when a spirit steps close.",
-    hint:"Kattala (25 Iru) — plant ahead of a spirit. After 8s it rises and pops on contact in its lane.",
+    role:"Buried ambush", cost:25, recharge:25, hp:100, initialCooldown:12,
+    triggerRange:0.46, blastRadiusX:0.83, blastRadiusZ:0.55, blastDamage:300, tagColor:"#b14365",
+    brief:"Burrows for 12 seconds. Pops when a spirit steps close.",
+    hint:"Kattala (25 Iru) — plant ahead of a spirit. After 12s it rises and pops on contact in its lane.",
     loreFact:"Kattala is sweet potato. Its colourful roots grow below the soil.",
     loreAdapt:"A crown of leaves gives away its hiding place. When the root peeks out, the trap is ready."
   };

@@ -15,8 +15,8 @@
     COLS: 8,
     CELL_X: 1.0,
     CELL_Z: 1.25,
-    STARTING_IRU: 150,
-    PASSIVE_IRU_INTERVAL: 13,
+    STARTING_IRU: 50,
+    PASSIVE_IRU_INTERVAL: 10,
     PASSIVE_IRU_VALUE: 25,
     BROOM_COOLDOWN: 20,
     WELL_DROP_INTERVAL: 36,
@@ -25,7 +25,7 @@
     SPAWN_X: 9.25,
     /* Seed packets the player takes into a run. With more plants than slots, the game
        opens with the choose-your-plants screen. ?slots=N in the address overrides it. */
-    SEED_SLOTS: 6
+    SEED_SLOTS: 7
   };
 
   /* ------------------------------------------------------------------------
@@ -57,10 +57,10 @@
       role: "Produces Iru",
       brief: "Makes Iru for you to spend. Plant these first.",
       cost: 50,
-      recharge: 5.5,
+      recharge: 7.5,
       hp: 100,
-      cooldown: 13,
-      initialCooldown: 4.5,
+      cooldown: 16,
+      initialCooldown: 5,
       iruValue: 25,
       tagColor: "#e6b830",
       hint: "Mirihi (50 Iru) — sunny island beach daisy that pops golden Iru (+25) onto the sand.",

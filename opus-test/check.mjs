@@ -79,7 +79,7 @@ async function runViewport(name, width, height, touch, shotsOnly) {
   const ok = (label, pass, detail) => { report.checks.push({ label, pass: !!pass, detail }); };
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: touch, screenOrientation: { type: width > height ? "landscapePrimary" : "portraitPrimary", angle: width > height ? 90 : 0 } });
   await send("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
-  await send("Page.navigate", { url: pathToFileURL(join(root, "index.html")).href + "?t=" + Date.now() });
+  await send("Page.navigate", { url: pathToFileURL(join(root, "index.html")).href + "?iru=150&t=" + Date.now() }); /* starts with enough Iru to plant twice (start Iru is 50 since Dec 13) */
   await sleep(1500);
   await shot(`${outPrefix}-${name}-title.png`);
   const start = await tapEl("#btn-start-game", touch);

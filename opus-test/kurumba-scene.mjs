@@ -19,7 +19,7 @@ const fixedClock = `(() => {
 async function setUp({ send, nav, evaluate, tap, tapEl }, url, type, extraSpirits) {
   const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: fixedClock });
   try {
-    await nav(844, 390, true, url);
+    await nav(844, 390, true, url + (url.includes("?") ? "&" : "?") + "iru=500"); /* plants two fixtures at once (start Iru is 50 since Dec 13) */
   } finally {
     await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   }

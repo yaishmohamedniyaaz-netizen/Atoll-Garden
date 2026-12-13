@@ -134,6 +134,11 @@
     return Math.max(1, Math.min(AG.PLANT_ORDER.length, n || AG.PLANT_ORDER.length));
   })();
   const CHOOSER_ON = SEED_SLOTS < AG.PLANT_ORDER.length;
+  /* "?iru=N" starts a run with N Iru instead of CFG.STARTING_IRU (tests that plant at once use it). */
+  (function () {
+    const m = /[?&]iru=(\d+)/.exec(global.location.search);
+    if (m) CFG.STARTING_IRU = parseInt(m[1], 10);
+  })();
   const chooserEl = document.getElementById("seed-chooser");
   const chooserGridEl = document.getElementById("chooser-grid");
   const chooserInfoEl = document.getElementById("chooser-info");
@@ -779,7 +784,7 @@
     AG.PLANT_ORDER.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
     return out;
   }
-  const loadoutKey = PLANTS.kattala ? "ag-study-loadout" : "ag-loadout";
+  const loadoutKey = "ag-loadout";
   function savedLoadout() {
     try {
       const raw = JSON.parse(global.localStorage.getItem(loadoutKey) || "null");
@@ -1439,9 +1444,8 @@
     const wy = fromSky ? 3.15 : startWy;
     if (fromSky && state.phase === "wave") AudioFX.playIruFall();
     const p = W3D.project(wx, wy, wz);
-    /* Wave 1 doubles every Iru pickup so the opening level feels welcoming and lush. */
-    const waveMult = state.currentWave && state.currentWave.number === 1 ? 2 : 1;
-    const orbValue = (value || 25) * waveMult;
+    /* Every orb is worth its face value (the old wave 1 double Iru was removed on Dec 13). */
+    const orbValue = value || 25;
     state.irus.push({
       id: state.nextId++,
       wx: wx,
@@ -3127,9 +3131,9 @@
     const cartsLeft = state.gaadiyaas.filter(function (g) { return g.active && !g.rolling; }).length;
     let best = state.stats.wavesCleared;
     try {
-      const previous = Number(global.localStorage.getItem(PLANTS.kattala ? "ag-study-waves" : "ag-waves"));
+      const previous = Number(global.localStorage.getItem("ag-waves"));
       if (Number.isSafeInteger(previous) && previous > best) best = previous;
-      else global.localStorage.setItem(PLANTS.kattala ? "ag-study-waves" : "ag-waves", String(best));
+      else global.localStorage.setItem("ag-waves", String(best));
     } catch (_e) { /* Private browsing can disable storage. */ }
     const rows = [
       ["Waves cleared", state.stats.wavesCleared + " · Best " + best],
@@ -4014,10 +4018,12 @@
     const menu = document.querySelector(".hud-menu");
     if (!dock || !tools || !menu || !hudIruPill || !global.matchMedia) return;
     const homes = [hudIruPill, tools, menu].map(function (el) { return { el: el, parent: el.parentNode, next: el.nextSibling }; });
-    const portrait = global.matchMedia("(orientation: portrait) and (max-width: 900px)");
+    const portrait = global.matchMedia("(orientation: portrait) and (max-width: 1100px)"); /* 1100: iPad Pro upright too (Dec 13) */
     /* Dec 10 (Yaish): phones in landscape get the seed packets in a column on the left,
        like PvZ on Android; PC keeps the bank across the top, like PvZ PC v1. */
-    const phoneLandscape = global.matchMedia("(orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-height: 820px)");
+    /* Dec 13: iPads (landscape height 744 px and up) get the PC bank across the top; the left
+       column made the choose-your-plants packets tall and empty there. Small tablets keep it. */
+    const phoneLandscape = global.matchMedia("(orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-height: 700px)");
     function arrange() {
       homes.forEach(function (h) { h.parent.insertBefore(h.el, h.next); });
       const upright = portrait.matches;

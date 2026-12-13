@@ -2,7 +2,7 @@
 //   node opus-test/fable/chooser.mjs [outDir] [w] [h] [reduced]
 import { boot, sleep } from "./lib.mjs";
 const [out = ".fable/chooser", w = "844", h = "390", reduced = ""] = process.argv.slice(2);
-const api = await boot({ w: +w, h: +h, touch: +w < 1000, query: "run=chooser", manual: false, reducedMotion: !!reduced });
+const api = await boot({ w: +w, h: +h, touch: process.env.TOUCH ? process.env.TOUCH === "1" : +w < 1000, query: "run=chooser", manual: false, reducedMotion: !!reduced });
 const { page } = api;
 const shot = async name => api.save(out + "/" + name + "-" + w + "x" + h + ".png", await api.pagePng());
 const st = () => api.ev(() => ({

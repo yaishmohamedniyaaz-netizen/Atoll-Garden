@@ -1656,7 +1656,7 @@ kbd {
 }
 
 /* Portrait uses the same board sizing and a four-column thumb tray. */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1100px) {
   .app-shell { flex-direction: column; }
 
   .play-stage {
@@ -1940,7 +1940,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .is-intro .seed-dock { translate: -125% 0; opacity: 0; pointer-events: none; }
 .is-intro .hud-top { translate: 0 -150%; opacity: 0; pointer-events: none; }
 .is-intro .hud-bottom { translate: 0 150%; opacity: 0; pointer-events: none; }
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1100px) {
   .is-intro .seed-dock { translate: 0 125%; }
 }
 
@@ -2018,7 +2018,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .speed-btn[data-speed="2.5"] { background: #b8662a; border-color: #5a2d12; }
 .speed-btn[data-speed="2"] .speed-chevrons, .speed-btn[data-speed="2.5"] .speed-chevrons { fill: #fff3c4; }
 
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1100px) {
   .speed-btn { min-width: 42px; padding-inline: 3px; }
   .speed-btn .speed-chevrons { width: 11px; }
   .wave-meter { min-width: 120px; }
@@ -2470,11 +2470,17 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 }
 .layout-top .chooser-grid { gap: 8px; padding: 9px; }
 .layout-top .pick-card { flex-basis: calc((100% - 24px) / 4); height: calc((100% - 8px) / 2); padding: 4px 4px 3px; }
+/* Tablets and big screens (Dec 13): the board is as tall as its packets need, five packets a row,
+   each packet a fixed shape, so iPad landscape no longer gets tall empty packets with cut names. */
+.layout-top .seed-chooser { width: min(60%, 700px); height: auto; max-height: calc(100% - 20px); }
+.layout-top .chooser-grid { flex: 0 1 auto; overflow-y: auto; }
+.layout-top .chooser-grid .pick-card { height: auto; aspect-ratio: 4 / 5; }
+.layout-top .pick-name { font-size: clamp(11px, 1.35vw, 15px); }
 .layout-top .pick-cost { min-width: 34px; height: 21px; font-size: 15px; }
 .layout-top .pick-key { font-size: 11px; padding: 0 4px; }
 
 /* Phone upright: the board sits at the top, the yard and the tray stay in view */
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 1100px) {
   .seed-chooser {
     left: 6px;
     right: 6px;
@@ -2578,3 +2584,13 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .study-kattala .chooser-grid .pick-card { flex-basis: calc((100% - 24px) / 5); }
 .study-kattala .layout-top .chooser-grid .pick-card { flex-basis: calc((100% - 32px) / 5); }
 .study-kattala [data-pick="kattala"], .study-kattala [data-tool="kattala"] { --packet: #f7bda3; }
+
+/* iPad upright (Dec 13): same board as phones upright, but room for bigger packets and names */
+@media (orientation: portrait) and (min-width: 700px) and (max-width: 1100px) {
+  .seed-chooser { height: min(calc(100% - 12px), 400px); }
+  .chooser-title { font-size: 30px; }
+  .chooser-count { font-size: 17px; }
+  .pick-name { font-size: 13px; letter-spacing: 0; }
+  .chooser-info { font-size: 14px; }
+  .chooser-go { font-size: 1.1rem; }
+}
