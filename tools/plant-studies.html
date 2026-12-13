@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant studies · Atoll Garden</title>
+<style>
+@font-face{font-family:Fraunces;src:url(../assets/fraunces-latin.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#f7efd9;color:#263c31;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:28px 0 50px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+strong,small{letter-spacing:.16em;font:bold 12px system-ui;color:#965126;text-transform:uppercase}
+h1,h2{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.18}h1{font-size:clamp(29px,4vw,44px);margin:6px 0 12px}h2{font-size:clamp(20px,3vw,32px)}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0 20px}
+article{background:#fffbef;border:1px solid #d6c9a8;border-radius:18px;padding:20px 16px;text-align:center}
+canvas{display:block;width:100%;height:auto}button,nav a,summary{cursor:pointer;font:inherit;font-weight:650;border-radius:9px;border:1px solid #908b6d;background:transparent;padding:10px 15px;color:inherit;text-decoration:none}
+nav{justify-content:start}nav a:first-child,#copy{background:#254b39;color:#fff6d5}
+p{margin:9px auto 0;max-width:32ch;font-size:15px}details{margin:24px auto}summary{border:0;border-top:1px solid #b8aa88;border-radius:0;padding:16px 0}
+form{display:grid;gap:12px;grid-template-columns:1fr 1fr}label{display:block;font-weight:650}textarea,select,input{width:100%;font:15px/1.45 system-ui;color:#243626;border:1px solid #958561;border-radius:8px;padding:10px;background:#fffdf5}textarea{min-height:96px;resize:vertical}
+#out{min-height:240px;margin:10px 0}#status{margin-left:10px}
+@media(max-width:650px){section{grid-template-columns:1fr 1fr;gap:6px}article{padding:14px 4px}article:last-child{grid-column:1/-1}article:last-child canvas{max-width:230px;margin:auto}p{font-size:13px}form{grid-template-columns:1fr}small{font-size:10px}main{padding-top:15px}}
+</style></head><body><main>
+<header><div><strong>Atoll Garden &nbsp; / &nbsp; Feydhoo Goathi</strong><h1>Plant studies</h1></div><button id="motion">Pause motion</button></header>
+<section>
+<article><small>Original · 50 Iru</small><canvas width="640" height="530" aria-label="Original Mirihi"></canvas><h2>Mirihi</h2><p>Beach daisy<br>Three flowers, one sleepy smile.</p></article>
+<article><small>Study 01 · 50 Iru</small><canvas width="640" height="530" aria-label="Dhiggaa using Mirihi's original face"></canvas><h2>Dhiggaa</h2><p>Sea hibiscus<br>Five petals and a maroon centre.</p></article>
+<article><small>Study 02 · 25 Iru</small><canvas width="640" height="530" aria-label="Kattala buried and ready"></canvas><h2>Kattala</h2><p>Sweet potato<br>Buried left, ready right.</p></article>
+</section>
+<nav><a href="kattala-signals.html">Compare signals</a><a href="../index.html?study=both">Play Dhiggaa + Reef Cap</a><a href="../index.html?study=dhiggaa">Dhiggaa only</a><a href="../index.html?study=kattala">Kattala only</a><a href="../index.html">Original garden</a></nav>
+<details id="brief"><summary>Character prompt builder</summary>
+<label>Start from a character<select id="preset"><option>Dhiggaa</option><option>Kattala</option><option>New character</option></select></label><br>
+<form id="inputs"></form>
+<label>Concept prompt<textarea id="out" readonly></textarea></label><button id="copy">Copy prompt</button><span role="status" id="status"></span>
+<div>Attach the actual references in the stated order. Review the concept before converting it into moving parts.</div>
+</details>
+</main>
+<script src="../src/data.js"></script>
+<script src="../src/rig-kit.js"></script>
+<script src="../src/motion.js"></script>
+<script src="../src/paint-rig.js"></script>
+<script src="../src/rigs/mirihi.js"></script>
+<script>const original = AtollGarden.RIGS.mirihi;</script>
+<script src="../src/rigs/garden-study.js" data-study="both"></script>
+<!-- Re-register the exact same source through the optional layer substitution. -->
+<script src="../src/rigs/mirihi.js"></script>
+<script>
+const canvases=[...document.querySelectorAll('canvas')], toggle=document.querySelector('#motion');
+let t=1.4, last=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function render(now){
+  if(playing && last)t+=Math.min(0.05,(now-last)/1000);
+  last=now;
+  const cycle=t%3.6, p={hp:100,maxHp:100,bobPhase:0,animTimer:Math.max(0,0.65-cycle),cooldown:3.6-cycle};
+  canvases.forEach((canvas,i)=>{
+    const c=canvas.getContext('2d'); c.clearRect(0,0,640,530);
+    if(i<2) (i?AtollGarden.RIGS.mirihi:original).draw(c,320,478,9.3,p,t,!playing);
+    else for(const [x,cooldown] of [[155,8],[465,0]])AtollGarden.RIGS.kattala.draw(c,x,466,7.8,{...p,cooldown},t,!playing);
+  });
+  if(playing)requestAnimationFrame(render);
+}
+function label(){toggle.textContent=playing?'Pause motion':'Play motion'}
+toggle.onclick=()=>{playing=!playing;label();if(playing){last=0;requestAnimationFrame(render)}};
+label();render(0);
+const el=id=>document.getElementById(id);
+const fields=["Name and role","Reference order","Keep exactly","Change or create","Pose and moving parts","Avoid"];
+const presets=[
+["Dhiggaa, a sea hibiscus that produces Iru","1. Current Mirihi rig at rest. 2. Sea hibiscus flower and leaf photographs. 3. The current garden at 844 × 390.","Mirihi’s face, eyelids, smile, cheeks, body contour, plant height, ground line, three stem anchors and facing direction.","Replace the three daisy heads. Each blossom has exactly five broad overlapping yellow petals, a deep maroon throat and a short gold stamen. Adjust only two upper leaves toward the rounded heart shape and pointed tip in the photographs.","Use the original standing pose. Leave room for the three stems to sway independently and the eyes to blink.","A second face, a face inside a blossom, extra flowers, a woody trunk or a new body."],
+["Kattala, a one-use sweet potato ambush plant","1. The harvested pink tubers in soil for shape and skin. 2. The sprouting sweet potato close-up for burgundy stems, pointed leaves and purple veins. 3. The approved Atoll Garden lineup.","Keep the same soil line, leaf arrangement, dusty rose skin and small friendly expression across poses.","Reef Cap is a low, wide sweet potato rising from coral sand. Keep the striped brow and central glowing cap. Give the root a slightly left-leaning neck, uneven shoulders and a gentle taper into the sand. Use a few short growth scars and tiny root hairs on the edges. Fan two pointed heart-shaped green leaves and a smaller leaf out on branching plum stems with purple veins. Add a folded pink bud on the shoulder. The face sits on the upper half of the root, looking right.","Show the raised ready pose. Keep the mound, root, eyes and leaf crown separable. In a later edit lower the same root behind the mound until just the leaves and a sliver of skin show.","A horizontal root, a round brown potato, potato pits, separate head, machinery, fuse or metallic parts."],
+["","","","","",""]];
+for(const name of fields){const label=document.createElement('label');label.textContent=name;label.append(document.createElement('textarea'));el('inputs').append(label)}
+const boxes=[...el('inputs').querySelectorAll('textarea')];
+function build(){
+ const [name,refs,lock,change,pose,avoid]=boxes.map((v,i)=>v.value.trim()||'['+fields[i]+']');
+ el('out').value=['Make one original Atoll Garden concept for '+name+'.','Use these attached references in order. '+refs,'Preserve the following. '+lock,change,pose,'Match the approved lineup. Face right. Use bold dark brown outer ink, thinner interior lines, three clear tones lit from upper left and restrained highlights. Keep the job and expression readable in one 50 px plot. Centre the complete character on plain white with space on every side. No text, props, scenery or cast shadow.','Avoid the following. '+avoid].join('\n\n');
+ el('status').textContent='';
+}
+el('preset').onchange=()=>{boxes.forEach((v,i)=>v.value=presets[el('preset').selectedIndex][i]);build()};
+el('inputs').oninput=build;el('preset').onchange();
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('out').value);el('status').textContent='Copied'}catch{el('out').select();el('status').textContent='Selected for manual copy'}};
+</script></body></html>

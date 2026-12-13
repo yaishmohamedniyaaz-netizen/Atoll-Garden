@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const root = resolve(here, "..");
-const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const CHROME = process.env.ATOLL_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function launch(port = 9377) {

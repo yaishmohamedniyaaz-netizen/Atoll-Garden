@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 
-export const APPROVED_TAG = "plants-painted-v1";
+export const APPROVED_TAG = process.env.ATOLL_BASE_REF || "plants-painted-v1";
 
 // Serve the tagged files directly from Git, without checking out another tree.
 export async function serveApprovedBoard(root, ref = APPROVED_TAG) {

@@ -23,7 +23,7 @@ const PORT = capturingKurumba ? 9372 : 9371;
 const profile = join(here, capturingKurumba ? ".kurumba-profile" : ".roster-profile");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const chrome = spawn(CHROME[0], [
+const chrome = spawn(process.env.ATOLL_CHROME || CHROME[0], [
   "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
   "--mute-audio", "--autoplay-policy=no-user-gesture-required",
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,

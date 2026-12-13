@@ -32,3 +32,59 @@ Give Yaish: one 844x390 screenshot of your result next to the same shot of the c
 - Gemini in Antigravity: draws plant rigs and builds art passes.
 - Codex: builds systems and tests, and reviews work it did not build. It points out problems; it does not fix them in the same pass.
 - Image generation: only for quick concept sketches when a brief asks; never as in-game plant art.
+
+## Animation work (including Claude)
+
+Start with the game state in `game.js` and the current timers in `src/data.js`. Older art briefs can describe retired mechanics. For example, Mirus now consumes itself after a one-second fuse. It does not fire two projectiles.
+
+1. Reproduce the problem. Open `tools/rig-gallery.html?lab=kuda_fureytha` or replace the ID with any registered character. Use the pose buttons, the scrubber and ±1 frame. Compare the large view with 1×. Check reduced motion. For contact with another actor, use the real board at `index.html?tuner` and the fixture in `opus-test/check-motion.cjs`.
+2. Identify the event that owns timing. Preserve the gameplay deadline. Set anticipation from the remaining time and recovery from elapsed time. For example, `contactIn` is seconds until a melee bite, corrected for slow. On damage, `attackAnim` starts at `Motion.release` with contact strength 1. Clear anticipation when the target disappears. A projectile that has already launched needs recoil at time zero. Do not run another wind-up after launch.
+3. Try the smallest change. Tune `src/motion.js` profiles for weight, anticipation, fall length or idle rhythm. Change `PLANT_IDLE` in `src/data.js` for sway and tilt. A shared math change affects the whole cast. Retest light and heavy actors before keeping it. Reuse the existing actor-specific driver when changing only one character.
+4. Check at 844×390 with the same actors and camera before and after. Scrub the frame before, on and just after contact. Verify pause, fast-forward, reduced motion, stacked attackers, adjacent lanes and reset. Keep the same HP, cost, cooldown, collision and score unless the brief changes gameplay.
+5. Run the checks below. Report baseline commit, changed files, clips/screenshots, failures and unverified devices. Keep the branch local until Yaish requests a push.
+
+### Add a character in layers
+
+- Register its gameplay definition and an approved rig. Load the rig in both `index.html` and `tools/rig-gallery.html`. Avoid hand-editing generated path data. The motion lab discovers registered IDs. New characters inherit the neutral profile without a new game loop.
+- Painted plants get sway, breathing, blink on marked layers, hit tint and weighted recoil. A generic action needs a real timer, duration in seconds, and body or part transforms in the rig config. Use `cue: "flick"` on an instant release, `cue: "bloom", prepare: 0.32` on a producer, or the existing countdown mode for a fuse. Reserve a new `src/<id>-acting.js` for a distinct action. Return null at rest to retain cached idle frames. Use `ruh-acting.js` for a staged release and `kaashi-acting.js` for persistent damage.
+- A painted spirit with no special driver gets the shared gait, strike, recoil and defeat automatically. For a custom layer, load a file after `src/spirits.js`. Example for an existing part named arm:
+
+```js
+window.AtollGarden.registerSpiritDriver("your_id", {
+  stepLen: 0.30, lean: 0.14, lunge: 2, atk: { arm: { angle: -0.36 } }
+}, (actor, t, pose, beat) => {
+  // Add to the existing attack on this part. Angles are radians.
+  const arm = pose.parts.arm ||= {};
+  arm.angle = (arm.angle || 0) + 0.08 * beat.s;
+});
+```
+
+- Use the real part IDs. A full foot plant needs authored leg pivots and gait dimensions in `src/spirits.js`. Keep a root anchored at the feet. Use rig pixels for offsets and world tiles for travel. Use the existing planted-walk solver for segmented legs. Never duplicate the solver for a new personality.
+- Let simulation events start short-lived effects. Keep drawing read-only, use elapsed simulation seconds, sort at the lane's depth, and expire on update and reset. See `src/mirus-fx.js`. Treat lethal, surviving and damage-over-time events separately. No per-frame random draws for new effects, browser timers, or global screen flashes. Respect reduced motion.
+- For new actor-specific timing, add a gallery loop or named poses and one test for the event. The gallery is a synthetic preview. Confirm gameplay behavior on the board.
+
+### Fast validation
+
+Run `node opus-test/check-motion.cjs` with Playwright available and a browser installed. Set `ATOLL_CHROME` to a local Chromium executable when needed. It exercises the gallery and steps the actual game. Run the two existing checks above too. They launch Windows Chrome by default. If the old `plants-painted-v1` tag is missing, set `ATOLL_BASE_REF` to the exact pre-change commit for the roster comparison and disclose that substitution. Read the final output for ALL PASS. The old harness can exit with status zero after an error.
+
+### Board interaction and game flow
+
+- Input is in CSS pixels. Keep the carried preview at the pointer, 30 CSS px above it on touch. Scale only its artwork. A scale on the translated parent also scales its position. A drag owns hover until drop or cancel. Never run a second hover or tap path for the same pointer.
+- Convert coordinates once with `getCanvasPixelPoint`. Both hover and release use `World3D.dragTarget`. Only touch drags remember the previous tile at internal seams. Columns and rows settle independently. Keep off-board drops empty, jumps immediate and taps exact. Use `AG.placementIssue` for the preview and the purchase. Check that the selected tool returns to a packet the player brought.
+- Run `node opus-test/check-touch.cjs` with Playwright. It sends real browser touch events to a phone in both orientations and a landscape tablet. For the older mouse and touch test, set `SLOTS=99` before running `node opus-test/check-drag.mjs`. It writes screenshots. Keep generated proof images out of source commits. Also test a physical phone when available.
+- Use `tickAftermath` for visuals that must survive the final kill. Pause stops their clocks. A new game clears them. Do not delay the next spawn, award a second defeat or change recharge to keep a visual alive.
+- `node opus-test/check-waves.mjs` tests balance with all slots enabled. At eb07550 the mixed garden spent zero carts and the 20-Ruh garden won, outside the two target ranges. Keep those assertions intact when investigating balance. The campaign currently features Kuda, Santhi, Foolhu and Safaru. The gallery also includes unused actors.
+
+### Character concepts
+
+Start in [CHARACTERS.md](CHARACTERS.md). Open `tools/plant-studies.html` for the side-by-side motion preview and the editable prompt builder. Use the actual approved model as the identity reference. Botanical photographs guide only the parts Yaish requested. Test a variant in isolation before changing the default roster. Run `node opus-test/check-studies.cjs` with Playwright and the browser setting described above.
+
+## Sound and listening tests
+
+- Use the existing `AtollGarden.Audio.play…` event at the gameplay contact. Keep gameplay clocks independent of audio decoding. Review decisions belong to Yaish.
+- A comes from the original methods in `src/audio.js`. B comes from the matching recipe in `tools/sound/build.py`. Give new variants stable method and argument IDs. Keep a single event for layered actions and test the combination in both modes. The original Mirus stack includes Dhunburi even when the separate Dhunburi pick is B.
+- Rebuild with `python tools/sound/build.py` from the root using NumPy, SciPy and FFmpeg with libmp3lame. Commit the generated `src/sound-bank.js` with the recipe. Avoid hand-editing encoded clips. The decoder in `src/sound.js` expects the headerless MP3 settings and trims the encoder delay.
+- Review `tools/sound-room.html`. A captures one procedural take per page session. Solo level matching uses the strongest 100 ms window with a gain cap. Scenes play at authored levels. Try overlapping impacts, short UI taps, quiet passages, rush transitions, mute and restore. Check phone speakers and headphones before approval. The scenes are scripted examples. Some older spirit variants are outside the current five waves.
+- Run `node opus-test/check-sound.cjs` with Playwright. Use `ATOLL_CHROME` for an alternate Chromium binary. Build a portable page with `python tools/sound/standalone.py ../Atoll-Sound-Room.html` and pass that file to the same test as an optional argument. The standalone page exports choices. The in-project reviewer also launches the game with the selected IDs in the URL.
+- Default review build uses B. Append `?sound=original` to compare the complete previous design or `?previous=Plant,ReefPop` to retain particular A cues. Keep user review JSON out of Git unless specifically requested.
+- The offline backups in `tools/listen.html` and `tools/atoll-review.mp3` are level-adjusted listening copies of the 79 pairs from 31f6bda. The game only loads the actual B bank and original A engine.

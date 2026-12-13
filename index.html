@@ -19,11 +19,13 @@
   <script src="src/pixel.js" defer></script>
   <script src="src/sprites.js" defer></script>
   <script src="src/rig-kit.js" defer></script>
+  <script src="src/motion.js" defer></script>
   <script src="src/paint-rig.js" defer></script>
   <script src="src/rigs/ruh.js" defer></script>
   <script src="src/ruh-acting.js" defer></script>
   <script src="src/rigs/mirus.js" defer></script>
   <script src="src/rigs/dhunburi.js" defer></script>
+  <script src="src/rigs/garden-study.js" defer></script>
   <script src="src/rigs/mirihi.js" defer></script>
   <script src="src/rigs/kashikeyo.js" defer></script>
   <script src="src/kashikeyo-acting.js" defer></script>
@@ -43,9 +45,13 @@
   <script src="src/spirit-rigs/bodu_fureytha.js" defer></script>
   <script src="src/spirits.js" defer></script>
   <script src="src/world3d.js" defer></script>
+  <script src="src/mirus-fx.js" defer></script>
+  <script src="src/reef-cap-fx.js" defer></script>
   <script src="src/fx.js" defer></script>
   <script src="src/breadfruit-splash.js" defer></script>
   <script src="src/audio.js" defer></script>
+  <script src="src/sound-bank.js" defer></script>
+  <script src="src/sound.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -251,7 +257,7 @@
           height="360"
           tabindex="0"
           role="application"
-          aria-label="Faiypilaaveli vs Handithah courtyard. Press 1 to 7 to select a Maldivian plant, Q for Iloshi Fathi broom, X for Udhali hoe, Arrow keys or WASD to move, Enter to place, C to collect Iru."
+          aria-label="Faiypilaaveli vs Handithah courtyard. Press a number key to select a plant by slot, Q for Iloshi Fathi broom, X for Udhali hoe, Arrow keys or WASD to move, Enter to place, C to collect Iru."
         ></canvas>
         <div id="boss-bar" class="boss-bar" role="status" aria-label="Boss health" hidden>
           <canvas class="boss-bar-face" width="40" height="40" aria-hidden="true"></canvas>
@@ -396,21 +402,22 @@
           <section class="info-card">
             <h3>Core Tactics</h3>
             <ul>
-              <li>Plant <strong>Mirihi (1)</strong> early in back columns to pop golden <strong>Iru</strong> sunlight orbs. Tap or hover over orbs (or press <kbd>C</kbd>) to collect them.</li>
-              <li><strong>Dhivehi Ruh (2)</strong> coconut palms sling <em>kurumba</em> down their lane, fire an armor-cracking <em>kaashi</em> every 4th shot, and stand tall enough to block leaping <strong>Kashi-Handi</strong>.</li>
-              <li>Place spiky <strong>Kashikeyo (3)</strong> in front. It absorbs hits, spits kashi down its whole lane, knocks close spirits back, and stuns charging <strong>Vigani</strong>.</li>
-              <li>Drop a husked <strong>Kaashi (8)</strong> in front of your shooters. It does not attack, but its thick husk takes spirits a long time to chew through.</li>
-              <li>Use <strong>Iloshi Fathi (Q)</strong> to sweep a whole lane back, and <strong>Udhali (X)</strong> to dig up a plant for a 50% Iru refund.</li>
+              <li>Drag a packet onto the sand. Aim the plant just above your finger and release on the gold tile. Red means you can’t plant there. You can also tap a packet, then a tile.</li>
+              <li>Start with <strong>Mirihi</strong> by the house. Tap golden Iru or sweep your mouse over them. The gold arrow marks the first lane to defend.</li>
+              <li>Plant <strong>Dhivehi Ruh</strong> in that lane. Every fifth throw is a heavy kaashi. <strong>Banbukeyo</strong> bursts breadfruit across nearby lanes.</li>
+              <li>Block spirits with <strong>Kaashi</strong> or push them back with spiky <strong>Kashikeyo</strong>. <strong>Bilamagu</strong> slows spirits once their shields break.</li>
+              <li>Drag <strong>Iloshi Fathi (Q)</strong> to sweep a lane or <strong>Udhali (X)</strong> to dig up a plant for half its cost.</li>
             </ul>
           </section>
 
           <section class="info-card">
             <h3>Folklore Counters</h3>
             <ul>
-              <li><strong>Foolhu Dhigu Handi</strong> reaches 2 tiles with her glowing spectral cord — blast her with spicy <strong>Githeyo Mirus (5)</strong> to send her scrambling back!</li>
-              <li><strong>Safaru Kaiydha</strong> summons shore attendants and chills nearby <em>Mirihi</em> — pop crackling <strong>Dhunburi (7)</strong> right beside her!</li>
-              <li><strong>Santhi Mariyambu</strong> limps along in a faded red libaas with wet hair hanging over her face and a filthy gunny sack over her shoulder. The sack shields her, and her shush slows nearby plants.</li>
-              <li><strong>Bodu Fureytha</strong> wears heavy coral armor — crack it fast with <strong>Banbukeyo (6)</strong> breadfruit mortars, whose splash hits the 3x3 squares around them!</li>
+              <li><strong>Kuda Fureytha</strong> can arrive at different speeds. Watch for the faster ones catching up.</li>
+              <li><strong>Santhi Mariyambu</strong> hides behind her sack and hushes nearby plants. Break the sack with concentrated fire.</li>
+              <li><strong>Foolhu Dhigu Handi</strong> can reach past your front line. Plant <strong>Githeyo Mirus</strong> anywhere in her lane. After a one-second fuse the entire row catches fire.</li>
+              <li><strong>Safaru Kaiydha</strong> summons helpers and chills Mirihi. Place <strong>Dhunburi</strong> close enough to catch the group inside the orange outline.</li>
+              <li>A red exclamation mark warns you when a spirit is near the house and that lane’s cart is gone.</li>
             </ul>
           </section>
         </div>
@@ -418,7 +425,7 @@
         <section class="info-card">
           <h3>Keyboard &amp; Touch Controls</h3>
           <div class="keys-list">
-            <span><kbd>1</kbd>–<kbd>7</kbd> Select Maldivian plant</span>
+            <span><kbd>1</kbd>–<kbd>8</kbd> Select a filled slot in order</span>
             <span><kbd>Q</kbd> Iloshi Fathi lane sweep</span>
             <span><kbd>X</kbd> Udhali uproot hoe</span>
             <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>WASD</kbd> + <kbd>Enter</kbd> Grid planting</span>

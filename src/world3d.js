@@ -158,6 +158,25 @@
     return { row: row, col: col, wx: g.x, wz: g.z };
   }
 
+  /* Keep the carried art continuous. Only the destination has a small dead
+     band at internal seams. Work in tile fractions so perspective and device
+     pixel ratio cannot change the feel. Never clamp an outside drop to land. */
+  function dragTarget(sx, sy, previous, laneOnly) {
+    const g = unprojectGround(sx, sy);
+    if (!g) return null;
+    const cfg = AG.CONFIG;
+    const x = g.x / cfg.CELL_X, z = g.z / cfg.CELL_Z;
+    if (z < 0 || z >= cfg.ROWS || (!laneOnly && (x < 0 || x >= cfg.COLS))) return null;
+    function pick(v, old, margin) {
+      return old != null && v >= old - margin && v < old + 1 + margin ? old : Math.floor(v);
+    }
+    return {
+      row: pick(z, previous?.row, 0.12),
+      col: laneOnly ? -1 : pick(x, previous?.col, 0.085),
+      wx: g.x, wz: g.z
+    };
+  }
+
   function screenToRow(sy, sx) {
     const g = unprojectGround(sx !== undefined ? sx : 320, sy);
     if (!g) return -1;
@@ -959,6 +978,12 @@
         const info = state.threatSummary[r];
         if (!info || info.count <= 0) continue;
         const p = project(totalX - 0.12, 0.08, (r + 0.5) * cfg.CELL_Z);
+        if (info.first) {
+          ctx.fillStyle = "#752813";
+          ctx.beginPath();
+          ctx.arc(p.x - 1, p.y, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
         fillPoly(
           ctx,
           [
@@ -967,14 +992,35 @@
             [p.x + 2, p.y],
             [p.x + 5, p.y + 4.5]
           ],
-          VAL.vermilion
+          info.first ? "#ffe87a" : VAL.vermilion
         );
+      }
+    }
+
+    // Mark only endangered lanes whose one-use cart is already gone.
+    if (state.phase === "wave") {
+      for (const cart of state.gaadiyaas) {
+        if (cart.active || !state.spirits.some(e => e.row === cart.row && e.wx < 1.7)) continue;
+        const p = project(-0.8, 0, (cart.row + 0.5) * cfg.CELL_Z);
+        ctx.save();
+        ctx.fillStyle = "#9c2916";
+        ctx.strokeStyle = "#ffe596";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff3bd";
+        ctx.textAlign = "center";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("!", p.x, p.y + 5);
+        ctx.restore();
       }
     }
 
     /* Live Iloshi Fathi lane-sweep highlight */
     if ((state.phase === "prep" || state.phase === "wave") && state.selectedTool === "broom") {
-      const hoverRow = state.hoverPoint && state.hoverPoint.y >= 0
+      const hoverRow = state.dragTool ? (state.hoverCell?.row ?? -1) : state.hoverPoint && state.hoverPoint.y >= 0
         ? screenToRow(state.hoverPoint.y, state.hoverPoint.x)
         : -1;
       const targetRow = hoverRow >= 0 ? hoverRow : (state.keyCursor.visible ? state.keyCursor.row : -1);
@@ -1003,13 +1049,20 @@
         fill = occupied ? "rgba(196, 52, 36, 0.30)" : "rgba(180, 160, 130, 0.14)";
         stroke = occupied ? "#ff7a64" : "#c8b398";
         outerGlow = occupied ? "rgba(220, 62, 42, 0.45)" : "rgba(180, 160, 130, 0.22)";
-      } else if (occupied) {
+      } else if (AG.placementIssue(state, r, c, state.selectedTool)) {
         fill = "rgba(196, 52, 36, 0.26)";
         stroke = "#ff7860";
         outerGlow = "rgba(210, 56, 38, 0.42)";
       } else {
-        /* Subtle horizontal lane & vertical column guide like PvZ */
-        fillQuad3D(ctx, [0, 0.008, z0], [cfg.COLS, 0.008, z0], [cfg.COLS, 0.008, z1], [0, 0.008, z1], "rgba(255, 236, 174, 0.09)");
+        const def = AG.PLANT_DEFS[state.selectedTool];
+        const focus = cellToWorldCenter(r, c);
+        const left = def.blastRadiusX ? Math.max(0, focus.x - def.blastRadiusX) : 0;
+        const right = def.blastRadiusX ? Math.min(totalX, focus.x + def.blastRadiusX) : totalX;
+        const back = def.blastRadiusZ ? Math.max(0, focus.z - def.blastRadiusZ) : z0;
+        const front = def.blastRadiusZ ? Math.min(cfg.ROWS * cfg.CELL_Z, focus.z + def.blastRadiusZ) : z1;
+        const zone = [[left, 0.008, back], [right, 0.008, back], [right, 0.008, front], [left, 0.008, front]];
+        fillQuad3D(ctx, ...zone, def.instant || def.triggerRange ? "rgba(255, 101, 12, 0.31)" : "rgba(255, 236, 174, 0.09)");
+        if (def.instant || def.triggerRange) strokeQuad3D(ctx, ...zone, "#ffcf61", 1.35);
       }
       fillQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], fill);
       strokeQuad3D(ctx, [x0, 0.01, z0], [x1, 0.01, z0], [x1, 0.01, z1], [x0, 0.01, z1], outerGlow, 3.0);
@@ -1977,10 +2030,10 @@
     /* 6B. Ghost Preview of Selected Plant on Hovered/Focused 3D Tile */
     const activeCell = state.hoverCell || (state.keyCursor.visible ? state.keyCursor : null);
     if (
-      activeCell &&
+      activeCell && !state.dragTool &&
       (state.phase === "prep" || state.phase === "wave") &&
       AG.PLANT_DEFS[state.selectedTool] &&
-      !state.grid[activeCell.row][activeCell.col]
+      !AG.placementIssue(state, activeCell.row, activeCell.col, state.selectedTool)
     ) {
       const pos = cellToWorldCenter(activeCell.row, activeCell.col);
       const id = state.selectedTool;
@@ -2213,6 +2266,10 @@
           const def = AG.SPIRIT_DEFS[g.type];
           const p = project(g.wx, 0, g.wz);
           const gsc = (p.scale / CAM.refScale) * def.scale * 1.10 * AG.unitSize(g.type);
+          if (g.ash) {
+            AG.MirusFX.ash(ctx, p.x, p.y, gsc, g, rig, t, quiet);
+            return;
+          }
           const gb = rig.box || { w: 120, h: 140, ax: 60, ay: 120 };
           drawGraded(ctx, p.x - (gb.ax + 16) * gsc, p.y - (gb.ay + 16) * gsc, (gb.w + 32) * gsc, (gb.h + 32) * gsc, function (c, dx, dy) {
             rig.draw(c, p.x + dx, p.y + dy, gsc, g, t, quiet);
@@ -2331,6 +2388,8 @@
     /* 6G. Banbukeyo breadfruit burst and its flying rind, pulp and juice, sorted in with the units */
     if (AG.BreadfruitSplash) AG.BreadfruitSplash.queue(drawList, ctx, state, project, CAM.refScale);
 
+    AG.ReefCapFX.queue(drawList, ctx, state, project, CAM.refScale, quiet);
+    AG.MirusFX.queue(drawList, ctx, state, project, quiet);
     drawList.sort(function (a, b) {
       if (a.wz !== b.wz) return a.wz - b.wz;
       return a.prio - b.prio;
@@ -2803,7 +2862,7 @@
     ctx.fillRect(0, 125, VW, H - 125);
     if (view.padL) ctx.translate(view.padL, 0);
 
-    const shakeMag = state.screenShake > 0 ? state.screenShake * 4.5 : 0;
+    const shakeMag = !state.paused && !state.dialogPaused && !state.dragTool && !quietPlants?.matches && state.screenShake > 0 ? state.screenShake * 4.5 : 0;
     const shX = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     const shY = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     if (shX || shY) ctx.translate(shX, shY);
@@ -2903,6 +2962,7 @@
     unprojectGround: unprojectGround,
     cellToWorldCenter: cellToWorldCenter,
     screenToCell: screenToCell,
+    dragTarget: dragTarget,
     screenToRow: screenToRow,
     render: renderWorld,
     scrollPx: scrollPx

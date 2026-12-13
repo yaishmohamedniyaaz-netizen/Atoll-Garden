@@ -535,12 +535,15 @@
     needChoose: false,      /* this intro stops at the choose-your-plants board */
     introPan: 0,            /* how far this intro slides right */
     cardCooldowns: Object.create(null),
+    rechargeLengths: Object.create(null),
     broomCooldown: 0,
 
     grid: createEmptyGrid(),
     gaadiyaas: createGaadiyaas(),
     plants: [],
     spirits: [],
+    fires: [],
+    capPops: [],
     spiritGhosts: [],
     spiritArmorDrops: [],
     projectiles: [],
@@ -563,6 +566,7 @@
     ],
 
     hoverCell: null,
+    dragTool: null,
     hoverPoint: { x: -1, y: -1 },
     lastHoverCollectTime: -10,
     keyCursor: { row: 2, col: 1, visible: false },
@@ -593,7 +597,10 @@
     for (let r = 0; r < CFG.ROWS; r++) out.push({ count: 0 });
     for (let i = 0; i < wave.spawns.length; i++) {
       const sp = wave.spawns[i];
-      if (out[sp.row]) out[sp.row].count += 1;
+      if (out[sp.row]) {
+        out[sp.row].count += 1;
+        if (sp.t === wave.spawns[0].t) out[sp.row].first = true;
+      }
     }
     return out;
   }
@@ -772,9 +779,10 @@
     AG.PLANT_ORDER.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
     return out;
   }
+  const loadoutKey = PLANTS.kattala ? "ag-study-loadout" : "ag-loadout";
   function savedLoadout() {
     try {
-      const raw = JSON.parse(global.localStorage.getItem("ag-loadout") || "null");
+      const raw = JSON.parse(global.localStorage.getItem(loadoutKey) || "null");
       if (!Array.isArray(raw)) return null;
       const out = [];
       raw.forEach(function (id) { if (PLANTS[id] && out.indexOf(id) < 0 && out.length < SEED_SLOTS) out.push(id); });
@@ -885,7 +893,7 @@
       const left = SEED_SLOTS - state.loadout.length;
       if (left <= 0 && state.loadout.indexOf("mirihi") < 0) {
         chooserInfoEl.classList.add("is-warn");
-        chooserInfoEl.textContent = "No Mirihi in the bank: Iru will only fall from the sky. Tap a packet in the bank to swap it.";
+        chooserInfoEl.textContent = "No " + PLANTS.mirihi.name + " in the bank. Iru will only fall from the sky. Tap a packet in the bank to swap it.";
       } else if (left <= 0) {
         chooserInfoEl.textContent = "Your bank is full. Tap a packet in the bank to put it back, or go!";
       } else {
@@ -1115,7 +1123,7 @@
       });
     }
     Object.keys(pickFlights).forEach(cancelPacketFlight);
-    try { global.localStorage.setItem("ag-loadout", JSON.stringify(state.loadout)); } catch (_e) {}
+    try { global.localStorage.setItem(loadoutKey, JSON.stringify(state.loadout)); } catch (_e) {}
     if (appShell) appShell.classList.remove("is-choosing", "bank-full");
     if (chooserEl) {
       chooserEl.inert = true;
@@ -1273,7 +1281,7 @@
     if (state.iruShown === target) return;
     if (state.iruShown > target) state.iruShown = target;
     else state.iruShown = Math.min(target, state.iruShown + Math.max(1, Math.ceil((target - state.iruShown) * Math.min(1, dt * 14))));
-    hudIruEl.textContent = String(state.iruShown);
+    writeText(hudIruEl, String(state.iruShown));
   }
 
   function getIruBankCanvasTarget() {
@@ -1520,16 +1528,18 @@
     /* Place a charming living showcase in the goathi on the title screen */
     state.grid = createEmptyGrid();
     state.plants = [];
+    // A small face-off in the open part of the courtyard. Use the same
+    // eight actor seeds as before, with no combat timers on the title.
     const demo = [
-      { r: 1, c: 1, type: "mirihi" },
-      { r: 3, c: 1, type: "mirihi" },
-      { r: 0, c: 2, type: "ruh" },
-      { r: 2, c: 2, type: "ruh" },
-      { r: 4, c: 2, type: "banbukeyo" },
-      { r: 2, c: 4, type: "kashikeyo" },
-      { r: 1, c: 3, type: "mirus" },
-      { r: 3, c: 3, type: "bilamagu" }
+      { r: 0, c: 5, type: "ruh" },
+      { r: 1, c: 6, type: "mirihi" },
+      { r: 2, c: 5, type: "bilamagu" },
+      { r: 2, c: 6, type: "kaashi" },
+      { r: 3, c: 5, type: "mirus" },
+      { r: 4, c: 5, type: "kashikeyo" }
     ];
+    spawnSpirit("kuda_fureytha", 1, 7.5).introPreview = true;
+    spawnSpirit("santhi_mariyambu", 3, 7.75).introPreview = true;
     demo.forEach(function (d) {
       const pos = W3D.cellToWorldCenter(d.r, d.c);
       const def = PLANTS[d.type];
@@ -1558,6 +1568,7 @@
   }
 
   function setupWave(waveObj, keepGarden) {
+    cancelInput();
     state.currentWave = waveObj;
     state.phase = "prep";
     state.prepRemaining = waveObj.prepTime;
@@ -1575,8 +1586,12 @@
     }
     state.spirits = [];
     state.bossBar = null;
-    state.spiritGhosts = [];
-    state.spiritArmorDrops = [];
+    if (!keepGarden) {
+      state.spiritGhosts = [];
+      state.fires = [];
+      state.capPops = [];
+      state.spiritArmorDrops = [];
+    }
     state.projectiles = [];
     state.broomWaves = [];
 
@@ -1649,8 +1664,8 @@
       state.currentWave = AG.WAVES[0];
       state.threatSummary = null;
       state.gaadiyaas = createGaadiyaas();
-      state.cameraPan = 0.55;
-      state.cameraTargetPan = 0.55;
+      state.cameraPan = 0;
+      state.cameraTargetPan = 0;
       seedTitleShowcase();
       syncHUD();
       syncShelfState();
@@ -1697,27 +1712,38 @@
     syncShelfState();
   }
 
+  function defaultDefender() {
+    return state.loadout.includes("ruh") ? "ruh" : firstPlantTool();
+  }
+
+  // The projected rim and the transaction use the same readiness rules.
+  AG.placementIssue = function (board, row, col, type) {
+    if (board.grid[row][col]) return "occupied";
+    if (board.cardCooldowns[type] > 0.05) return "cooldown";
+    if (board.iru < PLANTS[type].cost) return "cost";
+    return null;
+  };
+
   function tryPlacePlant(row, col, type) {
     const def = PLANTS[type];
     if (!def) return false;
-    if (state.grid[row][col]) {
-      flashErrorOnCell(row, col, "That kashiveli plot already holds a plant! Use Udhali (X) to clear it.");
-      return false;
-    }
-    const cd = state.cardCooldowns[type] || 0;
-    if (cd > 0.05) {
-      flashErrorOnCell(row, col, def.name + " is still sprouting (" + Math.ceil(cd) + "s).");
-      return false;
-    }
-    if (state.iru < def.cost) {
-      state.hudWarnTimer = 0.5;
-      flashErrorOnCell(row, col, "Need " + def.cost + " Iru for " + def.name + " (collect golden Iru orbs!).");
-      syncHUD();
-      return false;
+    switch (AG.placementIssue(state, row, col, type)) {
+      case "occupied":
+        flashErrorOnCell(row, col, "Plot occupied. Use Udhali (X) to clear it.");
+        return false;
+      case "cooldown":
+        flashErrorOnCell(row, col, def.name + " is still sprouting (" + Math.ceil(state.cardCooldowns[type]) + "s).");
+        return false;
+      case "cost":
+        state.hudWarnTimer = 0.5;
+        flashErrorOnCell(row, col, "Collect " + (def.cost - state.iru) + " more Iru for " + def.name + ".");
+        syncHUD();
+        return false;
     }
 
     state.iru -= def.cost;
     state.cardCooldowns[type] = state.phase === "prep" && state.waveIndex === 0 ? Math.min(2.0, def.recharge * 0.4) : def.recharge;
+    state.rechargeLengths[type] = state.cardCooldowns[type];
     state.stats.planted += 1;
 
     const pos = W3D.cellToWorldCenter(row, col);
@@ -1755,7 +1781,7 @@
 
     /* Switch back to Dhivehi Ruh after placing an instant (Dhunburi, Githeyo Mirus) so players don't misclick */
     if (def.instant) {
-      state.selectedTool = "ruh";
+      state.selectedTool = defaultDefender();
     }
     syncHUD();
     syncShelfState();
@@ -1775,7 +1801,7 @@
     spawnParticles(pl.wx, 0.15, pl.wz, 10, ["#dfcba9", "#8a6845", "#57a646"], 0.6, 1.6, 2, 3.5);
     addIru(refund, pl.wx, pl.wz, "+" + refund + " refund");
     setFeedback("Cleared " + def.name + " and recovered " + refund + " Iru.", "info");
-    state.selectedTool = "ruh";
+    state.selectedTool = defaultDefender();
     syncShelfState();
     return true;
   }
@@ -1811,7 +1837,7 @@
     AudioFX.playBroomSweep();
     spawnParticles(0.1, 0.3, (row + 0.5) * CFG.CELL_Z, 12, ["#fff5d9", "#7beee4", "#dfcba9"], 1.2, 2.8, 2, 4);
     setFeedback("Swept Lane " + (row + 1) + " clean with the Iloshi Fathi!", "good");
-    state.selectedTool = "ruh";
+    state.selectedTool = defaultDefender();
     syncShelfState();
     return true;
   }
@@ -1929,7 +1955,7 @@
       addFloatText(e.wx, 1.45, e.wz, "DHUNBURI POP!", "#ffe055");
     }
 
-    e.hitFlash = 0.16;
+    AG.Motion.hit(e, opts, dmg);
     if (!opts.bypassArmor) {
       spawnParticles(e.wx - 0.1, 0.65, e.wz, 3, ["#fff7d6", "#ffcf73", "#ffffff"], 0.5, 1.4, 1.8, 3.0, false, "spark");
     }
@@ -1968,24 +1994,24 @@
     }
 
     if (e.hp <= 0) {
-      defeatSpirit(e);
+      defeatSpirit(e, opts.isChili || opts.burnTick);
     }
   }
 
-  function defeatSpirit(e) {
+  function defeatSpirit(e, ash = false) {
     const idx = state.spirits.indexOf(e);
     if (idx === -1) return;
     e.hp = 0;
     state.spirits.splice(idx, 1);
     if (AG.SPIRIT_RIGS && AG.SPIRIT_RIGS[e.type]) {
-      state.spiritGhosts.push({ type: e.type, wx: e.wx, wz: e.wz, animSeed: e.animSeed, dying: 0.001, armor: e.armor, maxArmor: e.maxArmor });
+      state.spiritGhosts.push(AG.Motion.ghost(e, ash));
     }
     state.stats.defeated += 1;
     state.waveDefeatedSpirits += 1;
     AudioFX.playSpiritDefeat();
-    spawnParticles(e.wx, 0.6, e.wz, 9, ["#9ce0da", "#e8d6ff", "#ffffff"], 0.8, 2.5, 2, 4, false, "spark");
+    if (!ash) spawnParticles(e.wx, 0.6, e.wz, 9, ["#9ce0da", "#e8d6ff", "#ffffff"], 0.8, 2.5, 2, 4, false, "spark");
     /* the spirit goes up in a wisp */
-    spawnBurst(e.wx, 0.45, e.wz, 6, { shape: "wisp", colors: ["#cdb8ff", "#9ce0da", "#f2ecff", "#8a7fc0"], speed: [0.05, 0.45], size: [7, 11], up: [0.6, 1.5], gravity: -0.9, life: [0.6, 1.05], spread: 0.3 });
+    if (!ash) spawnBurst(e.wx, 0.45, e.wz, 6, { shape: "wisp", colors: ["#cdb8ff", "#9ce0da", "#f2ecff", "#8a7fc0"], speed: [0.05, 0.45], size: [7, 11], up: [0.6, 1.5], gravity: -0.9, life: [0.6, 1.05], spread: 0.3 });
 
     const def = SPIRITS[e.type];
     if (Math.random() < (def.iruDropChance || 0.15)) {
@@ -2018,17 +2044,11 @@
   function detonateMirus(pl) {
     const def = PLANTS.mirus;
     const row = pl.row;
-    const cz = pl.wz;
     removePlant(pl);
     AudioFX.playChiliBlast();
-    AudioFX.playDhunburiPop();
-    state.screenShake = 0.8;
-    /* a wall of chili fire along the whole lane */
-    for (let x = 0.3; x <= CFG.COLS + 0.2; x += 0.42) {
-      spawnParticles(x, 0.25, cz, 5, ["#fff1a8", "#ffb02e", "#ff6a1a", "#d92b2b", "#5c1b10"], 0.6, 2.6, 3, 6, false, ["spark", "dot", "spark", "dot", "chunk"]);
-      spawnFlash(x, 0.3, cz, 34, "#ff9a3c", 0.32);
-    }
-    addFloatText(pl.wx, 1.35, cz, "MIRUS BLAST!", "#ff8e47");
+    if (!AG.Sounds) AudioFX.playDhunburiPop();
+    state.screenShake = Math.max(state.screenShake, 0.55);
+    AG.MirusFX.ignite(state, pl);
     const targets = state.spirits.slice();
     for (let i = 0; i < targets.length; i++) {
       const e = targets[i];
@@ -2104,7 +2124,7 @@
     let best = null;
     for (let i = 0; i < state.plants.length; i++) {
       const pl = state.plants[i];
-      if (pl.row !== row || pl.type === "dhunburi" || pl.type === "mirus") continue;
+      if (pl.row !== row || pl.type === "kattala" || pl.type === "dhunburi" || pl.type === "mirus") continue;
       const dist = spiritX - pl.wx;
       if (dist >= -0.22 && dist <= maxRange) {
         if (!best || pl.wx > best.wx) best = pl;
@@ -2253,7 +2273,7 @@
     const panDelta = state.cameraTargetPan - state.cameraPan;
     state.cameraPan += panDelta * Math.min(1, dt * 3.4);
     W3D.setCameraPan(state.cameraPan);
-    if (Math.abs(panDelta) > 0.002 && state.hoverPoint.x >= 0) {
+    if (!state.dragTool && Math.abs(panDelta) > 0.002 && state.hoverPoint.y >= 0) {
       state.hoverCell = W3D.screenToCell(state.hoverPoint.x, state.hoverPoint.y);
     }
 
@@ -2314,11 +2334,26 @@
     }
   }
 
+  // Finish the last fall through the next intro or results, without
+  // extending the wave or changing the recharge and spawn deadlines.
+  function tickAftermath(dt) {
+    AG.MirusFX.tick(state, dt);
+    AG.ReefCapFX.tick(state, dt);
+    /* Defeat fade: purely visual ghosts of painted spirits (no gameplay effect). */
+    for (let g = state.spiritGhosts.length - 1; g >= 0; g--) {
+      state.spiritGhosts[g].dying += dt / state.spiritGhosts[g].duration;
+      if (state.spiritGhosts[g].dying >= 1) state.spiritGhosts.splice(g, 1);
+    }
+    for (let i = state.spiritArmorDrops.length - 1; i >= 0; i--) {
+      if (state.time - state.spiritArmorDrops[i].at >= AG.SPIRIT_ARMOR_FALL_TIME) state.spiritArmorDrops.splice(i, 1);
+    }
+  }
+
   function update(dt) {
+    if (state.paused || state.dialogPaused) return;
     updateAmbient(dt);
     tickIruCounter(dt);
-
-    if (state.paused || state.dialogPaused) return;
+    tickAftermath(dt);
     tickCallouts(dt);
     if (state.phase === "intro") { updateIntro(dt); return; }
     if (state.phase === "choose") { updateChoose(dt); return; }
@@ -2333,9 +2368,9 @@
       state.hudWarnTimer -= dt;
       if (state.hudWarnTimer <= 0) hudIruPill.classList.remove("is-warn");
     }
-    if (state.phase === "wave") {
+    if (state.phase === "wave" || feedbackBar.classList.contains("is-error")) {
       state.feedbackAge += dt;
-      if (state.feedbackAge > 3.6 && !feedbackBar.classList.contains("is-error")) {
+      if (state.feedbackAge > 3.6) {
         feedbackBar.classList.add("is-quiet");
       }
     }
@@ -2459,6 +2494,30 @@
       pl.hpFracSeen = hpFrac;
 
       const tempo = (pl.hushTimer > 0 ? 0.65 : 1.0) * (pl.chilledTimer > 0 ? 0.55 : 1.0);
+
+      // Kattala is passable while buried. It only responds to grounded feet.
+      if (pl.type === "kattala") {
+        pl.cooldown = Math.max(0, pl.cooldown - dt * tempo);
+        if (pl.cooldown > 0) continue;
+        const near = e => e.row === pl.row && e.hp > 0 && !(e.vaultTimer > 0);
+        let distance = Infinity;
+        for (const e of state.spirits) if (near(e)) distance = Math.min(distance, Math.abs(e.wx - pl.wx));
+        pl.capPress = AG.Motion.smooth(1 - (distance - def.triggerRange) / 0.13);
+        if (distance > def.triggerRange) continue;
+        removePlant(pl);
+        if (def.reefCap) {
+          state.capPops.push({x:pl.wx, z:pl.wz, age:0});
+          AudioFX.playReefPop();
+        } else {
+          AudioFX.playDhunburiPop();
+          spawnFlash(pl.wx, 0.2, pl.wz, 32, "#ffcc74", 0.16);
+        }
+        if (!reducedMotion) spawnParticles(pl.wx, 0.16, pl.wz, 16, ["#f4b757","#8e2441","#e97988","#98ab32"], 0.66, 1.5, 2.8, 4, false, "chunk");
+        for (const e of state.spirits.slice()) {
+          if (near(e) && Math.abs(e.wx - pl.wx) <= def.blastRadiusX) damageSpirit(e, def.blastDamage);
+        }
+        continue;
+      }
 
       /* Instant Dhunburi Fuse Countdown */
       if (pl.type === "dhunburi") {
@@ -2734,15 +2793,6 @@
       }
     }
 
-    /* Defeat fade: purely visual ghosts of painted spirits (no gameplay effect). */
-    for (let g = state.spiritGhosts.length - 1; g >= 0; g--) {
-      state.spiritGhosts[g].dying += dt / 0.45;
-      if (state.spiritGhosts[g].dying >= 1) state.spiritGhosts.splice(g, 1);
-    }
-    for (let i = state.spiritArmorDrops.length - 1; i >= 0; i--) {
-      if (state.time - state.spiritArmorDrops[i].at >= AG.SPIRIT_ARMOR_FALL_TIME) state.spiritArmorDrops.splice(i, 1);
-    }
-
     /* Update Maldivian Folklore Spirits */
     const spiritsSnap = state.spirits.slice();
     for (let i = 0; i < spiritsSnap.length; i++) {
@@ -2762,6 +2812,7 @@
       }
 
       if (e.hitFlash > 0) e.hitFlash -= dt;
+      e.contactIn = 0;
       if (e.attackAnim > 0) e.attackAnim -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
       if (e.stunTimer > 0) e.stunTimer -= dt;
@@ -2772,7 +2823,7 @@
       /* Chili Burn-Over-Time */
       if (e.burnTimer > 0) {
         e.burnTimer -= dt;
-        damageSpirit(e, e.burnDps * dt, { bypassArmor: true });
+        damageSpirit(e, e.burnDps * dt, { bypassArmor: true, burnTick: true });
         if (e.hp <= 0) continue;
       }
 
@@ -2883,10 +2934,12 @@
 
       /* Melee attack on blocker plant OR march forward */
       if (blocker) {
-        e.attackTimer -= dt * (e.slowTimer > 0 ? 0.55 : 1.0);
+        const attackSpeed = e.slowTimer > 0 ? 0.55 : 1;
+        e.attackTimer -= dt * attackSpeed;
+        e.contactIn = Math.max(0, e.attackTimer / attackSpeed);
         if (e.attackTimer <= 0) {
           e.attackTimer = def.attackRate;
-          e.attackAnim = 0.28;
+          e.attackAnim = AG.Motion.release;
           blocker.hp -= def.damage;
           blocker.hitFlash = 0.14;
           if (e.type === "santhi_mariyambu") {
@@ -3055,7 +3108,7 @@
     state.phase = "lose";
     AudioFX.playDefeat();
     const def = SPIRITS[breachingSpirit.type];
-    loseKickerEl.textContent = def.name + " (" + def.thaana + ") reached the fenda doorway";
+    loseKickerEl.textContent = def.name + " reached the fenda through Lane " + (breachingSpirit.row + 1);
     loseCopyEl.textContent = waveTip({ tip:
       breachingSpirit.type === "foolhu_dhigu_handi"
         ? "Tip: Plant spicy Githeyo Mirus (5) to blast Foolhu Dhigu Handi backward in panic!"
@@ -3063,7 +3116,7 @@
         ? "Tip: Drop crackling Dhunburi (7) right near Safaru Kaiydha to scatter her procession!"
         : breachingSpirit.type === "santhi_mariyambu"
         ? "Tip: Santhi's sack soaks up hits. Put two or three Dhivehi Ruh (2) in her lane, or Banbukeyo (6) to burst it!"
-        : "Tip: Plant two Mirihi (1) early for steady Iru sun, guard frontlines with Kashikeyo (3), and use Iloshi Fathi (Q) in tight spots." });
+        : "Tip: Plant two " + PLANTS.mirihi.name + " (1) early for steady Iru sun, guard frontlines with Kashikeyo (3), and use Iloshi Fathi (Q) in tight spots." });
     renderResultStats(loseStatsEl);
     syncOverlay();
     syncHUD();
@@ -3072,8 +3125,14 @@
 
   function renderResultStats(dlEl) {
     const cartsLeft = state.gaadiyaas.filter(function (g) { return g.active && !g.rolling; }).length;
+    let best = state.stats.wavesCleared;
+    try {
+      const previous = Number(global.localStorage.getItem(PLANTS.kattala ? "ag-study-waves" : "ag-waves"));
+      if (Number.isSafeInteger(previous) && previous > best) best = previous;
+      else global.localStorage.setItem(PLANTS.kattala ? "ag-study-waves" : "ag-waves", String(best));
+    } catch (_e) { /* Private browsing can disable storage. */ }
     const rows = [
-      ["Waves cleared", String(state.stats.wavesCleared)],
+      ["Waves cleared", state.stats.wavesCleared + " · Best " + best],
       ["Spirits repelled", String(state.stats.defeated)],
       ["Plants grown", String(state.stats.planted)],
       ["Iru orbs gathered", String(state.stats.irusCollected)],
@@ -3135,13 +3194,16 @@
      is armor (Santhi's sack, Safaru's mist shroud), the red part is health. */
   function syncBossBar() {
     if (!bossBarEl) return;
-    const bb = state.bossBar;
+    let bb = state.bossBar;
     let boss = null;
     if (bb && state.phase === "wave") {
       for (let i = 0; i < state.spirits.length; i++) {
         if (state.spirits[i].id === bb.id) { boss = state.spirits[i]; break; }
       }
-      if (!boss || boss.hp <= 0) state.bossBar = null;
+      if (!boss || boss.hp <= 0) {
+        boss = state.spirits.find(e => e.boss && e.hp > 0);
+        bb = state.bossBar = boss ? { id: boss.id, type: boss.type, label: AG.BOSS_LABEL[boss.boss] || "BOSS" } : null;
+      }
     }
     if (!boss) {
       if (!bossBarEl.hidden) { bossBarEl.hidden = true; bossBarKey = null; }
@@ -3161,7 +3223,7 @@
       }
       bossBarEl.dataset.boss = boss.boss;
       if (bossBarNameEl) bossBarNameEl.textContent = def.name;
-      if (bossBarLabelEl) bossBarLabelEl.textContent = bb.label;
+      if (bossBarLabelEl) bossBarLabelEl.textContent = bb.label + " · Lane " + (boss.row + 1);
       if (bossBarPortrait) renderSpiritPortrait(bossBarPortrait, boss.type, true);
     }
     const total = Math.max(1, boss.maxHp + boss.maxArmor);
@@ -3169,24 +3231,29 @@
     if (bossBarArmorEl) bossBarArmorEl.style.width = (Math.max(0, boss.armor) / total * 100).toFixed(1) + "%";
   }
 
+  function writeText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  let meterWave, meterSpirit, meterFlag;
   function syncHUD() {
     const wave = state.currentWave;
     syncStagePalette(wave ? wave.palette : "hendhunu");
 
     const iruTarget = Math.max(0, state.iru - state.iruPending);
     if (state.iruShown > iruTarget || !state.iruPending) state.iruShown = Math.min(state.iruShown, iruTarget);
-    hudIruEl.textContent = String(state.iruShown);
+    writeText(hudIruEl, String(state.iruShown));
     if (state.hudFlashTimer > 0) hudIruPill.classList.add("is-gain");
     if (state.hudWarnTimer > 0) hudIruPill.classList.add("is-warn");
 
-    hudWaveNumEl.textContent = state.endless
+    writeText(hudWaveNumEl, state.endless
       ? "Wave " + wave.number + " · ∞"
-      : "Wave " + wave.number + " / " + AG.WAVES.length;
+      : "Wave " + wave.number + " / " + AG.WAVES.length);
 
     const compactStage = global.innerHeight <= 540 && global.innerWidth > global.innerHeight;
-    hudWaveStageEl.textContent = compactStage && wave.stage.indexOf(" · ") !== -1
+    writeText(hudWaveStageEl, compactStage && wave.stage.indexOf(" · ") !== -1
       ? wave.stage.split(" · ")[0]
-      : wave.stage;
+      : wave.stage);
 
     const lastSpawnT = wave && wave.spawns && wave.spawns.length
       ? Math.max(1, wave.spawns[wave.spawns.length - 1].t)
@@ -3198,25 +3265,24 @@
       : state.phase === "prep"
       ? 0
       : Math.min(100, Math.round(Math.max(defeatFrac, timeFrac * 0.86) * 100));
-    hudWaveBarEl.style.width = pct + "%";
+    if (hudWaveBarEl.style.width !== pct + "%") hudWaveBarEl.style.width = pct + "%";
     if (waveHeadMarker) {
       waveHeadMarker.style.left = pct + "%";
     }
 
-    const sigSpirit = getWaveSignatureSpirit(wave);
+    if (wave !== meterWave) {
+      meterWave = wave;
+      meterSpirit = getWaveSignatureSpirit(wave);
+      meterFlag = wave.spawns.findIndex(sp => sp.flag);
+    }
+    const sigSpirit = meterSpirit;
     if (iconWaveSpirit && sigSpirit !== lastWaveSpiritKey) {
       lastWaveSpiritKey = sigSpirit;
       renderSpiritPortrait(iconWaveSpirit, sigSpirit, true);
     }
 
     if (wave && wave.spawns && wave.spawns.length) {
-      let flagIdx = -1;
-      for (let i = 0; i < wave.spawns.length; i++) {
-        if (wave.spawns[i].flag) {
-          flagIdx = i;
-          break;
-        }
-      }
+      const flagIdx = meterFlag;
       if (waveFlagMarker) {
         const flagTimeFrac = flagIdx >= 0 ? wave.spawns[flagIdx].t / lastSpawnT : 0.78;
         const flagPct = Math.min(84, Math.max(45, Math.round(flagTimeFrac * 86)));
@@ -3235,11 +3301,16 @@
 
     const cartsLeft = state.gaadiyaas.filter(function (g) { return g.active && !g.rolling; }).length;
     const cartsText = cartsLeft + " / 5";
-    if (hudCartsEl) hudCartsEl.textContent = cartsText;
-    if (hudCartsPortraitEl) hudCartsPortraitEl.textContent = cartsText;
+    if (hudCartsEl) writeText(hudCartsEl, cartsText);
+    if (hudCartsPortraitEl) writeText(hudCartsPortraitEl, cartsText);
 
     btnPause.setAttribute("aria-pressed", state.paused ? "true" : "false");
-    btnPauseLabel.textContent = state.paused ? "Resume" : "Pause";
+    writeText(btnPauseLabel, state.paused ? "Resume" : "Pause");
+  }
+
+  function toggleSound() {
+    AudioFX.toggle();
+    try { global.localStorage.setItem("ag-muted", AudioFX.enabled ? "0" : "1"); } catch (_e) {}
   }
 
   function syncMuteUI() {
@@ -3265,8 +3336,11 @@
       ref.btn.classList.toggle("is-unaffordable", !canAfford && !plain);
       ref.btn.classList.toggle("is-recharging", cd > 0.05 && !plain);
       ref.btn.setAttribute("aria-checked", isSelected ? "true" : "false");
-      const cdPct = Math.min(100, Math.max(0, (cd / Math.max(0.1, def.recharge)) * 100));
-      ref.cdOverlay.style.height = cdPct.toFixed(1) + "%";
+      const seconds = cd > 0.05 && !plain ? Math.ceil(cd) + "s" : "";
+      if (ref.btn.dataset.wait !== seconds) ref.btn.dataset.wait = seconds;
+      const cdPct = seconds ? Math.min(100, cd / (state.rechargeLengths[id] || def.recharge) * 100) : 0;
+      const height = Number(cdPct.toFixed(1)) + "%";
+      if (ref.cdOverlay.style.height !== height) ref.cdOverlay.style.height = height;
     });
 
     const broomActive = state.selectedTool === "broom";
@@ -3277,7 +3351,7 @@
     btnBroom.classList.toggle("is-cooling", !broomReady);
     btnBroom.setAttribute("aria-pressed", broomActive ? "true" : "false");
     broomFillEl.style.width = broomPct + "%";
-    broomStatusEl.textContent = broomReady ? "Ready" : Math.ceil(state.broomCooldown) + "s";
+    writeText(broomStatusEl, broomReady ? "Ready" : Math.ceil(state.broomCooldown) + "s");
 
     const udhaliActive = state.selectedTool === "udhali";
     btnUdhali.classList.toggle("is-selected", udhaliActive);
@@ -3288,7 +3362,7 @@
     const activePlay = state.phase === "prep" || state.phase === "wave";
     if (state.phase === "prep") {
       btnSendWave.hidden = false;
-      prepTimerEl.textContent = Math.max(1, Math.ceil(state.prepRemaining)) + "s";
+      writeText(prepTimerEl, Math.max(1, Math.ceil(state.prepRemaining)) + "s");
     } else {
       btnSendWave.hidden = true;
     }
@@ -3300,7 +3374,7 @@
       }
     }
     btnCollectIru.hidden = !activePlay || uncollected === 0;
-    iruCountBadge.textContent = String(uncollected);
+    writeText(iruCountBadge, String(uncollected));
   }
 
   function syncOverlay() {
@@ -3319,13 +3393,17 @@
 
     if (!overlayPause.hidden) {
       const cartsLeft = state.gaadiyaas.filter(function (g) { return g.active && !g.rolling; }).length;
+      const next = state.currentWave.spawns[state.spawnCursor];
+      const wait = next && Math.ceil(next.t - state.waveElapsed + (state.phase === "prep" ? state.prepRemaining : 0));
+      const forecast = next ? "Lane " + (next.row + 1) + " in " + wait + "s" : state.spirits.length + " remaining";
       pauseSummary.textContent =
-        "Wave " + state.currentWave.number + " (" + state.currentWave.stage + ") · " + state.iru + " Iru · " + cartsLeft + "/5 Gaadiyaa";
+        "Wave " + state.currentWave.number + " · " + forecast + " · " + state.iru + " Iru · " + cartsLeft + "/5 Gaadiyaa";
     }
   }
 
   function togglePause() {
     if (state.phase !== "prep" && state.phase !== "wave") return;
+    cancelInput();
     state.paused = !state.paused;
     AudioFX.playPause(state.paused);
     syncOverlay();
@@ -3338,6 +3416,7 @@
   function openModal(modalEl, triggerBtn) {
     if (!modalEl) return;
     if (state.activeModalId) closeActiveModal();
+    cancelInput();
     state.activeModalId = modalEl.id;
     state.lastFocusedBeforeModal = triggerBtn || document.activeElement;
     if (state.phase === "prep" || state.phase === "wave") state.dialogPaused = true;
@@ -3437,6 +3516,7 @@
   let pointerDown = null;
 
   canvas.addEventListener("pointerdown", function (e) {
+    if (drag || e.isPrimary === false) return;
     if (e.button === 2) return;
     AudioFX.unlock();
     if (state.phase === "intro") { e.preventDefault(); skipIntro(); return; }
@@ -3444,6 +3524,7 @@
   });
 
   canvas.addEventListener("pointermove", function (e) {
+    if (drag || e.isPrimary === false) return;
     const pt = getCanvasPixelPoint(e.clientX, e.clientY);
     state.hoverPoint = pt;
     /* Smooth mouse-sweep collection over golden Iru orbs (extra joyful!) */
@@ -3464,7 +3545,8 @@
     if (cell) state.keyCursor.visible = false;
   });
 
-  canvas.addEventListener("pointerleave", function () {
+  canvas.addEventListener("pointerleave", function (e) {
+    if (drag || e.isPrimary === false) return;
     state.hoverCell = null;
     state.hoverPoint = { x: -1, y: -1 };
   });
@@ -3487,7 +3569,7 @@
   canvas.addEventListener("contextmenu", function (e) {
     e.preventDefault();
     if (state.selectedTool === "broom" || state.selectedTool === "udhali") {
-      selectTool("ruh");
+      selectTool(defaultDefender());
     }
   });
 
@@ -3529,7 +3611,7 @@
   function placeDragGhost(clientX, clientY) {
     if (!drag || !drag.ghost) return;
     drag.ghost.style.transform =
-      "translate(" + clientX + "px," + (clientY - dragLift()) + "px) translate(-50%, -50%)";
+      "translate3d(" + clientX + "px," + (clientY - dragLift()) + "px,0) translate(-50%, -50%)";
   }
 
   function dragPointOnBoard(clientX, clientY) {
@@ -3539,11 +3621,15 @@
   function startDrag(e) {
     const tool = drag.tool;
     drag.active = true;
+    state.dragTool = tool;
+    pointerDown = null;
+    state.keyCursor.visible = false;
+    if (e.isTrusted) drag.sourceEl.setPointerCapture(e.pointerId);
     drag.sourceEl.dispatchEvent(new Event("pointercancel"));
     selectTool(tool);
     const isTool = !PLANTS[tool];
     const art = isTool
-      ? drag.sourceEl.querySelector("svg, canvas")
+      ? drag.sourceEl.querySelector("img, svg, canvas")
       : drag.sourceEl.querySelector(".seed-portrait");
     drag.ghost = makeDragGhost(art, isTool);
     drag.sourceEl.classList.add("is-dragging");
@@ -3553,27 +3639,24 @@
 
   function updateDragHover(e) {
     const pt = dragPointOnBoard(e.clientX, e.clientY);
-    const inside = pt.x >= 0 && pt.y >= 0 && pt.x <= CFG.PIXEL_W && pt.y <= CFG.PIXEL_H;
+    const inside = pt.x >= -AG.VIEW.padL && pt.x <= CFG.PIXEL_W + AG.VIEW.padR &&
+      pt.y >= 0 && pt.y <= CFG.PIXEL_H;
     state.hoverPoint = inside ? pt : { x: -1, y: -1 };
-    state.hoverCell = inside ? W3D.screenToCell(pt.x, pt.y) : null;
-    if (state.hoverCell) state.keyCursor.visible = false;
-    const overTarget = state.selectedTool === "broom" ? inside : Boolean(state.hoverCell);
-    drag.ghost.classList.toggle("is-over-board", overTarget && !!PLANTS[drag.tool]);
+    const previous = drag.pointerType === "touch" ? drag.cell : null;
+    drag.cell = inside ? W3D.dragTarget(pt.x, pt.y, previous, drag.tool === "broom") : null;
+    state.hoverCell = drag.cell;
+    drag.ghost.classList.toggle("is-over-board", !!drag.cell);
+    return drag.cell;
   }
 
   function dropDrag(e) {
-    const pt = dragPointOnBoard(e.clientX, e.clientY);
-    const inside = pt.x >= 0 && pt.y >= 0 && pt.x <= CFG.PIXEL_W && pt.y <= CFG.PIXEL_H;
-    if (!inside || !boardIsLive()) return;
-    if (drag.tool === "broom") {
-      tryUseBroom(W3D.screenToRow(pt.y, pt.x));
-      return;
-    }
-    const cell = W3D.screenToCell(pt.x, pt.y);
+    if (!boardIsLive()) return;
+    const cell = updateDragHover(e);
     if (!cell) return;
     state.keyCursor.row = cell.row;
     state.keyCursor.col = cell.col;
-    if (drag.tool === "udhali") tryUproot(cell.row, cell.col);
+    if (drag.tool === "broom") tryUseBroom(cell.row);
+    else if (drag.tool === "udhali") tryUproot(cell.row, cell.col);
     else tryPlacePlant(cell.row, cell.col, drag.tool);
   }
 
@@ -3586,7 +3669,9 @@
       suppressClickEl = drag.sourceEl;
       if (drag.ghost) drag.ghost.remove();
       drag.sourceEl.classList.remove("is-dragging");
-      if (drag.pointerType !== "mouse") {
+      state.dragTool = null;
+      if (drag.sourceEl.hasPointerCapture(drag.id)) drag.sourceEl.releasePointerCapture(drag.id);
+      if (cancelled || drag.pointerType !== "mouse" || drag.tool === "broom") {
         state.hoverCell = null;
         state.hoverPoint = { x: -1, y: -1 };
       }
@@ -3595,7 +3680,8 @@
   }
 
   document.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (drag || e.isPrimary === false || e.button !== 0) return;
+    suppressClickEl = null;
     const el = e.target.closest && e.target.closest(".seed-card, #btn-broom, #btn-udhali");
     if (!el || el.disabled || !boardIsLive()) return;
     const tool = el.id === "btn-broom" ? "broom" : el.id === "btn-udhali" ? "udhali" : el.getAttribute("data-tool");
@@ -3605,6 +3691,7 @@
 
   window.addEventListener("pointermove", function (e) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (!boardIsLive()) return endDrag(null, true);
     if (!drag.active) {
       const need = drag.pointerType === "mouse" ? DRAG_START_PX : DRAG_START_TOUCH_PX;
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < need) return;
@@ -3621,9 +3708,16 @@
   window.addEventListener("pointercancel", function (e) {
     if (drag && e.pointerId === drag.id) endDrag(e, true);
   });
-  window.addEventListener("blur", function () { if (drag) endDrag(null, true); });
+  function cancelInput() {
+    pointerDown = null;
+    if (drag) endDrag(null, true);
+  }
+  window.addEventListener("lostpointercapture", function (e) {
+    if (drag && drag.id === e.pointerId && drag.sourceEl === e.target) cancelInput();
+  });
+  window.addEventListener("blur", cancelInput);
   /* Rotating the phone mid-drag cancels the drag instead of leaving a ghost stuck on screen. */
-  global.addEventListener("orientationchange", function () { if (drag) endDrag(null, true); });
+  global.addEventListener("orientationchange", cancelInput);
 
   /* A drag ends with a click on the packet it started from: swallow that one. */
   window.addEventListener("click", function (e) {
@@ -3717,7 +3811,7 @@
   if (btnSpeed) btnSpeed.addEventListener("click", function () { AudioFX.unlock(); cycleSpeed(); });
   syncSpeedUI();
   btnMute.addEventListener("click", function (e) {
-    AudioFX.toggle();
+    toggleSound();
     syncMuteUI();
     if (e.detail > 0) canvas.focus({ preventScroll: true });
   });
@@ -3725,7 +3819,7 @@
   if (btnPauseRestart) btnPauseRestart.addEventListener("click", function () { resetGame(true); });
   if (btnPauseMute) {
     btnPauseMute.addEventListener("click", function () {
-      AudioFX.toggle();
+      toggleSound();
       syncMuteUI();
     });
   }
@@ -3829,7 +3923,7 @@
       }
     }
     if (lower === "p" && (state.phase === "prep" || state.phase === "wave")) { e.preventDefault(); togglePause(); return; }
-    if (lower === "m") { e.preventDefault(); AudioFX.toggle(); syncMuteUI(); return; }
+    if (lower === "m") { e.preventDefault(); toggleSound(); syncMuteUI(); return; }
     if (lower === "t") { e.preventDefault(); cycleSpeed(); return; }
     if (lower === "f") { e.preventDefault(); openModal(modalAlmanac, btnAlmanac); return; }
     if (key === "Escape") {
@@ -3892,6 +3986,7 @@
 
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && (state.phase === "prep" || state.phase === "wave") && !state.paused) {
+      cancelInput();
       state.paused = true;
       syncOverlay();
       syncHUD();
@@ -3947,6 +4042,7 @@
 
   buildAlmanacUI();
   buildChooserUI();
+  try { AudioFX.enabled = global.localStorage.getItem("ag-muted") !== "1"; } catch (_e) {}
   syncMuteUI();
   resetGame(false);
 

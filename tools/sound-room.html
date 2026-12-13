@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atoll Garden • Sound Room</title>
+<style>
+@font-face{font-family:Fraunces;src:url('../assets/fraunces-latin.woff2')}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#081b20;--panel:#102a30;--line:#284249;--ink:#f8f3df;--muted:#a0bab9;--a:#ffc080;--b:#64dfc4}
+body{background:radial-gradient(ellipse at 78% -25%,#19414a,transparent 53%),var(--bg);margin:0;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:1210px;margin:auto;padding:0 26px 24px}
+header,.split,.row,.nav,.bar,footer{display:flex;align-items:center;gap:10px}
+header,.split,footer{justify-content:space-between}
+header{padding:21px 0}
+.logo{display:flex;align-items:center;gap:15px}
+h1,h2,p,h3{margin:0}
+h1,h2,h3{font:normal 33px/1.13 Fraunces,Georgia,serif;letter-spacing:-1px}
+h2{font-size:clamp(25px,2.6vw,37px);overflow-wrap:anywhere}
+h3{font-size:24px}
+small,.cap{font:700 11px/1.45 ui-monospace,monospace;letter-spacing:1.45px;text-transform:uppercase;color:var(--muted)}
+.cap{color:var(--b)}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:10px;background:#153239;border:1px solid #36535a;padding:10px 13px}
+button,select{cursor:pointer;font-weight:600;touch-action:manipulation}
+button:hover,select:hover{background:#24464b}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:auto}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+button,select{min-height:42px}
+button.primary{background:var(--b);color:#09252b;border-color:transparent}
+button.primary:hover{background:#96f1dc}
+input,textarea{background:#0a2026;width:100%}
+textarea{resize:vertical;display:block;min-height:66px}
+input[type=range]{width:105px;padding:0;accent-color:var(--b)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--b);margin:0}
+label{cursor:pointer}
+.muted,p,footer,.status{color:var(--muted);font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(275px,31%) minmax(0,1fr);gap:18px}
+.panel,dialog{background:var(--panel);border:1px solid var(--line);border-radius:19px}
+aside{display:flex;flex-direction:column;overflow:hidden;min-height:570px;max-height:max(670px,calc(100vh - 151px))}
+.filters{padding:19px 16px 15px;display:grid;gap:11px}
+.filters .row{gap:7px}
+.filters select{font-size:14px;padding:8px;min-width:0;flex:1}
+#list{overflow:auto;scrollbar-color:#36535a transparent;scrollbar-width:thin;border-top:1px solid var(--line);overscroll-behavior:contain}
+.entry{display:flex;border:0;border-bottom:1px solid var(--line);border-radius:0;align-items:center;gap:10px;padding:13px 14px;text-align:left;background:none;width:100%;font-size:14px}
+.entry[aria-current=true]{background:#1b4244;box-shadow:inset 3px 0 var(--b)}
+.num,.dur,#count,#playing{font:12px ui-monospace,monospace;color:var(--muted)}
+.entry .text{flex:1}
+.entry b{color:var(--a)}
+.entry i{color:var(--b);font-style:normal}
+.entry em{color:#ff997e;font-size:12px;font-style:normal}
+.deck{padding:23px 25px}
+.nav{gap:6px}
+.nav button{padding:6px 12px;font-size:18px}
+#detail{margin:7px 0 18px;min-height:20px}
+.takes{display:grid;gap:10px}
+.take{display:flex;position:relative;gap:16px;align-items:center;padding:14px 16px;background:#0a2026;border:1px solid var(--line);border-radius:14px;color:var(--a)}
+.take.b{color:var(--b)}
+.take.active{border-color:currentColor}
+.take button{flex-shrink:0;border:0;width:47px;height:47px;background:currentColor;border-radius:50%;display:grid;place-items:center;padding:0}
+.take svg{fill:#10272a;width:18px;margin-left:3px}
+.take strong{display:block;font-size:15px;width:89px}
+.take .dur{display:block;margin-top:4px}
+canvas{min-width:0;flex:1;width:100%;height:57px;cursor:pointer}
+.bar{flex-wrap:wrap;margin:14px 0 19px}
+.bar label{margin-left:auto}
+#playing{white-space:normal}
+.pick{display:flex;gap:8px;margin:10px 0 14px}
+.pick button{flex:1;font-size:14px}
+#keepA[aria-pressed=true]{background:var(--a);color:var(--bg)}
+#keepB[aria-pressed=true]{background:var(--b);color:var(--bg)}
+#fix[aria-pressed=true]{color:#ffb097;border-color:currentColor}
+.feedback{padding-top:15px;border-top:1px solid var(--line)}
+#undo{background:none;border:0;color:var(--muted);padding:0 5px;min-height:28px;font-size:13px}
+.scenes{margin-top:14px;padding:16px 22px;display:flex;align-items:center;flex-wrap:wrap;gap:12px;background:linear-gradient(110deg,#15383b,#112b30)}
+.scenes select{flex:1;min-width:170px;width:100%}
+#sceneStatus{width:100%;font-size:13px}
+footer{padding:13px 2px;flex-wrap:wrap}
+dialog{color:var(--ink);width:min(540px,94%);padding:23px}
+dialog::backdrop{background:#030e12bb}
+dialog p{margin:15px 0}
+dialog .row{flex-wrap:wrap}
+dialog textarea{margin-top:15px}
+#game{color:var(--b);text-decoration:none;font-weight:bold}
+#progress{height:4px;background:#31484b;border-radius:4px;overflow:hidden}
+#progress span{display:block;background:var(--b);height:4px}
+@media(max-width:970px){main{padding:0 14px 20px}.layout{gap:12px}.deck{padding:16px}.take{padding:11px;gap:10px}.bar{gap:7px}.bar button{padding:10px}.pick button{padding:8px}.scenes{padding:15px}.logo svg{width:50px}.scenes .cap{width:100%}#playing{order:3}.volume{display:none}}
+@media(max-width:740px){.layout{display:flex;flex-direction:column-reverse}aside{min-height:300px;max-height:510px}header{padding:14px 0}.logo{gap:8px}h1{font-size:25px}.logo svg{width:43px;height:43px}.logo small{font-size:10px}header button{font-size:13px;padding:8px}main{padding:0 10px 20px}.deck{padding:14px 12px}.take strong{width:79px;font-size:14px}.take button{width:42px;height:42px}.take{gap:8px;padding:9px}.take canvas{height:47px}.bar{margin:12px 0}.bar label{font-size:13px}.bar button{font-size:14px}.pick{gap:6px}.pick button{font-size:13px}#detail{margin:5px 0 12px}.scenes{margin-top:10px;gap:9px}.scenes select{min-width:100%}.scenes button{flex:1}.scenes .row{width:100%}.entry{padding:14px}.nav button{min-width:40px}.split{gap:6px}input,textarea,select{font-size:16px}.filters select{font-size:16px}}
+#browse{display:none}
+@media(min-width:971px){.deck{padding:17px 22px}.take{padding:11px 14px}.bar{margin:12px 0}.scenes{margin-top:12px}.pick{margin:7px 0 11px}header{padding:14px 0}}
+@media(max-width:740px){#browse{display:block;font-size:14px}.volume{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">
+<svg viewBox="0 0 68 68" width="60" height="60" aria-hidden="true"><defs><clipPath id="sun"><circle cx="34" cy="34" r="32"/></clipPath></defs><g clip-path="url(#sun)"><circle cx="34" cy="34" r="32" fill="#ffc080"/><path fill="#ef8857" d="M0 29H68V68H0Z"/><path fill="#123339" d="M0 43Q14 35 24 39Q26 23 20 15Q30 22 28 39Q40 39 68 48V68H0Z"/><path fill="#123339" d="M22 18Q9 8 1 23Q13 17 22 18Q8 18 9 32Q15 22 22 18Q26 9 17 4Q28 4 25 16Q36 5 44 14Q33 13 25 18Q40 13 42 27Q33 19 22 18Z"/><path fill="none" stroke="#64dfc4" stroke-width="3.4" stroke-linecap="round" d="M0 47Q10 41 21 47T43 47T66 47M0 55Q10 49 21 55T43 55T66 55M0 63Q10 57 21 63T43 63T66 63"/></g></svg>
+<div><small>Atoll Garden</small><h1>Sound Room</h1></div>
+</div>
+<div class="row"><label class="row volume muted">Volume <input type="range" id="volume" min="0" max="1" step=".01" value=".82"></label><button id="review">My mix</button></div>
+</header>
+<div class="layout">
+<aside class="panel" id="library">
+<div class="filters">
+<div class="split"><h3>Cue list</h3><span id="count"></span></div>
+<div id="progress"><span></span></div>
+<input id="search" type="search" placeholder="Search sounds…" aria-label="Search sounds">
+<div class="row"><select id="group" aria-label="Category"><option value="">All groups</option></select><select id="filter" aria-label="Decision"><option value="">All sounds</option><option value="open">Undecided</option><option value="A">Original</option><option value="B">New</option><option value="fix">Needs work</option></select></div>
+</div>
+<div id="list"></div>
+</aside>
+<div>
+<section class="panel deck">
+<div class="split"><span id="category" class="cap"></span><div class="nav"><button id="browse">All cues</button><button id="prev" aria-label="Previous cue">←</button><button id="next" aria-label="Next cue">→</button></div></div>
+<h2 id="title"></h2><p id="detail"></p>
+<div class="takes">
+<div class="take" id="trackA"><button id="listenA" aria-label="Play original"><svg viewBox="0 0 16 18"><path d="M1 1L15 9L1 17Z"/></svg></button><div><strong>A &nbsp;Original</strong><span class="dur" id="durA"></span></div><canvas id="waveA" aria-label="Original waveform. Tap to seek"></canvas></div>
+<div class="take b" id="trackB"><button id="listenB" aria-label="Play new"><svg viewBox="0 0 16 18"><path d="M1 1L15 9L1 17Z"/></svg></button><div><strong>B &nbsp;New</strong><span class="dur" id="durB"></span></div><canvas id="waveB" aria-label="New waveform. Tap to seek"></canvas></div>
+</div>
+<div class="bar">
+<button id="pair" class="primary"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path fill="currentColor" d="M1 0L11 6L1 12Z"/></svg> &nbsp;Play A → B</button><button id="stop">■ &nbsp;Stop</button>
+<label class="row muted" title="Match approximate loudness for solo comparisons only"><input id="match" type="checkbox" checked>Match levels</label>
+</div>
+<div class="feedback">
+<div class="split"><small>Keep in my mix</small><button id="undo">Clear choice</button></div>
+<div class="pick"><button id="keepA">A &nbsp; Original</button><button id="keepB">B &nbsp; New</button><button id="fix">⚑ &nbsp;Needs work</button></div>
+<textarea id="note" rows="2" aria-label="Feedback for this sound" placeholder="What should change? Leave a note for this sound…"></textarea>
+</div>
+</section>
+<section class="panel scenes">
+<span class="cap">In context</span><select id="scene" aria-label="Battle scene"></select>
+<div class="row"><button id="sceneA"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path fill="currentColor" d="M1 0L11 6L1 12Z"/></svg> A</button><button id="sceneB"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path fill="currentColor" d="M1 0L11 6L1 12Z"/></svg> B</button><button id="sceneMix"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path fill="currentColor" d="M1 0L11 6L1 12Z"/></svg> My mix</button></div>
+<div class="muted" id="sceneStatus" role="status"></div>
+</section>
+</div>
+</div>
+<footer><a style="color:var(--b)" href="listen.html">Simple player</a><a style="color:var(--b)" href="atoll-review.mp3">MP3</a><span id="saveState"></span><span id="playing" role="status"></span><a id="game" target="_blank" hidden>Play game with my mix →</a></footer>
+</main>
+<dialog id="mix"><div class="split"><h3>My mix</h3><button id="close">Close</button></div>
+<p id="summary"></p><p>Undecided cues use B. You can keep either version and still flag it for changes. Copy your review into chat or save a file to bring it to another browser.</p>
+<div class="row"><button class="primary" id="copy">Copy review</button><button id="export">Save JSON</button><button id="import">Load JSON</button><input hidden type="file" accept="application/json,.json" id="file"></div>
+<textarea readonly rows="7" id="report" aria-label="Review text"></textarea><p id="message" role="status"></p>
+<div class="row"><button id="allA">Keep all A</button><button id="allB">Keep all B</button><button id="reset">Clear choices</button></div>
+</dialog>
+<script src="../src/audio.js"></script>
+<script src="../src/sound-bank.js"></script>
+<script data-preview src="../src/sound.js"></script>
+<script src="sound/preview.js"></script>
+<script src="sound/room.js"></script>
+</body></html>

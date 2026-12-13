@@ -1,31 +1,34 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Atoll Garden rig gallery</title>
+<!DOCTYPE html><html><head><base href="../"><meta charset="utf-8"><title>Atoll Garden rig gallery</title>
 <style>body{margin:0;background:#1d1f1b;color:#f3e6c8;font:14px system-ui,sans-serif}canvas{display:block}</style></head>
 <body><canvas id="c"></canvas>
 <!-- Add each new plant file here: after rig-kit.js, before rig.js -->
-<script src="../src/data.js"></script>
-<script src="../src/rig-kit.js"></script>
-<script src="../src/paint-rig.js"></script>
-<script src="../src/rigs/ruh.js"></script>
-<script src="../src/ruh-acting.js"></script>
-<script src="../src/rigs/mirus.js"></script>
-<script src="../src/rigs/dhunburi.js"></script>
-<script src="../src/rigs/mirihi.js"></script>
-<script src="../src/rigs/kashikeyo.js"></script>
-<script src="../src/kashikeyo-acting.js"></script>
-<script src="../src/rigs/bilamagu.js"></script>
-<script src="../src/rigs/banbukeyo.js"></script>
-<script src="../src/banbukeyo-acting.js"></script>
-<script src="../src/rigs/kaashi.js"></script>
-<script src="../src/kaashi-acting.js"></script>
-<script src="../src/rig.js"></script>
-<script src="../src/spirit-rigs/kuda_fureytha.js"></script>
-<script src="../src/spirit-rigs/santhi_mariyambu.js"></script>
-<script src="../src/spirit-rigs/kashi_handi.js"></script>
-<script src="../src/spirit-rigs/vigani.js"></script>
-<script src="../src/spirit-rigs/foolhu_dhigu_handi.js"></script>
-<script src="../src/spirit-rigs/safaru_kaiydha.js"></script>
-<script src="../src/spirit-rigs/bodu_fureytha.js"></script>
-<script src="../src/spirits.js"></script>
+<script src="src/data.js"></script>
+<script src="src/rig-kit.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/mirus-fx.js"></script>
+<script src="src/paint-rig.js"></script>
+<script src="src/rigs/ruh.js"></script>
+<script src="src/ruh-acting.js"></script>
+<script src="src/rigs/mirus.js"></script>
+<script src="src/rigs/dhunburi.js"></script>
+<script src="src/rigs/garden-study.js"></script>
+<script src="src/rigs/mirihi.js"></script>
+<script src="src/rigs/kashikeyo.js"></script>
+<script src="src/kashikeyo-acting.js"></script>
+<script src="src/rigs/bilamagu.js"></script>
+<script src="src/rigs/banbukeyo.js"></script>
+<script src="src/banbukeyo-acting.js"></script>
+<script src="src/rigs/kaashi.js"></script>
+<script src="src/kaashi-acting.js"></script>
+<script src="src/rig.js"></script>
+<script src="src/spirit-rigs/kuda_fureytha.js"></script>
+<script src="src/spirit-rigs/santhi_mariyambu.js"></script>
+<script src="src/spirit-rigs/kashi_handi.js"></script>
+<script src="src/spirit-rigs/vigani.js"></script>
+<script src="src/spirit-rigs/foolhu_dhigu_handi.js"></script>
+<script src="src/spirit-rigs/safaru_kaiydha.js"></script>
+<script src="src/spirit-rigs/bodu_fureytha.js"></script>
+<script src="src/spirits.js"></script>
 <script>
 /* Rig gallery. Open as is: every rig's demo poses (big) + a true-size lineup on the yard colour,
    with the agreed heights (Mirihi = 42 px) drawn as tick marks.
@@ -37,7 +40,9 @@ const c = document.getElementById("c"), g = c.getContext("2d");
 const ids = ORDER.filter(id => AG.RIGS[id]);
 function yard(w, h) { g.fillStyle = "#8b6a54"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,236,200,.07)"; for (let y = 60; y < h; y += 90) g.fillRect(0, y, w, 5); }
 function shadow(x, y, r) { g.fillStyle = "rgba(40,25,15,.33)"; g.beginPath(); g.ellipse(x, y, r, r * 0.24, 0, 0, 7); g.fill(); }
-if (q.get("loop")) {
+if (q.has("lab")) {
+  const script = document.createElement("script"); script.src = "tools/motion-lab.js"; document.body.append(script);
+} else if (q.get("loop")) {
   const id = q.get("loop"), def = AG.RIGS[id]; c.width = 720; c.height = 420;
   window.frame = function (t) {
     yard(720, 420); const L = t % 3.2, pose = def.loop ? def.loop(L) : {};

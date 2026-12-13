@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kattala · Atoll Garden</title>
+<style>
+@font-face{font-family:F;src:url(../assets/fraunces-latin.woff2)}
+body{background:#f8f1df;color:#223c31;font:16px system-ui;margin:0 auto;width:min(1040px,96%);padding:24px 0}h1,h2{font-family:F,Georgia;margin:6px 0}h1{font-size:34px}small{font-weight:bold;color:#98472e;letter-spacing:2px}main{display:flex;gap:12px;margin:18px 0}article{background:#fffbee;border:1px solid #dfcfaa;border-radius:16px;text-align:center;padding:18px 0;width:50%}canvas{width:100%;display:block}a,button{display:inline-block;color:white;background:#27483a;border:0;border-radius:9px;padding:12px 18px;text-decoration:none;font:600 15px system-ui;cursor:pointer}button{float:right}footer a{background:none;color:#27483a;text-decoration:underline}p{margin:0 0 12px}@media(max-width:680px){main{flex-direction:column}article{width:100%}h1{font-size:25px}}
+</style>
+<button id="toggle">Pause</button><small>ATOLL GARDEN</small><h1>Kattala · Two warning signals</h1>
+<main><article><small>01</small><h2>Ember bud</h2><canvas width="960" height="700"></canvas><a href="../index.html?study=both&signal=bud">Play Ember bud</a></article>
+<article><small>02</small><h2>Reef cap</h2><canvas width="960" height="700"></canvas><a href="../index.html?study=both&signal=cap">Play Reef cap</a></article></main>
+<footer>Both cost 25 Iru and arm in 8 seconds. <a href="../index.html?study=both&signal=original">Play original Kattala</a></footer>
+<script src="../src/data.js"></script><script src="../src/rig-kit.js"></script><script src="../src/motion.js"></script><script src="../src/rigs/garden-study.js" data-study="both"></script>
+<script>
+const views=document.querySelectorAll("canvas"),toggle=document.querySelector("button");
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches, time=0, last=0, frame;
+function paint(now){
+ if(last && playing)time+=Math.min(.05,(now-last)/1000);
+ last=now;
+ views.forEach((canvas,i)=>{
+ const c=canvas.getContext('2d');c.clearRect(0,0,960,700);
+ for(const [x,cooldown,label] of [[236,6,'Buried'],[724,0,'Ready']]){
+ const actor={signal:i?'cap':'bud',cooldown,bobPhase:1};
+ const rig=AtollGarden.RIGS.kattala;
+ rig.draw(c,x,456,10,actor,time,!playing);
+ c.textAlign="center";c.font="bold 30px system-ui";c.fillStyle="#724931";c.fillText(label,x,530);
+ rig.draw(c,x,672,2.45,actor,time,!playing);
+ }});
+ toggle.textContent=playing?'Pause':'Play motion';
+ if(playing)frame=requestAnimationFrame(paint);
+}
+toggle.onclick=()=>{cancelAnimationFrame(frame);playing=!playing;last=0;paint(0)};paint(0);
+</script></html>

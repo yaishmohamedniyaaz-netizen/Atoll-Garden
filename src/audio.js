@@ -99,6 +99,7 @@
         dry.connect(verb); verb.connect(wet); wet.connect(comp);
         comp.connect(master); master.connect(ac.destination);
         this.bus = dry;
+        this.master = master;
       } catch (_err) {
         this.bus = ac.destination;
       }
@@ -317,6 +318,14 @@
       /* the hard woody tip knocking into a spirit */
       this.tone(380, 190, 0.07, "triangle", 0.06, 0);
       this.noiseBurst(0.05, 2600, 1.5, 0.04, 0);
+    },
+
+    playReefPop: function () {
+      if (!this.canPlay("reefPop", 0.08)) return;
+      this.boduBeruBeat(95, 0.17, 0);
+      this.noiseBurst(0.23, 1150, 0.8, 0.13, 0);
+      this.tone(230, 54, 0.17, "triangle", 0.11, 0);
+      this.tone(480, 970, 0.13, "sine", 0.036, 0.07);
     },
 
     playDhunburiPop: function () {

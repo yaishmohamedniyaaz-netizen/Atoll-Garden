@@ -44,6 +44,15 @@ async function setUp({ send, nav, evaluate, tap, tapEl }, url, type, extraSpirit
   await tapEl("#btn-start-game", true);
   await evaluate("stepBoard(5); for (let i = 0; i < 3 && document.querySelector('.app-shell.is-intro'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); stepBoard(i < 2 ? 12 : 260); } stepBoard(150)");
 
+  // The fixed RAF clock skips the intro, but CSS slides the dock in on real time.
+  // Wait for its finite transitions before measuring the first touch target.
+  await evaluate(`(async () => {
+    const dock = document.querySelector(".seed-dock");
+    dock.getBoundingClientRect();
+    await Promise.all(dock.getAnimations({ subtree: true })
+      .filter(a => a instanceof CSSTransition)
+      .map(a => a.finished.catch(() => {})));
+  })()`);
   for (const [type, col] of [["ruh", 1], ["kashikeyo", 4]]) {
     await tapEl(`[data-tool="${type}"]`, true);
     const point = await evaluate(`(() => {

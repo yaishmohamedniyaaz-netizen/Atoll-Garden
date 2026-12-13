@@ -1,7 +1,7 @@
 /* Runtime for paint2rig modules. The vector paths are painted once per moving piece. */
 (function (global) {
   "use strict";
-  const { RigKit } = global.AtollGarden;
+  const { RigKit, Motion } = global.AtollGarden;
   const { clamp01, blink } = RigKit;
   const density = 4;
   const idleDensity = 2;
@@ -47,6 +47,7 @@
       ctx.restore();
     }
 
+    layer.decorate?.(ctx);
     const flash = document.createElement("canvas");
     flash.width = width;
     flash.height = height;
@@ -59,7 +60,7 @@
   }
 
   // Spirit combat tints use the same colours as the pixel atlas (sprites.js addCombatTints).
-  const TINTS = { burn: "rgba(255,110,42,0.45)", chill: "rgba(125,230,145,0.44)" };
+  const TINTS = { ash: "#312332", burn: "rgba(255,110,42,0.45)", chill: "rgba(125,230,145,0.44)" };
   function tintedTile(tile, kind) {
     if (kind === "flash") return tile.flash;
     return tile.tints[kind] ||= (() => {
@@ -75,10 +76,12 @@
     })();
   }
 
-  function actionAmount(action, pl) {
+  function actionAmount(id, action, pl) {
     if (!action || !(pl[action.timer] > 0) || pl[action.timer] > action.duration) return 0;
     const p = clamp01(1 - pl[action.timer] / action.duration);
     if (action.mode === "countdown") return p * p;
+    const timing = Motion.action(id, p);
+    if (timing !== null) return timing;
     // Anticipate, snap past rest, and settle to rest at timer expiry.
     if (p < 0.2) return -0.35 * Math.sin(p / 0.2 * Math.PI / 2);
     if (p < 0.4) return -0.35 + 1.35 * RigKit.easeOut((p - 0.2) / 0.2);
@@ -87,6 +90,9 @@
 
   function registerPainting(config, art) {
     const { id, name, height, action, kind, hitBlink = 1 } = config;
+    // A study can substitute independent pieces before the lazy cache is built.
+    const variant = global.AtollGarden.paintVariants?.[id];
+    if (variant) art = variant(art);
     const { scale, ground, box } = art;
     const AGX = global.AtollGarden;
     const look = kind === "spirit" ? SPIRIT_LOOK : Object.assign({}, PLANT_LOOK, AGX.PLANT_IDLE && AGX.PLANT_IDLE[id]);
@@ -107,12 +113,12 @@
       demo.push({ label: "Damage · " + Math.round(threshold * 100) + "% HP", pose: { hp: threshold - 0.01, maxHp: 1 }, t: 0.6 });
     }
 
-    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0, tint = null, swayGain = look.sway, hide = null, alpha = 1, grow = null }) {
+    function paint(ctx, x, y, size, { idle, phase, hp = 1, open = 1, hit = 0, amount = 0, motion, t = 0, tint = null, swayGain = look.sway, hide = null, alpha = 1, grow = null, recoil = 0 }) {
       const body = motion?.body || action?.body || {};
       /* ownBody: the driver places the body itself (Kuda plants its feet by solving its legs against it). */
       const own = Boolean(motion?.ownBody);
       const breath = idle && !own ? look.breath * Math.sin(phase * 2) : 0;
-      const shake = (body.shake || 0) * Math.sin(t * 53) * amount;
+      const shake = (idle ? body.shake || 0 : 0) * Math.sin(t * 53) * amount;
       const tilt = idle && !own ? look.tilt * Math.sin(phase) : 0;
       ctx.save();
       if (alpha < 1) ctx.globalAlpha *= alpha;
@@ -120,9 +126,9 @@
       ctx.scale(size, size);
       ctx.imageSmoothingEnabled = true;
       ctx.translate((body.x || 0) * amount + shake, (body.y || 0) * amount);
-      ctx.rotate(tilt + (body.angle || 0) * amount + shake * 0.035);
-      ctx.scale(1 + breath + (hit ? 0.045 : 0) + (body.sx || 0) * amount,
-        1 - breath - (hit ? 0.06 : 0) + (body.sy || 0) * amount);
+      ctx.rotate(-0.089 * recoil + tilt + (body.angle || 0) * amount + shake * 0.035);
+      ctx.scale(1 + breath + 0.074 * recoil + (body.sx || 0) * amount,
+        1 - breath - 0.095 * recoil + (body.sy || 0) * amount);
 
       const hidden = [];
       const transforms = [];
@@ -169,19 +175,21 @@
       ctx.restore();
     }
 
-    let idleFrames;
+    const idleFrames = new Array(idleSteps);
     function drawIdle(ctx, x, y, size, phase) {
       // Keep the common board pose to one blit. Preview zooms and actions still use the individual parts.
-      idleFrames ||= Array.from({ length: idleSteps }, (_, i) => {
+      const step = Math.round(phase * idleSteps / circle);
+      const i = (step % idleSteps + idleSteps) % idleSteps;
+      // Bake only the requested pose, never all 48 frames on the first placement.
+      if (!idleFrames[i]) {
         const frame = document.createElement("canvas");
         frame.width = (box.w + idlePad * 2) * idleDensity;
         frame.height = (box.h + idlePad * 2) * idleDensity;
         paint(frame.getContext("2d"), (box.ax + idlePad) * idleDensity, (box.ay + idlePad) * idleDensity, idleDensity,
           { idle: true, phase: i * circle / idleSteps });
-        return frame;
-      });
-      const step = Math.round(phase * idleSteps / circle);
-      const frame = idleFrames[(step % idleSteps + idleSteps) % idleSteps];
+        idleFrames[i] = frame;
+      }
+      const frame = idleFrames[i];
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(frame, x - (box.ax + idlePad) * size, y - (box.ay + idlePad) * size, (box.w + idlePad * 2) * size, (box.h + idlePad * 2) * size);
@@ -194,7 +202,7 @@
     }
 
     RigKit.register(id, {
-      name: name || id,
+      name: variant ? AGX.PLANT_DEFS[id].name : name || id,
       height,
       box,
       demo,
@@ -240,8 +248,8 @@
       draw(ctx, x, y, size, pl, t, quiet, hit) {
         const rest = pl.paintRest === true;
         const idle = !quiet && !rest;
-        const phase = t * 1.7 * look.rate + (pl.bobPhase || 0) * 2.3;
-        const timerAmount = rest ? 0 : actionAmount(action, pl);
+        const phase = Motion.phase(id, t, pl.bobPhase || 0, look.rate);
+        const timerAmount = rest ? 0 : actionAmount(id, action, pl) || Motion.prepare(id, pl, quiet);
         const motion = !rest && this.action?.(pl, t, quiet, timerAmount);
         if (motion?.hide) return;
         const amount = (motion?.amount ?? timerAmount) * (quiet ? (motion?.quietGain ?? 0.38) : 1);
@@ -262,14 +270,16 @@
           drawIdle(ctx, x, y, size, phase);
           return;
         }
-        paint(ctx, x, y, size, { idle, phase, hp, open: Math.min(open, motion?.open ?? 1, hit ? hitBlink : 1), hit, amount, motion, t, hide, grow });
+        // Recoil settles around the root. Heavy plants yield less.
+        const recoil = hit && !quiet ? Motion.smooth(pl.hitFlash / 0.14) / Motion.profile(id).weight : 0;
+        paint(ctx, x, y, size, { idle, phase, hp, recoil, open: Math.min(open, motion?.open ?? 1, hit ? hitBlink : 1), hit, amount, motion, t, hide, grow });
       }
     });
   }
 
   /* Spirits (the "zombies") share the painted runtime. Their motion comes from game state
      through AG.SPIRIT_DRIVERS[id] (src/spirits.js); they live apart from the plant registry. */
-  const spiritTints = ["flash", "burn", "chill"];
+  const spiritTints = ["flash", "burn", "chill", "ash"];
   function registerSpirit(id, name, height, box, paint, layers, scale, ground) {
     const AG = global.AtollGarden;
     const hasEyes = layers.some(layer => layer.blink);
@@ -281,9 +291,9 @@
       layers,
       /* e is the game's spirit object. tintKind overrides the state-derived tint (used by previews). */
       draw(ctx, x, y, size, e, t, quiet = false, tintKind) {
-        const driver = AG.SPIRIT_DRIVERS?.[id];
+        const driver = AG.SPIRIT_DRIVERS?.[id] || AG.defaultSpiritDriver;
         const motion = driver ? driver.pose(e, t, quiet) : { body: {}, parts: {} };
-        const tint = tintKind || (e.hitFlash > 0 ? "flash" : e.burnTimer > 0 && (Math.floor(t * 10) & 1) ? "burn" : e.slowTimer > 0 ? "chill" : null);
+        const tint = tintKind || (e.hitFlash > 0 ? "flash" : e.burnTimer > 0 && (quiet || (Math.floor(t * 5) & 1)) ? "burn" : e.slowTimer > 0 ? "chill" : null);
         const open = hasEyes && !e.paintRest ? blink(t + (e.animSeed || 0) * 0.37, e, 3.9, quiet) : 1;
         paint(ctx, x, y, size, {
           idle: !quiet, phase: motion.phase ?? t * 3, open, amount: 1, motion, t, tint: spiritTints.includes(tint) ? tint : null,

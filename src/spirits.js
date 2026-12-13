@@ -6,7 +6,7 @@
   "use strict";
   const AG = global.AtollGarden || (global.AtollGarden = {});
   const PI = Math.PI;
-  const ATTACK = 0.28;
+  const Motion = AG.Motion;
 
   const mix = (a, b) => {
     const out = { ...a };
@@ -20,14 +20,15 @@
   function makePose(spec, extra) {
     return function pose(e, t, quiet) {
       const m = { body: {}, parts: {}, alpha: 1, swayGain: spec.sway ?? 2.2, afterPart: e.paintAfterPart };
-      if (quiet || e.paintRest) { m.swayGain = 0; return m; }
+      if (quiet || e.paintRest) { m.swayGain = 0; Motion.defeat(m, e, true); return m; }
+      const feel = Motion.profile(e.type);
       const stunned = e.stunTimer > 0;
       /* Gait. In the game the step phase comes from distance walked (e.walkDist, in tiles), so feet keep
          pace with the ground and stop when the spirit stops. Previews without game state step on a clock. */
       const inGame = e.walkDist !== undefined;
       const base = Math.max(0.05, e.speed || 0.4);
       const speed = inGame ? (e.gaitSpeed || 0) : base;
-      const walk = stunned ? 0 : Math.min(1, speed / (base * 0.45));
+      const walk = stunned ? 0 : Math.min(1, speed / (base * 0.45)) * (1 - Motion.smooth((e.dying || 0) * 4));
       const run = stunned ? 0 : Math.max(spec.runner ? 0.55 : 0, Math.min(1, (speed / base - 1.35) / 0.9));
       const stepLen = spec.stepLen ?? 0.3;
       const ph = inGame
@@ -39,7 +40,7 @@
         ph, step, walk, run,
         /* s: signed stride, -1..1, already zero when standing or stunned. */
         s: walk * Math.sin(ph),
-        a: e.attackAnim > 0 ? Math.sin(PI * (1 - Math.min(1, e.attackAnim / ATTACK))) : 0,
+        a: Motion.contact(e, feel),
         dying: e.dying || 0
       };
       const bob = (spec.bob ?? 1.4) * (1 + 0.9 * run);
@@ -56,20 +57,16 @@
       if (stunned) m.body.angle += 0.05 * Math.sin(t * 26);
       if (e.hitFlash > 0) {
         const h = Math.min(1, e.hitFlash / 0.16);
-        const punch = h * h;
+        const force = (e.hitPower || 1) / feel.weight;
+        const punch = h * h * force;
         m.body.sx += 0.09 * punch;
         m.body.sy -= 0.11 * punch;
-        m.body.x += 4.2 * h;
+        m.body.x += 4.2 * h * force;
         m.body.y -= 1.4 * Math.sin(h * Math.PI);
-        m.body.angle += 0.14 * h;
+        m.body.angle += 0.14 * h * force;
       }
       if (extra) extra(e, t, m, ctx);
-      if (ctx.dying) {
-        // Defeat: tip back, sink and fade. The game has already removed the spirit; world3d draws this ghost.
-        const d = ctx.dying;
-        m.alpha = Math.max(0, 1 - d * d);
-        m.body.angle += 0.5 * d; m.body.y += 3.5 * d; m.body.sy -= 0.25 * d; m.body.x += 4 * d;
-      }
+      Motion.defeat(m, e, false);
       return m;
     };
   }
@@ -78,7 +75,7 @@
 
   const DRIVERS = {};
   const demoBase = [
-    { label: "Attack", pose: { attackAnim: 0.14 }, t: 1 },
+    { label: "Attack", pose: { attackAnim: Motion.release }, t: 1 },
     { label: "Hit", pose: { hitFlash: 0.1 }, t: 1.1 },
     { label: "Chilled", pose: { slowTimer: 1 }, t: 1.3 },
     { label: "Defeat", pose: { dying: 0.55 }, t: 1.1 }
@@ -942,6 +939,8 @@
   };
 
   AG.SPIRIT_DRIVERS = DRIVERS;
+  AG.defaultSpiritDriver = { pose: makePose({}), demo: demoBase };
+  AG.registerSpiritDriver = def;
   AG.SPIRIT_POSE_TOOLS = { bendAt, ride, layerPivot };   /* for the pose test page */
 
   const DEFAULTS = {
