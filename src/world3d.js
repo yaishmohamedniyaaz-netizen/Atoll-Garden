@@ -651,13 +651,17 @@
      ground plane in true perspective. The image spans world x -0.5..8.5 and
      z -0.2..6.45; its soft transparent margin melts into the backdrop's sand. */
   const GROUND_TEX = { x0: -0.5, x1: 8.5, z0: -0.2, z1: 6.45, img: null, ok: false };
-  (function loadGroundTexture() {
+  AG.loadGroundTexture = function () {
     if (typeof Image === "undefined") return;
     const img = new Image();
-    img.onload = function () { GROUND_TEX.ok = true; sandCache.key = ""; };
-    img.src = AG.reefSand || "art/ground/courtyard-sand.png";
+    img.onload = function () {
+      if (GROUND_TEX.img === img) { GROUND_TEX.ok = true; sandCache.key = ""; }
+    };
+    GROUND_TEX.ok = false;
     GROUND_TEX.img = img;
-  })();
+    img.src = AG.reefSand || "art/ground/courtyard-sand.png";
+  };
+  AG.loadGroundTexture();
   /* time-of-day tint multiplied over the daylight painting */
   const GROUND_TINT = {
     hendhunu: null,
@@ -888,6 +892,54 @@
     }
   }
 
+  // Water is drawn on the same plane and from the same cell list used for planting.
+  function drawTidePool(ctx, row, col, beat, ready) {
+    const p = cellToWorldCenter(row,col);
+    const a = project(p.x,0,p.z);
+    const rx = (project(p.x+.48,0,p.z).x - a.x);
+    const ry = (project(p.x,0,p.z+.55).y - a.y);
+    ctx.save();
+    ctx.translate(a.x,a.y);
+    const shape = Math.sin(row * 5 + col * 3);
+    ctx.scale(rx*(.95+.03*shape),ry*(.83+.09*shape));
+    ctx.rotate(.17*shape);
+    ctx.beginPath();
+    ctx.moveTo(-.95,-.13);
+    ctx.bezierCurveTo(-.86,-.98,-.45,-.64,-.19,-.8);
+    ctx.bezierCurveTo(.23,-1,.99,-.65,.9,-.12);
+    ctx.bezierCurveTo(.88,.29,1.15,.54,.33,.81);
+    ctx.bezierCurveTo(-.08,.96,-.95,.67,-.87,.32);
+    ctx.closePath();
+    // A damp outer lip and a shadow along the far bank set the water below the sand.
+    ctx.lineWidth=.23; ctx.strokeStyle="#29193447"; ctx.stroke();
+    const bank=ctx.createLinearGradient(0,-.92,0,.91);
+    bank.addColorStop(0,"#31203b"); bank.addColorStop(.55,"#65526a"); bank.addColorStop(1,"#b99489");
+    ctx.lineWidth=.11; ctx.strokeStyle=bank; ctx.stroke();
+    const water=ctx.createRadialGradient(-.11,-.26,.03,0,0,.98);
+    water.addColorStop(0,"#142f54"); water.addColorStop(.6,"#14617a"); water.addColorStop(1,"#4cbbc2");
+    ctx.fillStyle=water; ctx.fill();
+    ctx.lineWidth=.038; ctx.strokeStyle=ready ? "#fff1a0" : "#a0ecea70"; ctx.stroke();
+    ctx.clip();
+    ctx.lineCap = "round";
+    const ring = .53 + .14*Math.cos(beat*.68);
+    ctx.strokeStyle="#76dbec91";
+    ctx.beginPath(); ctx.ellipse(.01,.04,ring,ring*.64,-.09,.14,2.54); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(.01,.04,ring*.81,ring*.54,.11,3.28,5.21); ctx.stroke();
+    for(let i=0;i<6;i++) {
+      const x = .61*Math.sin(i*7.2+row)+.08*Math.cos(beat+i);
+      const y = -.55+i*.21+.045*Math.sin(beat+i*3);
+      ctx.strokeStyle=i%2 ? "#7be9fe91" : "#d9fffdae";
+      ctx.beginPath(); ctx.moveTo(x-.08,y); ctx.lineTo(x+.09,y); ctx.stroke();
+    }
+    if (ready) {
+      const glow=ctx.createRadialGradient(0,0,0,0,0,.79);
+      glow.addColorStop(0,"#fffadd"); glow.addColorStop(.2,"#ffd478cd"); glow.addColorStop(1,"#ffba4900");
+      ctx.fillStyle=glow; ctx.fillRect(-1,-1,2,2);
+      ctx.strokeStyle="#fff8cc"; ctx.beginPath(); ctx.ellipse(0,0,.4+.09*Math.sin(beat),.24,0,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawGroundPlane3D(ctx, state, painted) {
     const cfg = AG.CONFIG;
     const totalZ = cfg.ROWS * cfg.CELL_Z;
@@ -969,6 +1021,35 @@
       [GEOM.xStepFoot, 0.004, GEOM.zTerraceFront],
       "rgba(24, 16, 22, 0.22)"
     );
+    }
+
+    if (state.phase === "prep" || state.phase === "wave") {
+      const radius = state.currentWave.openRadius;
+      if (radius < 2) {
+        for (let row=0; row<cfg.ROWS; row++) {
+          if (Math.abs(2-row) <= radius) continue;
+          const z0=row*cfg.CELL_Z, z1=z0+cfg.CELL_Z;
+          fillQuad3D(ctx,[0,0,z0],[totalX,0,z0],[totalX,0,z1],[0,0,z1],"rgba(47,31,41,.48)");
+        }
+      }
+      // Suggest a back-row producer, then a palm. Never compete with a real aim.
+      if (radius === 0 && !state.hoverCell && !state.keyCursor.visible && !state.dragTool) {
+        const id = state.stats.planted === 0 ? "mirihi" : "ruh";
+        const col = id === "mirihi" ? 0 : (state.grid[2][2] ? 3 : 2);
+        if (state.stats.planted < 2 && state.selectedTool === id && !AG.placementIssue(state,2,col,id)) {
+          const z = 2 * cfg.CELL_Z, end = z + cfg.CELL_Z;
+          const marks = [[col+.05,.01,z+.06],[col+.95,.01,z+.06],[col+.95,.01,end-.06],[col+.05,.01,end-.06]];
+          const pulse = quietPlants.matches ? 0 : .09*Math.sin(state.time*4);
+          fillQuad3D(ctx,...marks,"rgba(255,255,165," + (.34+pulse) + ")");
+          strokeQuad3D(ctx,...marks,"#b0752c",3.4);
+          strokeQuad3D(ctx,...marks,"#fff6ad",1.8);
+        }
+      }
+      if (state.pools?.length) {
+        const beat = quietPlants?.matches ? 0 : state.time*3;
+        state.pools.forEach(([r,c],i) => drawTidePool(ctx,r,c,beat+i,
+          state.skyIruTimer <= 1.7 && i === state.poolIndex % state.pools.length));
+      }
     }
 
     // Mark only endangered lanes whose one-use cart is already gone.

@@ -1,7 +1,7 @@
 // A preview cast with GPT Images animation cels. No equipment overlays.
-(function(AG){
-  if (!new URLSearchParams(location.search).has("reef")) return;
-  AG.reefSand = "art/ground/kashiveli.webp";
+window.AtollGarden.loadReefCast = function () {
+  const AG = window.AtollGarden;
+  if (AG.SPIRIT_RIGS.fihunu_kuda) return;
   const K="kuda_fureytha", F="fihunu_kuda", M="masveri_fureytha";
   const base=AG.SPIRIT_RIGS[K];
   const common={...AG.SPIRIT_DEFS[K],baseRig:K};
@@ -184,7 +184,6 @@
   }
 
   function register(id,file,box,select,stepLength) {
-    AG.SPIRIT_ORDER.push(id);
     AG.registerSpiritDriver(id,{stepLen:stepLength,bob:1.45,lean:.09,tilt:.025,lunge:2.2,walkBody:false});
     const image=new Image();
     image.src="art/paintings/"+file+".webp";
@@ -223,10 +222,4 @@
   }
   register(F,"fihunu-walk",{w:44,h:42,ax:28,ay:39},fishFrame,.27);
   register(M,"masveri-action",{w:65,h:44,ax:34,ay:40},runnerFrame,.32);
-  // Leave the shipped roster and schedules alone outside this preview.
-  for (const [wave,index,type] of [[0,2,F],[0,4,M],[1,1,F],[1,4,M],[2,2,F],[2,5,M]]){
-    const s=AG.WAVES[wave].spawns[index];
-    s.type=type;s.speedMul=1;
-    s.announce=type===F?"Fihunu Mas! Heavy coconuts crack the fish shield.":"Masveri vaults one low plant. A tall Ruh stops him.";
-  }
-})(window.AtollGarden);
+};

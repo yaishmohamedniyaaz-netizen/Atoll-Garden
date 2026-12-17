@@ -30,7 +30,7 @@ const assert = require("node:assert/strict");
         const ag=AtollGarden, d=ag.PLANT_DEFS.mirihi;
         return [d.name,ag.PLANT_ORDER.length,d.cost,d.cooldown,d.iruValue];
       });
-      assert.deepEqual(test,[["both","dhiggaa"].includes(mode)?"Dhiggaa":"Mirihi",["both","kattala"].includes(mode)?9:8,50,13,25]);
+      assert.deepEqual(test,[["both","dhiggaa"].includes(mode)?"Dhiggaa":"Mirihi",["both","kattala"].includes(mode)?9:8,50,16,25]);
     }
     await p.evaluate(()=>{
       const t=__agTuner,s=t.state;
@@ -38,12 +38,14 @@ const assert = require("node:assert/strict");
       t.stage([["kattala",2,4],["mirihi",1,0]],[["kuda_fureytha",2,4.6],["kuda_fureytha",3,4.6]]);
       s.spirits.forEach(e=>e.speed=0);
       s.skyIruTimer=99;
-      for(let i=0;i<180;i++)step();
+      const armFrames = AtollGarden.PLANT_DEFS.kattala.initialCooldown * 30;
+      if(armFrames!==360)throw Error("Kattala should arm at 12 seconds");
+      for(let i=0;i<armFrames-1;i++)step();
       if(!s.grid[2][4] || s.spirits.length!==2 || !s.irus.length)throw Error("early pop or no Iru");
       const remaining=s.grid[2][4].cooldown;
       s.paused=true;step();s.paused=false;
       if(s.grid[2][4].cooldown!==remaining)throw Error("pause changed arming");
-      for(let i=0;i<80;i++)step();
+      for(let i=0;i<3;i++)step();
       if(s.grid[2][4] || s.spirits.length!==1 || s.spirits[0].row!==3 || s.stats.defeated!==1)throw Error("local damage or cleanup");
       if(s.capPops.length!==1)throw Error("missing cap");
       const age=s.capPops[0].age;

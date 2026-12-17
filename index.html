@@ -8,11 +8,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="description" content="Defend a 3D pixel-art Feydhoo coral-stone goathi with authentic Maldivian palms and plants against classic island folklore spirits.">
+  <meta name="description" content="Grow a garden in Feydhoo and defend it against spirits from Maldivian folklore.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <title>Faiypilaaveli vs Handithah</title>
+  <link rel="preload" as="image" href="art/menu/dhoni.webp">
+  <link rel="preload" as="font" href="assets/noto-sans-thaana.ttf" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="preload" as="image" href="art/paintings/iloshi-fathi.png">
   <script src="src/data.js" defer></script>
@@ -45,6 +47,8 @@
   <script src="src/spirit-rigs/bodu_fureytha.js" defer></script>
   <script src="src/spirits.js" defer></script>
   <script src="src/reef-runners.js" defer></script>
+  <script src="src/islands.js" defer></script>
+  <script src="src/landing.js" defer></script>
   <script src="src/world3d.js" defer></script>
   <script src="src/mirus-fx.js" defer></script>
   <script src="src/reef-cap-fx.js" defer></script>
@@ -314,22 +318,25 @@
 
     <!-- Full-Viewport Game Overlays (Title, Pause Menu, Victory, Defeat) -->
     <div id="stage-overlay" class="stage-overlay" role="region" aria-live="polite">
-      <div id="overlay-title" class="overlay-card overlay-title">
-        <div class="title-crest">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#art-iru"/></svg>
-          <p class="overlay-kicker">Feydhoo Goathi · Addu Atoll</p>
+      <section id="overlay-title" class="landing" aria-labelledby="game-name">
+        <div class="landing-scene">
+          <h1 id="game-name">
+            <bdi class="island-name" lang="dv" dir="rtl">ގޯތި ދިފާޢު</bdi>
+            <span class="title-line"><span>Faiypilaaveli</span> <i>vs</i> <span>Handithah</span></span>
+          </h1>
+          <nav class="dhoni" aria-label="Choose a crossing">
+            <button id="btn-start-game" class="plank is-loading" type="button" disabled aria-busy="true">Loading…</button>
+            <div class="island-routes"></div>
+          </nav>
+          <div class="beach-tools">
+            <button id="btn-title-almanac" aria-haspopup="dialog" type="button">Rashu Foiy</button>
+            <button id="btn-title-help" aria-haspopup="dialog" type="button">How to Play</button>
+          </div>
+          <button class="beach-cast" type="button" aria-label="Watch Kuda try to crack Kaashi">
+            <canvas id="landing-cast" width="1060" height="480" aria-hidden="true"></canvas>
+          </button>
         </div>
-        <h1 class="overlay-heading overlay-title-heading">
-          <span class="title-word">Faiypilaaveli</span> <span class="title-vs">vs</span> <span class="title-word">Handithah</span>
-          <bdi class="title-thaana" lang="dv" dir="rtl">ގޯތި ދިފާޢު</bdi>
-        </h1>
-        <p class="overlay-copy">Grow a garden of island defenders and hold the goathi through five waves of Maldivian folklore spirits.</p>
-        <div class="overlay-actions">
-          <button id="btn-start-game" type="button" class="primary-btn is-loading" disabled aria-busy="true" data-label="Defend the Goathi">Loading…</button>
-          <button id="btn-title-almanac" type="button" class="secondary-btn">Rashu Foiy</button>
-          <button id="btn-title-help" type="button" class="secondary-btn">How to Play</button>
-        </div>
-      </div>
+      </section>
 
       <div id="overlay-pause" class="overlay-card overlay-pause" hidden>
         <p class="overlay-kicker">Paused in the Fenda Shade</p>
@@ -384,13 +391,22 @@
     <div class="modal-panel">
       <div class="modal-header">
         <div>
-          <p class="modal-kicker">Goathi Strategy &amp; Controls</p>
-          <h2 id="help-title" class="modal-title">How to Play Faiypilaaveli vs Handithah</h2>
+          <h2 id="help-title" class="modal-title">How to Play</h2>
         </div>
         <button type="button" class="modal-close" data-close-modal="modal-help" aria-label="Close help">×</button>
       </div>
 
       <div class="modal-body">
+        <section class="info-card">
+          <h3>Choose a crossing</h3>
+          <ul>
+            <li><strong>Goathi</strong> &middot; Pick your plants and defend the garden through five waves.</li>
+            <li><strong>First Light</strong> &middot; Learn on one lane. Two more open with each wave.</li>
+            <li><strong>Reef Run</strong> &middot; Break fish shields with heavy coconuts. Block pole jumps with a tall Ruh.</li>
+            <li><strong>Moon Tide</strong> &middot; Gather Iru from pools and plant on dry sand as the tide shifts.</li>
+          </ul>
+          <p>The score on each plank counts how many of your five Gaadiyaa you saved on your best run.</p>
+        </section>
         <section class="info-card gaadiyaa-help-card">
           <canvas id="icon-help-cart-canvas" class="gaadiyaa-help-portrait" width="70" height="50" aria-hidden="true"></canvas>
           <div>

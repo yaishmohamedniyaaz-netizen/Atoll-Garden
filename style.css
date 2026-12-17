@@ -84,7 +84,6 @@ body {
 }
 
 [lang|="dv"],
-.title-thaana,
 .seed-thaana,
 .thaana-inline,
 .thaana-micro {
@@ -392,8 +391,12 @@ kbd {
   display: block;
   max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 16 / 9;
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  /* Keep the board at its native scale. The renderer fills wide views with
+     extra beach up to its 924 x 360 logical view limit. */
+  flex: none;
+  width: 100%;
+  height: auto;
+  width: min(100cqw, 256.66cqh);
   height: min(100cqh, calc(100cqw * 9 / 16));
   image-rendering: auto;
   cursor: crosshair;
@@ -941,10 +944,6 @@ kbd {
   display: none;
 }
 
-.app-shell.is-title-phase .stage-overlay {
-  background: linear-gradient(90deg, #30231c4d, #30231c14 65%);
-}
-
 .app-shell.is-title-phase .hud-top,
 .app-shell.is-title-phase .hud-bottom { display: none; }
 
@@ -965,50 +964,6 @@ kbd {
   border: 2px solid #442619;
   border-radius: 9px 16px 10px 15px;
   box-shadow: inset 0 0 0 2px #c58d58, inset 0 0 0 5px #603725, inset 0 -8px #633822, 0 5px 0 #372219, 0 9px 18px #33211364;
-}
-
-.overlay-title {
-  max-width: 515px;
-  padding: 23px 26px 26px;
-  text-align: left;
-}
-
-.overlay-title::before {
-  content: "";
-  position: absolute;
-  inset: 6px 8px auto auto;
-  width: 9px;
-  height: 32px;
-  transform: rotate(-35deg);
-  background: var(--coir-weave) center / 42px auto;
-  border: 1px solid #704424;
-  border-radius: 3px;
-  box-shadow: 0 1px 2px #382316;
-  pointer-events: none;
-}
-
-@media (orientation: landscape) {
-  .app-shell.is-title-phase .stage-overlay {
-    justify-content: flex-start;
-    padding-left: clamp(22px, 7vw, 115px);
-  }
-}
-
-.title-crest {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 5px;
-}
-
-.title-crest svg {
-  width: 34px;
-  height: 34px;
-  filter: drop-shadow(0 2px 0 #442519);
-}
-
-.overlay-title .overlay-actions {
-  justify-content: flex-start;
 }
 
 .overlay-pause {
@@ -1089,34 +1044,12 @@ kbd {
   color: #ffda99;
 }
 
-.title-crest .overlay-kicker { margin: 0; }
 
 .overlay-heading {
   margin: 0 0 8px;
   font: 900 1.65rem/1.06 var(--font-display);
   color: #fff1cb;
   text-shadow: 0 2px #3e2114;
-}
-
-.overlay-title-heading {
-  font-size: clamp(2.38rem, 7vw, 4.6rem);
-  letter-spacing: -.055em;
-  line-height: .97;
-  margin-bottom: 12px;
-  text-shadow: 0 2px #985b33, 0 5px #3b1e14;
-}
-
-.title-thaana {
-  display: block;
-  width: max-content;
-  margin-top: 9px;
-  font-family: var(--font-thaana);
-  font-size: 1.13rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.45;
-  color: #ffca79;
-  text-shadow: 0 1px #452414;
 }
 
 .overlay-copy {
@@ -1540,8 +1473,7 @@ kbd {
     background: var(--lacquer-deep);
   }
 
-  #game-canvas { width: 100cqw; height: 100cqh; }
-  .field-viewport { justify-content: flex-start; }
+  .field-viewport { justify-content: center; }
 
   .hud-top,
   .hud-bottom {
@@ -1629,8 +1561,6 @@ kbd {
 
   .overlay-card { max-height: 100%; padding: 14px 16px; }
   .overlay-heading { font-size: 1.35rem; }
-  .overlay-title { max-width: 445px; padding: 16px 20px 18px; }
-  .overlay-title-heading { font-size: clamp(2.15rem, 6.6vw, 3.4rem); }
   .overlay-copy { font-size: .8rem; }
   .primary-btn, .secondary-btn { min-height: 34px; font-size: .8rem; }
   .menu-chip-btn { min-height: 30px; }
@@ -1899,40 +1829,6 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .drag-ghost.is-tool { width: 44px; height: 44px; color: #fff0cb; }
 .seed-card.is-dragging { filter: brightness(0.75) saturate(0.7); }
 
-/* Title: "vs" as a small stamped badge between the two names. */
-.title-word { white-space: nowrap; }
-.title-vs {
-  display: inline-block;
-  font-size: 0.42em;
-  line-height: 1;
-  padding: 0.18em 0.38em 0.24em;
-  margin: 0 0.12em;
-  vertical-align: 0.55em;
-  border-radius: 0.3em;
-  background: linear-gradient(180deg, #e0553a, #a72e1d);
-  color: #fff1cf;
-  box-shadow: inset 0 1px #ff9c7a, 0 2px 0 #4a1a0e;
-  text-shadow: 0 1px 0 #4a1a0e;
-  letter-spacing: 0.02em;
-}
-
-/* Title (Dec 8): one line, Griffy (OFL) spooky lettering, fitted to the card width by game.js. */
-.overlay-title-heading {
-  font-family: "Griffy", var(--font-display);
-  font-weight: 400;
-  white-space: nowrap;
-  letter-spacing: 0.005em;
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  line-height: 1.05;
-  color: #f3e6c4;
-  text-shadow: 0 2px 0 #2a120a, 0 4px 0 #1a0b06, 0 0 16px rgba(120, 255, 150, 0.16);
-}
-.overlay-title-heading .title-vs { font-family: "Griffy", var(--font-display); font-size: 0.5em; vertical-align: 0.35em; }
-.overlay-title-heading .title-thaana { white-space: normal; }
-
-
 /* ---- Level intro (Dec 8): HUD slides away while the camera previews the spirits ---- */
 .seed-dock, .hud-top, .hud-bottom {
   transition: translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.35s ease;
@@ -2107,10 +2003,11 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .layout-top .shelf-plants .seed-slot,
 .layout-top .seed-dock .yard-tool-btn {
   height: 100% !important;
-  width: auto !important;
   min-width: 0 !important;
-  flex: 0 1 auto !important;
-  aspect-ratio: 0.88;
+  /* The seed portrait is positioned absolutely. Give its flex item an
+     explicit basis so a content-sized parent cannot collapse to the borders. */
+  flex: 0 1 clamp(46px, calc(13.2vh - 9px), 72px) !important;
+  width: clamp(46px, calc(13.2vh - 9px), 72px) !important;
 }
 .layout-top .shelf-plants .seed-card .seed-info { display: none !important; }
 .layout-top .shelf-plants .seed-card .hotkey-tag { display: none !important; }
@@ -2562,25 +2459,6 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep the title artwork proportional and leave the cast visible next to the menu. */
-.app-shell.is-title-phase .field-viewport {
-  background: linear-gradient(#2d241edc, #2d241eea), var(--wood-grain) center / 360px auto, #34251c;
-}
-@media (orientation: landscape) {
-  .app-shell.is-title-phase .overlay-title { max-width: min(53vw, 510px); }
-  .app-shell.is-title-phase #game-canvas { width: 100cqw; height: min(100cqh, 56.25cqw); }
-}
-@media (orientation: portrait) {
-  .app-shell.is-title-phase .stage-overlay {
-    align-items: flex-end;
-    padding-bottom: max(16px, calc((100vh - 56.25vw - 330px) / 2));
-  }
-  .app-shell.is-title-phase .field-viewport {
-    align-items: flex-start;
-    padding-top: max(0px, calc((100vh - 56.25vw - 330px) / 2));
-  }
-}
-
 .study-kattala .chooser-grid .pick-card { flex-basis: calc((100% - 24px) / 5); }
 .study-kattala .layout-top .chooser-grid .pick-card { flex-basis: calc((100% - 32px) / 5); }
 .study-kattala [data-pick="kattala"], .study-kattala [data-tool="kattala"] { --packet: #f7bda3; }
@@ -2598,3 +2476,179 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .swap-action { --action-color: #86502c; color: #fff4d8; text-shadow: 0 1px #4a230d; }
 #btn-cancel-seeds { margin-left:auto; min-height:30px; padding:3px 9px; font-size:14px; }
 #btn-cancel-seeds[hidden] { display:none; }
+
+.island-back { color:#ffe1a7; font-weight:700; padding:9px; text-underline-offset:3px; }
+.pick-card[data-pick="banbukeyo"] .pick-name { font-size:clamp(9px,2.45vh,12px); }
+@media (orientation:portrait) and (max-width:480px) {
+  .hud-top-right, .wave-meter { min-width:0; }
+  .wave-stage { display:none; }
+  .hud-menu-btn { padding-inline:4px; }
+}
+
+/* The shore is the menu. Scale the four hit areas with the painted hull,
+   keeping native text and the Thaana shaping intact even when fonts reload. */
+.is-title-phase .stage-overlay {
+  background:#ffce7b url("art/menu/lagoon.webp") center / 100% 100% no-repeat;
+  padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow:hidden;
+}
+.landing:not([hidden]) {
+  width:100%; height:100%;
+  display:flex; align-items:center; justify-content:center;
+}
+.landing-scene {
+  position:relative;
+  width:min(100%,222vh);
+  height:min(100%,76vw);
+  --u:min(1vw,2.22vh);
+  --ink:#381914;
+  --edge:.055em;
+  /* Older WebKit and Chromium draw strokes on top of the vowel signs. Keep
+     the ink outside the glyphs with offset shadows in both scripts. */
+  --outline:var(--edge) 0 var(--ink), calc(-1 * var(--edge)) 0 var(--ink),
+    0 var(--edge) var(--ink), 0 calc(-1 * var(--edge)) var(--ink),
+    .04em .04em var(--ink), -.04em .04em var(--ink),
+    .04em -.04em var(--ink), -.04em -.04em var(--ink);
+  --paint:var(--outline), 0 .107em var(--ink), 0 .13em .1em #4d1b1899;
+  font-family:var(--font-display);
+}
+#game-name {
+  position:absolute; top:3%; left:3%; width:50%; height:34%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  margin:0; white-space:nowrap;
+  transform:rotate(-3deg);
+  filter:drop-shadow(0 3px 0 #402214) drop-shadow(0 5px 4px #61321955);
+  pointer-events:none;
+}
+.island-name {
+  display:block;
+  font:900 calc(8.2 * var(--u))/1.28 "Noto Sans Thaana","Faruma",sans-serif;
+  color:#ffdf56;
+  text-shadow:0 -.015em #fff4a6,0 .038em #e56f26,var(--outline), 0 .077em var(--ink);
+}
+.title-line {
+  display:flex; align-items:center; justify-content:center; gap:.24em;
+  font:900 calc(3.11 * var(--u))/1.16 var(--font-display);
+  letter-spacing:-.04em; color:#e3ff82;
+}
+.title-line span { text-shadow:0 .054em #83a932,var(--paint); }
+.title-line span:last-child { color:#f2ddff; text-shadow:0 .054em #a377be,var(--paint); }
+.title-line i { color:#ffa563; font-size:.8em; transform:rotate(9deg); text-shadow:var(--paint); }
+.beach-cast {
+  display:block;
+  position:absolute;
+  left:5%; top:35%; width:48%; height:44%;
+  z-index:0;
+}
+/* The artwork is one object. Keep the clickable rows aligned to the four
+   painted boards even as the whole hull changes size or orientation. */
+#landing-cast { width:100%; height:100%; object-fit:contain; display:block; }
+.beach-tools { z-index:1; }
+.is-title-phase .play-stage { visibility:hidden; }
+.dhoni {
+  z-index:1;
+  position:absolute; right:3%; top:2%; width:46%; height:95%;
+  background:url("art/menu/dhoni.webp") center / 100% 100% no-repeat;
+  transform:rotate(-2deg);
+  isolation:isolate;
+}
+.dhoni::before {
+  content:""; position:absolute; left:-4%; bottom:-3%; width:110%; height:8%;
+  border-radius:50%; background:radial-gradient(ellipse,#6c301894,transparent 70%);
+  pointer-events:none;
+}
+.landing button,.plank {
+  padding:0; border:0; margin:0; background:none; appearance:none;
+  cursor:pointer; color:#fff6ca; font-family:var(--font-display);
+  touch-action:manipulation; text-decoration:none; text-align:center;
+}
+.plank {
+  position:absolute; display:flex; align-items:center; justify-content:center;
+  height:13.35%; font-size:calc(3.42 * var(--u)); font-weight:900;
+  line-height:1; white-space:nowrap; letter-spacing:-.025em;
+  text-shadow:var(--paint);
+  transition:transform .14s ease,color .14s;
+}
+.plank::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse,#ffe08e88,transparent 70%); opacity:0;
+  transition:opacity .12s; z-index:-1; pointer-events:none;
+}
+#btn-start-game {
+  top:26%; left:6%; width:88%; height:16.6%;
+  font-size:calc(4.26 * var(--u)); color:#fffde1;
+}
+.island-routes a:nth-child(1) { top:42.65%; left:10.5%; width:79%; }
+.island-routes a:nth-child(2) { top:56%; left:12.5%; width:75%; }
+.island-routes a:nth-child(3) { top:69.35%; left:15%; width:70%; }
+.plank[data-best]::after {
+  content:attr(data-best); position:absolute; right:3%; top:50%;
+  transform:translateY(-50%) rotate(6deg); color:#ffec84; font-size:.51em; letter-spacing:0;
+  text-shadow:var(--paint);
+}
+.beach-tools {
+  position:absolute; bottom:2%; left:10%; width:37%; height:22%;
+  display:flex; align-items:stretch; justify-content:space-evenly;
+}
+.beach-tools button {
+  display:flex; align-items:center; justify-content:flex-end; flex-direction:column;
+  min-width:41%; font-weight:900; font-size:calc(2.23 * var(--u));
+  line-height:1.25; white-space:nowrap; text-shadow:var(--paint);
+}
+.beach-tools button::before {
+  content:""; height:80%; aspect-ratio:1; flex-shrink:1; min-height:0;
+  background:url("art/menu/beach-tools.webp") left center / 200% 100% no-repeat;
+  transition:transform .2s;
+}
+#btn-title-help::before { background-position:right center; }
+.landing :is(a,button):focus-visible { outline:3px dashed #fff; outline-offset:-3px; border-radius:1em; }
+@media (hover:hover) {
+  .plank:hover,.plank:focus-visible { transform:scale(1.055); color:#fffc90; z-index:2; }
+  .plank:hover::before,.plank:focus-visible::before { opacity:1; }
+  .beach-tools button:hover::before { transform:translateY(-5%) rotate(-7deg); }
+}
+.landing .plank:active { transform:translateY(4%) scale(.96); color:#fff852; }
+.landing .plank:active::before { opacity:1; }
+.beach-tools button:active::before { transform:scale(.92); }
+@media (max-aspect-ratio: 3/2) and (orientation:landscape) {
+  #game-name { top:9%; }
+  .beach-cast { top:37%; height:41%; }
+  .dhoni { height:78%; top:13%; }
+  .beach-tools { bottom:4%; }
+}
+@media (orientation:portrait) {
+  .is-title-phase .stage-overlay { background-image:url("art/menu/lagoon-tall.webp"); }
+  .landing-scene { width:min(100%,70vh); height:min(100%,231vw); --u:min(1vw,.7vh); }
+  #game-name { top:1%; left:2%; width:96%; height:18%; }
+  .island-name { font-size:calc(14.3 * var(--u)); }
+  .title-line { font-size:calc(6.05 * var(--u)); }
+  .beach-cast { top:19%; left:6%; width:88%; height:20%; }
+  .dhoni { top:36.5%; height:48.5%; width:94%; right:3%; }
+  #btn-start-game { font-size:calc(8.3 * var(--u)); }
+  .plank { font-size:calc(6.8 * var(--u)); }
+  .beach-tools { height:14%; bottom:2.5%; left:8%; width:84%; }
+  .beach-tools button { font-size:calc(4.6 * var(--u)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .plank,.plank::before,.beach-tools button::before { transition:none; }
+  .landing .beach-cast { pointer-events:none; cursor:default; }
+}
+/* Two short reflections along the painted waterline, behind all controls. */
+@media (prefers-reduced-motion:no-preference) {
+  .landing::before,.landing::after {
+    content:""; position:absolute; pointer-events:none; width:2.3vw; height:2px;
+    left:19%; top:48%; border-radius:50%; background:#fffdeb;
+    box-shadow:1.4vw 4px 0 -.4px #e5fffd, -.9vw -4px 0 -.5px #fff8ca;
+    animation:lagoon-glint 4.7s ease-in-out infinite;
+  }
+  .landing::after { left:46%; top:43%; animation-delay:-2.9s; animation-duration:5.8s; }
+  @keyframes lagoon-glint {
+    0%,52%,100% { opacity:0; transform:scaleX(.1); }
+    17%,39% { opacity:.9; transform:scaleX(1); }
+    26% { opacity:.35; transform:scaleX(.6); }
+  }
+}
+@media (orientation:portrait) {
+  .landing::before { left:17%; top:24%; }
+  .landing::after { left:74%; top:21%; }
+}

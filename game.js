@@ -72,6 +72,7 @@
 
   const stageOverlay = document.getElementById("stage-overlay");
   const overlayTitle = document.getElementById("overlay-title");
+  const beachCast = overlayTitle.querySelector(".beach-cast");
   const overlayPause = document.getElementById("overlay-pause");
   const overlayWin = document.getElementById("overlay-win");
   const overlayLose = document.getElementById("overlay-lose");
@@ -122,6 +123,7 @@
   if (motionQuery && typeof motionQuery.addEventListener === "function") {
     motionQuery.addEventListener("change", function (e) {
       reducedMotion = e.matches;
+      beachCast.disabled = reducedMotion;
     });
   }
 
@@ -133,12 +135,9 @@
     const n = m ? parseInt(m[1], 10) : CFG.SEED_SLOTS;
     return Math.max(1, Math.min(AG.PLANT_ORDER.length, n || AG.PLANT_ORDER.length));
   })();
-  const CHOOSER_ON = SEED_SLOTS < AG.PLANT_ORDER.length;
-  /* "?iru=N" starts a run with N Iru instead of CFG.STARTING_IRU (tests that plant at once use it). */
-  (function () {
-    const m = /[?&]iru=(\d+)/.exec(global.location.search);
-    if (m) CFG.STARTING_IRU = parseInt(m[1], 10);
-  })();
+  function chooserOn() { return !AG.fixedBank && SEED_SLOTS < AG.PLANT_ORDER.length; }
+  // Preserve the test override even when the menu loads a different starting budget.
+  const iruOverride = /[?&]iru=(\d+)/.exec(global.location.search);
   const chooserEl = document.getElementById("seed-chooser");
   const chooserGridEl = document.getElementById("chooser-grid");
   const chooserInfoEl = document.getElementById("chooser-info");
@@ -345,7 +344,7 @@
         if (e.detail > 0) canvas.focus({ preventScroll: true });
       });
 
-      cardRefs[id] = { btn: btn, cdOverlay: cdOverlay, keyTag: keyTag };
+      cardRefs[id] = { btn: btn, cost: costSpan, cdOverlay: cdOverlay, keyTag: keyTag };
     });
     renderShelf();
 
@@ -354,6 +353,45 @@
     renderPortraitCanvas(document.getElementById("icon-cart-portrait-canvas"), Sprites.gaadiyaa[0], true);
     renderPortraitCanvas(document.getElementById("icon-help-cart-canvas"), Sprites.gaadiyaa[0], true);
     renderPortraitCanvas(iconWaveSpirit, Sprites.spirits.kuda_fureytha[0], true);
+  }
+
+  function buildSpiritCards() {
+    if (almanacSpiritsEl) {
+      almanacSpiritsEl.innerHTML = "";
+      AG.SPIRIT_ORDER.forEach(function (id) {
+        const def = SPIRITS[id];
+        const card = document.createElement("article");
+        card.className = "foth-card foth-card-spirit";
+
+        const head = document.createElement("div");
+        head.className = "foth-card-head";
+
+        const port = document.createElement("canvas");
+        port.className = "foth-portrait";
+        port.width = 56;
+        port.height = 56;
+        renderSpiritPortrait(port, id);
+
+        const titles = document.createElement("div");
+        titles.className = "foth-titles";
+        titles.innerHTML =
+          "<h4>" + def.name + " <bdi class=\"thaana-inline\" lang=\"dv\" dir=\"rtl\">" + def.thaana + "</bdi></h4>" +
+          "<p class=\"foth-sub\">" + def.subtitle + " · " + def.threat + "</p>";
+
+        head.appendChild(port);
+        head.appendChild(titles);
+
+        const body = document.createElement("div");
+        body.className = "foth-notes";
+        body.innerHTML =
+          "<p><strong>Documented folklore:</strong> " + def.loreFact + "</p>" +
+          "<p><strong>Playful adaptation:</strong> " + def.loreAdapt + "</p>";
+
+        card.appendChild(head);
+        card.appendChild(body);
+        almanacSpiritsEl.appendChild(card);
+      });
+    }
   }
 
   function buildAlmanacUI() {
@@ -394,42 +432,7 @@
       });
     }
 
-    if (almanacSpiritsEl) {
-      almanacSpiritsEl.innerHTML = "";
-      AG.SPIRIT_ORDER.forEach(function (id) {
-        const def = SPIRITS[id];
-        const card = document.createElement("article");
-        card.className = "foth-card foth-card-spirit";
-
-        const head = document.createElement("div");
-        head.className = "foth-card-head";
-
-        const port = document.createElement("canvas");
-        port.className = "foth-portrait";
-        port.width = 56;
-        port.height = 56;
-        renderSpiritPortrait(port, id);
-
-        const titles = document.createElement("div");
-        titles.className = "foth-titles";
-        titles.innerHTML =
-          "<h4>" + def.name + " <bdi class=\"thaana-inline\" lang=\"dv\" dir=\"rtl\">" + def.thaana + "</bdi></h4>" +
-          "<p class=\"foth-sub\">" + def.subtitle + " · " + def.threat + "</p>";
-
-        head.appendChild(port);
-        head.appendChild(titles);
-
-        const body = document.createElement("div");
-        body.className = "foth-notes";
-        body.innerHTML =
-          "<p><strong>Documented folklore:</strong> " + def.loreFact + "</p>" +
-          "<p><strong>Playful adaptation:</strong> " + def.loreAdapt + "</p>";
-
-        card.appendChild(head);
-        card.appendChild(body);
-        almanacSpiritsEl.appendChild(card);
-      });
-    }
+    buildSpiritCards();
 
     if (almanacCultureEl) {
       almanacCultureEl.innerHTML = "";
@@ -795,10 +798,10 @@
     AG.PLANT_ORDER.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
     return out;
   }
-  const loadoutKey = "ag-loadout";
+  function loadoutKey() { return AG.island === "moon" || AG.island === "reef" ? "ag-loadout-" + AG.island : "ag-loadout"; }
   function savedLoadout() {
     try {
-      const raw = JSON.parse(global.localStorage.getItem(loadoutKey) || "null");
+      const raw = JSON.parse(global.localStorage.getItem(loadoutKey()) || "null");
       if (!Array.isArray(raw)) return null;
       const out = [];
       raw.forEach(function (id) { if (PLANTS[id] && out.indexOf(id) < 0 && out.length < SEED_SLOTS) out.push(id); });
@@ -806,7 +809,8 @@
     } catch (_e) { return null; }
   }
   function initialLoadout() {
-    if (!CHOOSER_ON) return AG.PLANT_ORDER.slice();
+    if (AG.fixedBank) return AG.fixedBank.slice();
+    if (!chooserOn()) return AG.PLANT_ORDER.slice();
     return savedLoadout() || recommendedOrder().slice(0, SEED_SLOTS);
   }
   /* the plant a tap falls back to when a tool is put away */
@@ -816,18 +820,21 @@
   /* wave tips name plants with their number key: keep those numbers true to the bank */
   function waveTip(wave) {
     return String((wave && wave.tip) || "").replace(/ \((\d)\)/g, function (_m, d) {
+      if (global.matchMedia("(pointer: coarse)").matches) return "";
       const slot = state.loadout.indexOf(AG.PLANT_ORDER[parseInt(d, 10) - 1]);
       return slot >= 0 ? " (" + (slot + 1) + ")" : "";
     });
   }
 
   function suggestedSeed() {
+    if (AG.island === "moon") return [null, "ruh", "mirus"][state.waveIndex];
     return [null, "bilamagu", "banbukeyo", "mirus", "dhunburi"][state.waveIndex];
   }
 
   function prepTip(wave) {
     const id = suggestedSeed();
-    if (CHOOSER_ON && id && !state.loadout.includes(id)) {
+    if (chooserOn() && id && !state.loadout.includes(id)) {
+      if (AG.island === "moon") return state.waveIndex === 1 ? "Bring Ruh to block Masveri." : "Bring Mirus to drive Foolhu back.";
       const why = ["", "to slow Santhi in the middle lane", "to hit several lanes at once", "to clear Foolhu’s lane", "to push Safaru back"];
       return "Tap Seeds to bring " + PLANTS[id].name + " " + why[state.waveIndex] + ".";
     }
@@ -843,7 +850,7 @@
       ref.keyTag.textContent = String(kids.length + 1);
       kids.push(ref.btn);
     });
-    for (let i = kids.length; i < SEED_SLOTS; i++) {
+    for (let i = kids.length; !AG.fixedBank && i < SEED_SLOTS; i++) {
       if (!slotEls[i]) {
         slotEls[i] = document.createElement("span");
         slotEls[i].className = "seed-slot";
@@ -893,7 +900,7 @@
 
       const name = document.createElement("span");
       name.className = "pick-name";
-      name.textContent = def.name;
+      name.textContent = ({ruh:"Ruh", mirus:"Mirus"})[id] || def.name;
 
       btn.appendChild(face);
       btn.appendChild(name);
@@ -911,7 +918,7 @@
       pickRefs[id] = { btn: btn, portrait: portrait };
     });
     btnChangeSeeds.addEventListener("click", function () {
-      if (!CHOOSER_ON || !boardIsLive() || state.phase !== "prep" || state.waveIndex < 1) return;
+      if (!chooserOn() || !boardIsLive() || state.phase !== "prep" || state.waveIndex < 1) return;
       cancelInput();
       seedEdit = { loadout: state.loadout.slice(), tool: state.selectedTool };
       beginChoose();
@@ -936,7 +943,7 @@
           : "Tap a packed seed to swap it. Planted defenders stay in the garden.";
       } else if (left <= 0 && state.loadout.indexOf("mirihi") < 0) {
         chooserInfoEl.classList.add("is-warn");
-        chooserInfoEl.textContent = "No " + PLANTS.mirihi.name + " in the bank. Iru will only fall from the sky. Tap a packet in the bank to swap it.";
+        chooserInfoEl.textContent = "No " + PLANTS.mirihi.name + " in the bank. " + (AG.island === "moon" ? "Collect Iru from pools." : "Collect falling Iru.") + " Tap a packet to swap it.";
       } else if (left <= 0) {
         chooserInfoEl.textContent = "Your bank is full. Tap a packet in the bank to put it back, or go!";
       } else {
@@ -1187,7 +1194,7 @@
     Object.keys(pickFlights).forEach(cancelPacketFlight);
     // Mid-run edits are tactical. Keep the user's starting lineup for their next run.
     if (seedEdit) return finishSeedEdit(true);
-    try { global.localStorage.setItem(loadoutKey, JSON.stringify(state.loadout)); } catch (_e) {}
+    try { global.localStorage.setItem(loadoutKey(), JSON.stringify(state.loadout)); } catch (_e) {}
     if (appShell) appShell.classList.remove("is-choosing", "bank-full");
     if (chooserEl) {
       chooserEl.inert = true;
@@ -1590,51 +1597,8 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Game Reset, Wave Progression & Title Demo Scene
+     5. Game Reset and Wave Progression
      ------------------------------------------------------------------------ */
-  function seedTitleShowcase() {
-    /* Place a charming living showcase in the goathi on the title screen */
-    state.grid = createEmptyGrid();
-    state.plants = [];
-    // A small face-off in the open part of the courtyard. Use the same
-    // eight actor seeds as before, with no combat timers on the title.
-    const demo = [
-      { r: 0, c: 5, type: "ruh" },
-      { r: 1, c: 6, type: "mirihi" },
-      { r: 2, c: 5, type: "bilamagu" },
-      { r: 2, c: 6, type: "kaashi" },
-      { r: 3, c: 5, type: "mirus" },
-      { r: 4, c: 5, type: "kashikeyo" }
-    ];
-    spawnSpirit("kuda_fureytha", 1, 7.5).introPreview = true;
-    spawnSpirit("santhi_mariyambu", 3, 7.75).introPreview = true;
-    demo.forEach(function (d) {
-      const pos = W3D.cellToWorldCenter(d.r, d.c);
-      const def = PLANTS[d.type];
-      const pl = {
-        id: state.nextId++,
-        type: d.type,
-        row: d.r,
-        col: d.c,
-        wx: pos.x,
-        wz: pos.z,
-        hp: def.hp,
-        maxHp: def.hp,
-        cooldown: 2,
-        shotCount: 0,
-        animState: "idle",
-        animTimer: 0,
-        bobPhase: Math.random() * Math.PI * 2,
-        hitFlash: 0,
-        spawnPop: 0,
-        hushTimer: 0,
-        chilledTimer: 0
-      };
-      state.grid[d.r][d.c] = pl;
-      state.plants.push(pl);
-    });
-  }
-
   function setupWave(waveObj, keepGarden) {
     cancelInput();
     state.currentWave = waveObj;
@@ -1648,12 +1612,19 @@
     state.meterProgress = 0;
     state.threatSummary = computeThreatSummary(waveObj);
     state.skyIruTimer = waveObj.number === 1 ? 3.8 : 6.5;
-
     if (!keepGarden) {
       state.grid = createEmptyGrid();
       state.plants = [];
       state.gaadiyaas = createGaadiyaas();
     }
+    state.poolIndex = 0;
+    // A higher tide can only take empty ground. Keep every surviving defender.
+    state.pools = [];
+    for (const [row, col] of waveObj.pools || []) {
+      const free = [col, 5, 4, 6, 3, 7, 2].find(c => !state.grid[row][c]);
+      if (free !== undefined) state.pools.push([row, free]);
+    }
+
     state.spirits = [];
     state.bossBar = null;
     if (!keepGarden) {
@@ -1670,7 +1641,7 @@
     state.banner = null;
 
     /* a new run opens with the choose-your-plants board; later waves keep the same bank */
-    state.needChoose = CHOOSER_ON && !keepGarden;
+    state.needChoose = chooserOn() && !keepGarden;
     if (!keepGarden) {
       Object.keys(pickFlights).forEach(cancelPacketFlight);
       state.loadout = state.needChoose ? (savedLoadout() || []) : initialLoadout();
@@ -1696,10 +1667,11 @@
     state.paused = false;
     state.dialogPaused = false;
     state.endless = false;
-    state.iru = CFG.STARTING_IRU;
+    state.iru = iruOverride ? Number(iruOverride[1]) : CFG.STARTING_IRU;
     state.waveIndex = 0;
     state.meterProgress = 0;
     state.broomCooldown = 0;
+    state.pools = [];
     state.wellTimer = 15;
     state.wellSparkle = 0;
     state.screenShake = 0;
@@ -1738,7 +1710,9 @@
       state.gaadiyaas = createGaadiyaas();
       state.cameraPan = 0;
       state.cameraTargetPan = 0;
-      seedTitleShowcase();
+      state.grid = createEmptyGrid();
+      state.spirits = [];
+      state.plants = [];
       syncHUD();
       syncShelfState();
       syncPrepControls();
@@ -1791,6 +1765,8 @@
   // The projected rim and the transaction use the same readiness rules.
   AG.placementIssue = function (board, row, col, type) {
     if (board.grid[row][col]) return "occupied";
+    if (Math.abs(row - 2) > (board.currentWave?.openRadius ?? 2)) return "closed";
+    if (board.pools?.some(([r,c]) => r === row && c === col)) return "pool";
     if (board.cardCooldowns[type] > 0.05) return "cooldown";
     if (board.iru < PLANTS[type].cost) return "cost";
     return null;
@@ -1800,6 +1776,12 @@
     const def = PLANTS[type];
     if (!def) return false;
     switch (AG.placementIssue(state, row, col, type)) {
+      case "closed":
+        flashErrorOnCell(row, col, "Plant in a sunlit lane. More open next wave.");
+        return false;
+      case "pool":
+        flashErrorOnCell(row, col, "This pool gives Iru. Plant on dry sand.");
+        return false;
       case "occupied":
         flashErrorOnCell(row, col, "Plot occupied. Use Udhali (X) to clear it.");
         return false;
@@ -1852,7 +1834,10 @@
     setFeedback("Planted " + def.name + " (" + def.thaana + ") in Lane " + (row + 1) + ".", "good");
 
     /* Switch back to Dhivehi Ruh after placing an instant (Dhunburi, Githeyo Mirus) so players don't misclick */
-    if (def.instant) {
+    if (AG.island === "dawn" && state.waveIndex === 0 && state.stats.planted === 1 && type === "mirihi") {
+      state.selectedTool = "ruh";
+      setFeedback("Ruh is ready. Tap a bright plot to guard " + def.name + ".", "info");
+    } else if (def.instant) {
       state.selectedTool = defaultDefender();
     }
     syncHUD();
@@ -1925,7 +1910,19 @@
   const VIEW_PAD_R_MAX = 190;
   AG.VIEW = { padL: 0, padR: 0 };
   function viewWidth() { return CFG.PIXEL_W + AG.VIEW.padL + AG.VIEW.padR; }
+  // Older webviews ignore container units and size from the previous frame's
+  // backing store. Measure the available field, independent of canvas pixels.
+  const useFieldSize = !global.CSS?.supports("width", "1cqw");
   function updateView() {
+    if (useFieldSize) {
+      const field = canvas.parentElement;
+      const h = Math.min(field.clientHeight - parseFloat(getComputedStyle(field).paddingTop),
+        field.clientWidth * CFG.PIXEL_H / CFG.PIXEL_W);
+      if (h > 0) {
+        canvas.style.height = h + "px";
+        canvas.style.width = Math.min(field.clientWidth, h * (CFG.PIXEL_W + VIEW_PAD_L_MAX + VIEW_PAD_R_MAX) / CFG.PIXEL_H) + "px";
+      }
+    }
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const ideal = Math.round(CFG.PIXEL_H * r.width / r.height);
@@ -2525,10 +2522,19 @@
     /* Natural Sky Iru Sun Orbs */
     state.skyIruTimer -= dt;
     if (state.skyIruTimer <= 0) {
-      state.skyIruTimer = CFG.PASSIVE_IRU_INTERVAL;
-      const rx = 0.8 + Math.random() * (CFG.COLS - 1.6);
-      const rz = 0.6 + Math.random() * (CFG.ROWS * CFG.CELL_Z - 1.2);
-      spawnIruOrb(rx, rz, 4.4, CFG.PASSIVE_IRU_VALUE, true);
+      state.skyIruTimer = state.currentWave.interval || (state.waveIndex === 0 ? 8 : CFG.PASSIVE_IRU_INTERVAL);
+      if (state.pools.length) {
+        const [r,c] = state.pools[state.poolIndex++ % state.pools.length];
+        const p = W3D.cellToWorldCenter(r,c);
+        spawnIruOrb(p.x,p.z,0.15,CFG.PASSIVE_IRU_VALUE,false);
+        if (!reducedMotion) spawnParticles(p.x,0.15,p.z,5,["#bafaff","#59e5da"],0.45,1,1,2);
+        AudioFX.playIruFall();
+      } else {
+        const margin = (2 - (state.currentWave.openRadius ?? 2)) * CFG.CELL_Z + 0.6;
+        const rx = 0.8 + Math.random() * (CFG.COLS - 1.6);
+        const rz = margin + Math.random() * (CFG.ROWS * CFG.CELL_Z - 2 * margin);
+        spawnIruOrb(rx, rz, 4.4, CFG.PASSIVE_IRU_VALUE, true);
+      }
     }
 
     /* Friendly Folklore Cameo: Handi Ganduvaru Dhonkamana's Valhu Well Gift! */
@@ -3172,11 +3178,12 @@
       state.winSparkleTimer = 0;
       AudioFX.playVictory();
       spawnParticles(4.0, 0.8, 3.0, 26, ["#ffe87a", "#fff7d1", "#7beee4", "#f9a43b", "#7bc950"], 1.0, 3.2, 2.5, 5.0, false, ["spark", "petal"]);
+      AG.recordCrossing(state);
       renderResultStats(winStatsEl);
       syncOverlay();
       syncHUD();
       syncPrepControls();
-      setFeedback("Kaamiyaabu! Your Feydhoo goathi stood bright through Handhuvaru night!", "good");
+      setFeedback(AG.island === "dawn" ? "Kaamiyaabu! All five lanes defended!" : "Kaamiyaabu! Your Feydhoo goathi stood bright through Handhuvaru night!", "good");
       return;
     }
 
@@ -3194,7 +3201,11 @@
     const def = SPIRITS[breachingSpirit.type];
     loseKickerEl.textContent = def.name + " reached the fenda through Lane " + (breachingSpirit.row + 1);
     loseCopyEl.textContent = waveTip({ tip:
-      breachingSpirit.type === "foolhu_dhigu_handi"
+      breachingSpirit.type === "masveri_fureytha"
+        ? "Plant a tall Ruh in Masveri’s lane. He can only vault low plants."
+        : breachingSpirit.type === "fihunu_kuda"
+        ? "Use two Ruh in the same lane to break the fish shield early."
+        : breachingSpirit.type === "foolhu_dhigu_handi"
         ? "Tip: Plant spicy Githeyo Mirus (5) to blast Foolhu Dhigu Handi backward in panic!"
         : breachingSpirit.type === "safaru_kaiydha"
         ? "Tip: Drop crackling Dhunburi (7) right near Safaru Kaiydha to scatter her procession!"
@@ -3211,9 +3222,10 @@
     const cartsLeft = state.gaadiyaas.filter(function (g) { return g.active && !g.rolling; }).length;
     let best = state.stats.wavesCleared;
     try {
-      const previous = Number(global.localStorage.getItem("ag-waves"));
+      const key = AG.island === "garden" ? "ag-waves" : "ag-waves-" + AG.island;
+      const previous = Number(global.localStorage.getItem(key));
       if (Number.isSafeInteger(previous) && previous > best) best = previous;
-      else global.localStorage.setItem("ag-waves", String(best));
+      else global.localStorage.setItem(key, String(best));
     } catch (_e) { /* Private browsing can disable storage. */ }
     const rows = [
       ["Waves cleared", state.stats.wavesCleared + " · Best " + best],
@@ -3255,6 +3267,8 @@
       "safaru_kaiydha",
       "foolhu_dhigu_handi",
       "santhi_mariyambu",
+      "masveri_fureytha",
+      "fihunu_kuda",
       "kuda_fureytha"
     ];
     for (let i = 0; i < priority.length; i++) {
@@ -3420,6 +3434,8 @@
       const isSelected = state.selectedTool === id;
       const canAfford = state.iru >= def.cost;
       ref.btn.classList.toggle("is-selected", isSelected && !plain);
+      if (canAfford && ref.affordable === false && cd <= 0.05 && !plain && !state.paused && state.loadout.includes(id)) popEl(ref.cost);
+      ref.affordable = plain ? null : canAfford;
       ref.btn.classList.toggle("is-unaffordable", !canAfford && !plain);
       ref.btn.classList.toggle("is-recharging", cd > 0.05 && !plain);
       ref.btn.setAttribute("aria-checked", isSelected ? "true" : "false");
@@ -3446,7 +3462,7 @@
   }
 
   function syncPrepControls() {
-    btnChangeSeeds.hidden = !CHOOSER_ON || state.phase !== "prep" || state.waveIndex < 1;
+    btnChangeSeeds.hidden = !chooserOn() || state.phase !== "prep" || state.waveIndex < 1;
     const activePlay = state.phase === "prep" || state.phase === "wave";
     if (state.phase === "prep") {
       btnSendWave.hidden = false;
@@ -3868,21 +3884,9 @@
   });
 
   document.addEventListener("click", function (e) {
-    const b = e.target.closest && e.target.closest(".hud-menu-btn, .primary-btn, .secondary-btn, .menu-chip-btn, .foth-tab, .modal-close, .stage-action");
+    const b = e.target.closest && e.target.closest(".beach-tools button, .hud-menu-btn, .primary-btn, .secondary-btn, .menu-chip-btn, .foth-tab, .modal-close, .stage-action");
     if (b) { AudioFX.unlock(); AudioFX.playUiClick(); }
   });
-
-  /* Fit the one-line Griffy title to its card. */
-  function fitTitle() {
-    const h = document.querySelector(".overlay-title-heading");
-    if (!h || !h.offsetParent) return;
-    let size = 72;
-    h.style.fontSize = size + "px";
-    while (h.scrollWidth > h.clientWidth + 1 && size > 16) { size -= 1; h.style.fontSize = size + "px"; }
-  }
-  if (document.fonts && document.fonts.load) document.fonts.load('40px "Griffy"').then(fitTitle, fitTitle);
-  global.addEventListener("resize", fitTitle);
-  fitTitle();
 
   /* Tool & UI Button Listeners */
   btnBroom.addEventListener("click", function (e) {
@@ -3898,12 +3902,29 @@
     if (e.detail > 0) canvas.focus({ preventScroll: true });
   });
 
-  btnStartGame.addEventListener("click", function () {
-    if (btnStartGame.disabled) return;
-    resetGame(true);
+  // One tap starts the chosen route and unlocks audio in the same user gesture.
+  overlayTitle.querySelector(".dhoni").addEventListener("click", function (e) {
+    const plank = e.target.closest(".plank");
+    if (!plank || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (state.phase !== "title" || btnStartGame.disabled) return;
+    if (plank.dataset.island !== AG.island) {
+      AG.selectCrossing(plank.dataset.island);
+      buildSpiritCards();
+      // Keep sound, study and tuner overrides intact when selecting a route.
+      try {
+        const route = new URL(location.href);
+        route.searchParams.delete("reef");
+        if (AG.island === "garden") route.searchParams.delete("island");
+        else route.searchParams.set("island", AG.island);
+        history.replaceState(null, "", route);
+      } catch (_) { /* Local file previews can disallow history changes. */ }
+    }
     AudioFX.unlock();
+    AudioFX.playUiClick();
+    resetGame(true);
     if (AudioFX.startAmbience) AudioFX.startAmbience();
-    /* On phones and tablets, go fullscreen and hold landscape where the browser allows it. */
+    /* Go fullscreen on touch devices without locking orientation. */
     const root = document.documentElement;
     if (global.matchMedia && global.matchMedia("(pointer: coarse)").matches && root.requestFullscreen && !document.fullscreenElement) {
       /* Fullscreen only: no orientation lock, so the game can still turn between portrait and landscape. */
@@ -3911,18 +3932,18 @@
     }
     if (AG.Backdrop && AG.Backdrop.preloadRest) AG.Backdrop.preloadRest();
   });
-  /* Load the first backdrop and decode the broom before opening the yard. */
-  (function releaseStartButton() {
-    const release = function () {
-      btnStartGame.disabled = false;
-      btnStartGame.classList.remove("is-loading");
-      btnStartGame.removeAttribute("aria-busy");
-      btnStartGame.textContent = btnStartGame.dataset.label || "Defend the Goathi";
-    };
-    const first = AG.Backdrop && AG.Backdrop.ready ? AG.Backdrop.ready : Promise.resolve();
-    const backdropReady = Promise.race([first, new Promise(function (r) { setTimeout(r, 6000); })]);
-    Promise.allSettled([backdropReady, W3D.broomReady]).then(release);
-  })();
+  // Both the broom and scenery have drawing fallbacks. None of the planks
+  // should swallow the first tap while those optional images decode.
+  btnStartGame.disabled = false;
+  btnStartGame.classList.remove("is-loading");
+  btnStartGame.removeAttribute("aria-busy");
+  btnStartGame.textContent = btnStartGame.dataset.label;
+  beachCast.disabled = reducedMotion;
+  beachCast.addEventListener("click", function () {
+    if (state.phase !== "title" || reducedMotion) return;
+    AudioFX.unlock();
+    AG.nudgeLanding(state.time);
+  });
   btnTitleAlmanac.addEventListener("click", function () { openModal(modalAlmanac, btnTitleAlmanac); });
   btnTitleHelp.addEventListener("click", function () { openModal(modalHelp, btnTitleHelp); });
   btnPause.addEventListener("click", function () { togglePause(); });
@@ -3960,7 +3981,6 @@
     if (global.scrollX || global.scrollY) global.scrollTo(0, 0);
     if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
     syncHUD();
-    fitTitle();
   }
   global.addEventListener("orientationchange", function () { setTimeout(resetViewportAfterTurn, 250); });
   if (global.visualViewport) global.visualViewport.addEventListener("resize", resetViewportAfterTurn);
@@ -4044,7 +4064,7 @@
     if (lower === "p" && (state.phase === "prep" || state.phase === "wave")) { e.preventDefault(); togglePause(); return; }
     if (lower === "m") { e.preventDefault(); toggleSound(); syncMuteUI(); return; }
     if (lower === "t") { e.preventDefault(); cycleSpeed(); return; }
-    if (lower === "f") { e.preventDefault(); openModal(modalAlmanac, btnAlmanac); return; }
+    if (lower === "f") { e.preventDefault(); openModal(modalAlmanac, state.phase === "title" ? btnTitleAlmanac : btnAlmanac); return; }
     if (key === "Escape") {
       if (state.selectedTool === "broom" || state.selectedTool === "udhali") {
         e.preventDefault();
@@ -4063,7 +4083,7 @@
       (document.activeElement === canvas || document.activeElement === document.body || document.activeElement === btnStartGame)
     ) {
       e.preventDefault();
-      resetGame(true);
+      btnStartGame.click();
       return;
     }
     if (state.phase !== "prep" && state.phase !== "wave") return;
@@ -4118,7 +4138,7 @@
   canvas.width = CFG.PIXEL_W;
   canvas.height = CFG.PIXEL_H;
   updateView();
-  if (global.ResizeObserver) new ResizeObserver(updateView).observe(canvas);
+  if (global.ResizeObserver) new ResizeObserver(updateView).observe(useFieldSize ? canvas.parentElement : canvas);
   else global.addEventListener("resize", updateView);
   ctx.imageSmoothingEnabled = false;
 
@@ -4229,7 +4249,8 @@
       AudioFX.setGroove(live, hudWaveMeter && hudWaveMeter.classList.contains("is-surge") ? 1 : 0.2);
       AudioFX.tickGroove();
     }
-    W3D.render(ctx, state, Sprites);
+    if (state.phase === "title") AG.drawLanding(state.time, reducedMotion);
+    else W3D.render(ctx, state, Sprites);
     global.requestAnimationFrame(loop);
   }
 

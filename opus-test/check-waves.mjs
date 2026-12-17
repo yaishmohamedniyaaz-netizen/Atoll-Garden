@@ -1,5 +1,5 @@
 // Atoll Garden - headless wave simulation.
-//   node opus-test/check-waves.mjs [--shots] [--six]
+//   node opus-test/check-waves.mjs [--shots] [--six | --seven]
 // Plays the real game in headless Chrome with the requestAnimationFrame loop replaced by a manual
 // 50 ms ticker (so a wave takes a second or two of wall time) and a seeded Math.random. A scripted
 // player plants through real touch taps, collects Iru, and reacts to Foolhu Dhigu Handi (Mirus) and
@@ -10,10 +10,14 @@
 import { launch, sleep, CELL_JS, root } from "./cdp.mjs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-// --six exercises the new roster with the normal seed limit and real packet swaps.
+// --six exercises the new roster with a narrower bank and real packet swaps.
 const six = process.argv.includes("--six");
-if (six) process.env.STUDY = "both";
-process.env.SLOTS = six ? "6" : process.env.SLOTS || "99";
+const seven = process.argv.includes("--seven");
+const bankRun = six || seven;
+if (six && seven) throw Error("Choose one bank size per run");
+if (bankRun) process.env.STUDY = "both";
+// The seven-packet test must actually exercise the default with no slots override.
+process.env.SLOTS = six ? "6" : seven ? "" : process.env.SLOTS || "99";
 
 const wantShots = process.argv.includes("--shots");
 const failures = [];
@@ -93,7 +97,7 @@ const COST = Object.fromEntries(Object.entries(AG.PLANT_DEFS).map(([k, d]) => [k
 async function runGame({ bot, profile = "full", maxSim = 900, shots = false, endlessWaves = 0 }) {
   const layout = { starter: LITE, ruhspam: RUHSPAM }[profile] || LAYOUT;
   const reactive = profile === "full";
-  const c = await launch(six ? 9393 : 9391);
+  const c = await launch(six ? 9393 : seven ? 9394 : 9391);
   const result = { phase: null, waves: [], carts: 0, log: [] };
   try {
     await c.send("Page.addScriptToEvaluateOnNewDocument", { source: INIT });
@@ -114,7 +118,7 @@ async function runGame({ bot, profile = "full", maxSim = 900, shots = false, end
       await c.tap(p.x, p.y);
     }
     async function botStep(st) {
-      if (!bot || (six && st.phase !== "prep" && st.phase !== "wave")) return;
+      if (!bot || (bankRun && st.phase !== "prep" && st.phase !== "wave")) return;
       await press("c");
       const wave = st.wn;
       const lane = (type) => st.sp.filter(e => e.type === type && e.wx < 8.3);
@@ -140,7 +144,7 @@ async function runGame({ bot, profile = "full", maxSim = 900, shots = false, end
         }
       }
       for (const [type, row, col, minWave] of layout) {
-        if (six && !st.bank.includes(type)) continue;
+        if (bankRun && !st.bank.includes(type)) continue;
         if (wave < minWave || st.grid[row][col]) continue;
         if (st.iru < COST[type] || st.cd[type] > 0.05) continue;
         await plant(type, row, col);
@@ -149,6 +153,12 @@ async function runGame({ bot, profile = "full", maxSim = 900, shots = false, end
     }
 
     const swaps = new Map([[2, ["kattala","bilamagu"]], [3, ["kaashi","banbukeyo"]], [5, ["mirihi","dhunburi"]]]);
+    if (seven) {
+      const bank = await S("s.loadout");
+      if (bank.length !== 7 || !bank.includes("banbukeyo")) throw Error("Unexpected default " + bank);
+      swaps.delete(3);
+      console.log("PASS default bank", bank.join(", "));
+    }
     let lostBase = 0;
     const lostNow = st => { const l = st.planted - st.alive - lostBase; lostBase += l; return l; };
     let simT = 0, lastWave = 1, waveStartCarts = 0, waveStartTime = 0, bossShot = false;
@@ -178,7 +188,7 @@ async function runGame({ bot, profile = "full", maxSim = 900, shots = false, end
           notes.push(`wave${n}.png at t=${st.t.toFixed(1)}s: ` + onBoard.map(e => `${e.type}@${e.wx.toFixed(1)}`).join(" "));
         }
       }
-      if (six && reactive && st.phase === "prep" && swaps.has(st.wn)) {
+      if (bankRun && reactive && st.phase === "prep" && swaps.has(st.wn)) {
         await sleep(450);
         const [out, into] = swaps.get(st.wn);
         swaps.delete(st.wn);
@@ -188,7 +198,7 @@ async function runGame({ bot, profile = "full", maxSim = 900, shots = false, end
         await c.tapEl('[data-pick="' + into + '"]');
         await sleep(300);
         await c.tapEl("#btn-chooser-go");
-        const valid = await S('s.phase==="prep" && s.loadout.length===6 && s.loadout.includes("' + into + '") && !s.loadout.includes("' + out + '")');
+        const valid = await S('s.phase==="prep" && s.loadout.length===' + (seven ? 7 : 6) + ' && s.loadout.includes("' + into + '") && !s.loadout.includes("' + out + '")');
         if (!valid) throw new Error("Seed change failed on wave " + st.wn + ": " + await S("s.loadout"));
         console.log("PASS wave " + st.wn + " swapped " + out + " for " + into);
         continue;
@@ -237,7 +247,7 @@ if (win.endless) {
 if (wantShots) ok(notes.length === 2, "captured both mid-wave screenshots");
 notes.forEach(n => console.log("note", n));
 
-if (!six) {
+if (!bankRun) {
   console.log("-- starter player: Mirihi + Ruh only, never adapts --");
   const lite = await runGame({ bot: true, profile: "starter", maxSim: 900 });
   console.log(JSON.stringify({ phase: lite.phase, simT: lite.simT, waves: lite.waves, reachedWave: lite.final && lite.final.wn }));
